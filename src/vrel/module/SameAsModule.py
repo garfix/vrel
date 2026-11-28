@@ -100,7 +100,7 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
         self.id_variants = {}
 
         relation = relations[0]
-        context = ExecutionContext(relation, None, None, self.model, Logger())
+        context = ExecutionContext(relation, None, self.model, Logger())
         results = relation.query_function([E1, E2], context)
 
         # print("** RESULTS", results)

@@ -25,6 +25,7 @@ class AtomExecutor(SomeExecutor):
         logger: SomeLogger,
     ) -> ProcessResult:
 
+        # todo move this to system
         request.semantic_sentence = semantic_sentence
 
         semantics = [semantic_sentence.semantics]

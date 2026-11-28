@@ -49,7 +49,9 @@ class BasicSystem(SomeSystem):
         if not self.parser:
             return None
 
-        solver = Solver(self.model, request, self.logger)
+        self.model.set_current_request(request)
+
+        solver = Solver(self.model, self.logger)
 
         return self.parse(request, solver)
 

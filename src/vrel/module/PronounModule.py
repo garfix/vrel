@@ -55,7 +55,7 @@ class PronounModule(SomeModule):
 
         self.anaphora_resolver.resolve_anaphora(
             atoms,
-            context.request.semantic_sentence.dialog_parse_tree,
+            context.model.get_current_request().semantic_sentence.dialog_parse_tree,
             context.model.get_dialog_context(),
             context.model,
             context.solver,

@@ -11,6 +11,5 @@ from vrel.interface.SomeSolver import SomeSolver
 class ExecutionContext:
     relation: Relation
     solver: SomeSolver
-    request: SentenceRequest
     model: SomeModel
     logger: SomeLogger

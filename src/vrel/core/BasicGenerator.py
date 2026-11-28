@@ -20,7 +20,7 @@ class BasicGenerator(SomeGenerator):
         from vrel.core.Solver import Solver
 
         self.grammar = Grammar([])
-        self.solver = Solver(model, None, None)
+        self.solver = Solver(model, None)
 
     def add_grammar_rules(self, rules: SimpleGrammar):
         SimpleGrammarRulesParser().parse_write_grammar(rules, self.grammar)

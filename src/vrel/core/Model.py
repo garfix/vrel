@@ -1,5 +1,6 @@
 from vrel.entity.DialogContext import DialogContext
 from vrel.entity.Relation import Relation
+from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.interface.SomeModel import SomeModel
 from vrel.interface.SomeModule import SomeModule
 from vrel.interface.SomeSameAsHandler import SomeSameAsHandler
@@ -21,6 +22,7 @@ class Model(SomeModel):
     same_as_handler: SomeSameAsHandler
     stack_overflow_handler: SomeStackOverflowHandler
     dialog_context: DialogContext
+    current_sentence_request: SentenceRequest
 
     def __init__(
         self,
@@ -28,6 +30,7 @@ class Model(SomeModel):
         stack_overflow_handler: SomeStackOverflowHandler = None,
     ) -> None:
         self.dialog_context = DialogContext()
+        self.current_sentence_request = SentenceRequest("")
         self.modules = [CoreModule(), BasicOutputBuffer()]
 
         self.same_as_handler = DummySameAsHandler()
@@ -49,6 +52,12 @@ class Model(SomeModel):
 
     def get_dialog_context(self) -> DialogContext:
         return self.dialog_context
+
+    def set_current_request(self, request: SentenceRequest):
+        self.current_sentence_request = request
+
+    def get_current_request(self) -> SentenceRequest:
+        return self.current_sentence_request
 
     def get_dialog_constant_generator(self) -> VariableGenerator:
         return self.dialog_constant_generator

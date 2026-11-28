@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 
 from vrel.entity.DialogContext import DialogContext
 from vrel.entity.Relation import Relation
+from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.interface.SomeSameAsHandler import SomeSameAsHandler
 from vrel.interface.SomeStackOverflowHandler import SomeStackOverflowHandler
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
@@ -30,4 +31,12 @@ class SomeModel(ABC):
 
     @abstractmethod
     def get_dialog_context(self) -> DialogContext:
+        pass
+
+    @abstractmethod
+    def set_current_request(self, request: SentenceRequest):
+        pass
+
+    @abstractmethod
+    def get_current_request(self) -> SentenceRequest:
         pass
