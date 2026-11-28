@@ -1,7 +1,7 @@
+from vrel.entity.DialogContext import DialogContext
 from vrel.entity.Relation import Relation
 from vrel.interface.SomeModel import SomeModel
 from vrel.interface.SomeModule import SomeModule
-from vrel.interface.SomePronounHandler import SomePronounHandler
 from vrel.interface.SomeSameAsHandler import SomeSameAsHandler
 from vrel.interface.SomeStackOverflowHandler import SomeStackOverflowHandler
 from vrel.core.handlers.NoStackOverflowHandler import NoStackOverflowHandler
@@ -20,13 +20,14 @@ class Model(SomeModel):
     dialog_constant_generator: VariableGenerator
     same_as_handler: SomeSameAsHandler
     stack_overflow_handler: SomeStackOverflowHandler
-    # pronoun_handler: SomePronounHandler
+    dialog_context: DialogContext
 
     def __init__(
         self,
         modules: list[SomeModule],
         stack_overflow_handler: SomeStackOverflowHandler = None,
     ) -> None:
+        self.dialog_context = DialogContext()
         self.modules = [CoreModule(), BasicOutputBuffer()]
 
         self.same_as_handler = DummySameAsHandler()
@@ -38,8 +39,6 @@ class Model(SomeModel):
                 self.same_as_handler = module
                 # todo: fix this hack
                 module.model = self
-            # if isinstance(module, SomePronounHandler):
-            #     self.pronoun_handler = module
 
         if stack_overflow_handler:
             self.stack_overflow_handler = stack_overflow_handler
@@ -47,6 +46,9 @@ class Model(SomeModel):
             self.stack_overflow_handler = NoStackOverflowHandler()
 
         self.dialog_constant_generator = VariableGenerator("DLG")
+
+    def get_dialog_context(self) -> DialogContext:
+        return self.dialog_context
 
     def get_dialog_constant_generator(self) -> VariableGenerator:
         return self.dialog_constant_generator
@@ -56,9 +58,6 @@ class Model(SomeModel):
 
     def get_stack_overflow_handler(self) -> SomeStackOverflowHandler:
         return self.stack_overflow_handler
-
-    def get_pronoun_handler(self) -> SomePronounHandler:
-        return self.pronoun_handler
 
     def find_relations(self, predicate: str) -> list[Relation]:
         result = []

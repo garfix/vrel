@@ -21,7 +21,7 @@ class SemanticComposer(SomeComposer):
         super().__init__()
         self.variable_generator = VariableGenerator("$")
 
-    def process(self, parse_tree: ParseTreeNode, logger: SomeLogger) -> ProcessResult:
+    def process(self, parse_tree: ParseTreeNode, logger: SomeLogger) -> SemanticSentence:
 
         self.check_for_sem(parse_tree)
 

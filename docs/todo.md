@@ -1,18 +1,31 @@
 ## todo
 
-- ed unified parse tree mist de terminals
+what is the role of the Solver? throw away, or permanent; time to make up your mind
+-> move to model
 
-- de parse tree node voor " " wordt niet aan children toegevoegd
+- process atoms is now done BEFORE reification is performed. bad
+- it is even done before the intent is removed
+- and the names are resolved
 
-- zijn niet gewoon alle nodes aanwezig; misschien zoek je het te moeilijk
+- update_saliency
 
-- sommige functions komen nog niet terug in de parse tree
-  - je hebt function toegevoegd aan de ParseTreeNode
-    - maar je kunt hem hier niet goed aan toevoegen want ze worden opgebouwd in tree_extract, maar die kent alleen de antecedents
+TestDeductionModule veel tests uitgeschakeld
 
-RESULTS [[`entity:$4`, `person:John`], [`entity:$5`, `entity:PA3`], [`person:John`, `person:John`], [`entity:$4`, `person:John`], [`entity:$4`, `person:John`], [`entity:PA1`, `entity:$9`], [`person:John`, `entity:$10`], [`entity:PA3`, `entity:$11`], [`entity:$10`, `person:John`], [`entity:$10`, `person:John`], [`entity:$11`, `person:John`], [`entity:$14`, `person:John`]]
+- `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
+
+Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als tree de andere keer plat. Het type moet dan veranderen en dit type moet ook bekend zijn in de code.
+
+kunnen we deze combineren?
+
+    update_saliency(Reified),
+    resolve_anaphora(),
+
+met resolve_anaphora als basis?
 
 - onderscheid maken tussen syn subject en object, zodat je kunt kijken of the referent van de subject matched met die van de object
+- if an object reference is not reflexive, it can't be the same as the subject
+
+RESULTS [[`entity:$4`, `person:John`], [`entity:$5`, `entity:PA3`], [`person:John`, `person:John`], [`entity:$4`, `person:John`], [`entity:$4`, `person:John`], [`entity:PA1`, `entity:$9`], [`person:John`, `entity:$10`], [`entity:PA3`, `entity:$11`], [`entity:$10`, `person:John`], [`entity:$10`, `person:John`], [`entity:$11`, `person:John`], [`entity:$14`, `person:John`]]
 
 waar komen die laatste 2 vandaan? John is the farmer !?
 
@@ -88,6 +101,14 @@ SAME AS DLG9, `person:John`
 
 - neem in de Relation op welke parameter de unieke id bevat
   - check op deze parameter in extract_determiner_arguments (`arguments[0]`)
+
+## Modify entity
+
+Use `withX` to create a copy of an entity; don't use the constructor to copy, because it doesn't take into account future changes.
+
+## Parse trees
+
+Add the gamma node to the resulting parse tree. This helps to process the tree, as the root node doesn't need to be treated differently. For example in creating a textual representation. A recursive function can then be applied to all consequents, in stead of the antecedent. Consequents have some attributes (function) that can only be used properly when its sibling nodes are near .
 
 ## Pronouns
 

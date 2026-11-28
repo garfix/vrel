@@ -11,6 +11,12 @@ feature(`person:John`, 'type', 'person').
 # todo: add `where()`?
 tell(X, B, C, D) :- ask(Y, C, B, D).
 
-him(E1) :- feature(E1, 'gender', 'male').
-her(E1) :- feature(E1, 'gender', 'female').
+# him(E1) :- feature(E1, 'gender', 'male').
+# her(E1) :- feature(E1, 'gender', 'female').
+
+female(`person:Willa`).
+person(`person:Willa`).
+
+male(`person:John`).
+person(`person:John`).
 

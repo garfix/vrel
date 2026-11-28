@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
+from vrel.entity.DialogContext import DialogContext
 from vrel.entity.Relation import Relation
-from vrel.interface.SomePronounHandler import SomePronounHandler
 from vrel.interface.SomeSameAsHandler import SomeSameAsHandler
 from vrel.interface.SomeStackOverflowHandler import SomeStackOverflowHandler
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
@@ -24,10 +24,10 @@ class SomeModel(ABC):
     def get_stack_overflow_handler(self) -> SomeStackOverflowHandler:
         pass
 
-    # @abstractmethod
-    # def get_pronoun_handler(self) -> SomePronounHandler:
-    #     pass
-
     @abstractmethod
     def get_dialog_constant_generator(self) -> VariableGenerator:
+        pass
+
+    @abstractmethod
+    def get_dialog_context(self) -> DialogContext:
         pass

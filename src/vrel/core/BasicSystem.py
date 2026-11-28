@@ -53,7 +53,7 @@ class BasicSystem(SomeSystem):
 
         return self.parse(request, solver)
 
-    def parse(self, request: SentenceRequest, solver: SomeSolver):
+    def parse(self, request: SentenceRequest, solver: SomeSolver) -> ProcessResult | None:
 
         parse_result = self.parser.process(request.text, self.logger)
         if parse_result.error_type != "":
@@ -70,7 +70,9 @@ class BasicSystem(SomeSystem):
 
         return None
 
-    def compose(self, parse_trees: list[ParseTreeNode], request: SentenceRequest, solver: SomeSolver):
+    def compose(
+        self, parse_trees: list[ParseTreeNode], request: SentenceRequest, solver: SomeSolver
+    ) -> ProcessResult | None:
         """
         Note: these parse trees all belong to the same input; they're not alternative parses
         """
@@ -84,21 +86,17 @@ class BasicSystem(SomeSystem):
         if not self.executor:
             return ProcessResult([product], "")
 
-        result = self.execute(sentences, request, solver)
-        if result is not None:
-            return result
+        return self.execute(sentences, request, solver)
 
-        return None
-
-    def execute(self, semantic_sentences: list[SemanticSentence], request: SentenceRequest, solver: SomeSolver):
+    def execute(
+        self, semantic_sentences: list[SemanticSentence], request: SentenceRequest, solver: SomeSolver
+    ) -> ProcessResult | None:
         """
         Note: these sentences all belong to the same input; they're not alternative parses
         """
 
         products = []
         for semantic_sentence in semantic_sentences:
-
-            # execute
             product = self.executor.process(semantic_sentence, solver, request, self.logger)
             products.append(product)
 

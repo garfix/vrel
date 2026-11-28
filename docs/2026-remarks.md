@@ -1,3 +1,84 @@
+## 2026-11-26
+
+I introduced an anaphora processor, but:
+
+- process atoms is now done BEFORE reification is performed
+- it is even done before the intent is removed
+- and the names are resolved
+
+this doesn't work; I'll revert the processor, but I'll keep the anaphora resolver i added
+
+## 2026-11-22
+
+It seems natural to position anaphora resolution between composition and execution, and to perform it automatically. Currently `resolve_anaphora` is an action performed by the application, and that seems odd, especially because the call has no arguments.
+
+However, in PAM `analyze_plans` also performs anaphora resolution, and it is in ways that `resolve_anaphora` can't do: it applies pragmatic constraints, knowledge from the story.
+
+These need not contradict each other. `resolve_anaphora` should only resolve references of which _it is sure_. Some references may remain, and `analyze_plans` may be able to resolve these. It's not a problem if both would resolve them.
+
+So I will remove `update_saliency` and `resolve_anaphora` as application predicates, and replace these by a new processor.
+
+`resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
+
+## 2026-11-21
+
+Should I replace the `features` of entity data with semantics, to make matching entities more generic?
+
+Some information about an entity is explicit ("John": the name, "the pyramid": the sort), but some is implicit ("John" is a male person), and both need to be combined in the features / definition part of EntityData.
+
+## 2026-11-19
+
+"He asked him where he was."
+
+with syntactic function annotations (pred, sub, obj, iobj)
+
+    decl (['$9'])
+    +- sub:np(['$10'])
+    |  +- pronoun(['$10'])
+    |     +- he 'he'
+    +-   ' '
+    +- pred:vp(['$9', '$10'])
+    |  +- vp(['$9', '$10', '$11', '$12'])
+    |  |  +- verb(['$9', '$10', '$11', '$12'])
+    |  |     +- asked 'asked'
+    |  +-   ' '
+    |  +- obj:nominal(['$11'])
+    |  |  +- np(['$11'])
+    |  |     +- pronoun(['$11'])
+    |  |        +- him 'him'
+    |  +-   ' '
+    |  +- iobj:nominal(['$12'])
+    |     +- noun_clause(['$12'])
+    |        +- where 'where'
+    |        +-   ' '
+    |        +- decl_clause(['$13'])
+    |           +- sub:nominal(['$14'])
+    |           |  +- np(['$14'])
+    |           |     +- pronoun(['$14'])
+    |           |        +- he 'he'
+    |           +-   ' '
+    |           +- pred:vp(['$13', '$14'])
+    |              +- verb(['$13', '$14'])
+    |                 +- was 'was'
+    +- . '.'
+
+Now the question is how to resolve anaphora while walking through this tree, and keeping track of the current subject (at least).
+Well a simple way is to do just that: walk through the tree from top to bottom, left to right, while keeping a dict of current functions.
+
+===
+
+But isn't the subject of a sentence an entity (variable) rather than a category (np)?
+
+Maybe `np(sub:E1)` is better, but can this syntax handle the reference `the block` (from the dialog) / `the red block` (from the scene)?
+
+NLI-GO has
+
+    { rule: np(E1) -> 'the' nbar(E1),                                      sense: go:quant(none, E1, $nbar), tag: go:reference(E1, entity) }
+
+But NLI-GO only resolved this kind of anaphora in the execution process. How did NLI-GO solve "the pyramid" in "What is the pyramid supported by?"
+
+NLI-GO has a EntityDefinitionsExtracter that extracts definitions from quants. These definitions are used in the anaphora resolution process.
+
 ## 2026-11-14
 
 "He asked him where he was."
