@@ -11,3 +11,6 @@ class DialogEntity:
         self.ids = ids
         self.saliency = saliency
         self.features = features
+
+    def __repr__(self):
+        return f"DE ids: {self.ids} | sal: {self.saliency} | feat: {self.features}"

@@ -5,7 +5,6 @@ from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.DialogTester import DialogTester
 from vrel.grammar.en_us_write import get_en_us_write_grammar
-from vrel.module.BasicDialogContext import BasicDialogContext
 from vrel.module.InductionModule import InductionModule
 from vrel.module.PronounModule import PronounModule
 from vrel.module.SameAsModule import SameAsModule
@@ -38,7 +37,6 @@ class TestPAM(unittest.TestCase):
         # pronoun handling
 
         pronouns = PronounModule()
-        dialog = BasicDialogContext()
 
         # define the intents and other inferences
 
@@ -55,7 +53,7 @@ class TestPAM(unittest.TestCase):
 
         # define the model
 
-        model = Model([facts, inferences, inductions, same_as, pronouns, dialog])
+        model = Model([facts, inferences, inductions, same_as, pronouns])
 
         # define the system
 
