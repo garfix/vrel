@@ -153,9 +153,14 @@ class BasicGenerator(SomeGenerator):
 
             else:
 
+                print("rule.sem", rule.sem)
+                print("bound", bind_variables(rule.sem, binding))
+
                 # match the condition
                 # will bind the E2 in the example ([('last_output', 'declarative', E1, E2)])
                 match_bindings = self.solver.solve(bind_variables(rule.sem, binding))
+
+                print("match_bindings", match_bindings)
 
                 if len(match_bindings) > 0:
                     binding = binding | match_bindings[0]

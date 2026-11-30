@@ -1,8 +1,8 @@
-from vrel.entity.Variable import Variable
+from vrel.entity.Id import Id
 
 
 class BasicReference:
-    variable: Variable
+    id: Id
 
-    def __init__(self, variable: Variable):
-        self.variable = variable
+    def __init__(self, id: Id):
+        self.id = id

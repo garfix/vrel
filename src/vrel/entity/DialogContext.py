@@ -1,7 +1,10 @@
 from vrel.core.constants import SEM_FUNCTION_INDIRECT_OBJECT, SEM_FUNCTION_OBJECT, SEM_FUNCTION_SUBJECT
+from vrel.core.functions.terms import bind_variables
 from vrel.entity.Atom import Atom
 from vrel.entity.DialogEntity import DialogEntity
 from vrel.entity.Id import Id
+from vrel.entity.Variable import Variable
+from vrel.interface.SomeSolver import SomeSolver
 
 DECAY = 0.5
 THRESHOLD = 0.125
@@ -39,7 +42,7 @@ class DialogContext:
                     break
 
             if found != False:
-                found.features = found.features | entity.features
+                found.features = found.features + entity.features
                 found.saliency = max(found.saliency, entity.saliency)
             else:
                 new_entities.append(entity)
@@ -68,30 +71,24 @@ class DialogContext:
                     return entity
         return None
 
-    def find_matching_entity(self, id: Id, features: dict[str, str]) -> DialogEntity | None:
-        entity = self.find_entity(id)
-        if not entity:
-            return None
-
-        matching_entities = self.get_salient_entities(features)
+    def find_matching_entity(self, features: list[Atom], variable: Variable, solver: SomeSolver) -> DialogEntity | None:
+        matching_entities = self.get_salient_entities(variable, features, solver)
 
         # sort entities by decreasing saliency
         sorted_entities = sorted(matching_entities, key=lambda entity: entity.saliency, reverse=True)
 
         return sorted_entities[0] if len(sorted_entities) > 0 else None
 
-    def get_salient_entities(self, features: dict[str, str]) -> list[Id]:
+    def get_salient_entities(self, variable: Variable, features: list[Atom], solver: SomeSolver) -> list[Id]:
         salient_entities = []
 
         for entity in self.entities:
             if entity.saliency < THRESHOLD:
                 continue
-            ok = True
-            for name, value in features.items():
-                if name not in entity.features or entity.features[name] != value:
-                    ok = False
 
-            if ok:
+            bound_features = bind_variables(features, {variable.name: entity.ids[0]})
+            results = solver.solve(bound_features)
+            if len(results) > 0:
                 salient_entities.append(entity)
 
         return salient_entities
@@ -116,9 +113,9 @@ class DialogContext:
     def update_saliency(self, id: Id, saliency: int):
         index = self.find_index(id)
         if index == None:
-            self.entities.append(DialogEntity([id], saliency, {}))
+            self.entities.append(DialogEntity([id], saliency, []))
         else:
             self.entities[index].saliency += saliency
 
-        print("SOL")
-        print(self.entities)
+        # print("SOL")
+        # print(self.entities)

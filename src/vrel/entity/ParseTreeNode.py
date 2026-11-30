@@ -1,5 +1,5 @@
 from __future__ import annotations
-from vrel.core.constants import POS_TYPE_REG_EXP
+from vrel.entity.Atom import Atom
 from vrel.entity.GrammarRule import GrammarRule
 
 
@@ -12,13 +12,23 @@ class ParseTreeNode:
     # the number of regular expression nodes below and including this node
     # including it here is a speed measure
     reg_exp_count: int
+    sem: list[Atom]
 
-    def __init__(self, category: str, children: list[ParseTreeNode], form: str, rule: GrammarRule, reg_exp_count: int):
+    def __init__(
+        self,
+        category: str,
+        children: list[ParseTreeNode],
+        form: str,
+        rule: GrammarRule,
+        reg_exp_count: int,
+        sem: list[Atom] = [],
+    ):
         self.category = category
         self.children = children
         self.form = form
         self.rule = rule
         self.reg_exp_count = reg_exp_count
+        self.sem = sem
 
     def is_leaf_node(self) -> bool:
         return len(self.children) == 0

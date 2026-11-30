@@ -187,12 +187,12 @@ def unify_variables(term: any, var_map: dict[str, str]) -> any:
             term.reg_exp_count,
         )
     elif isinstance(term, Reference):
-        return Reference(unify_variables(term.variable, var_map), term.features)
+        return Reference(unify_variables(term.id, var_map), term.variable, term.features)
     elif isinstance(term, GrammarRule):
         r = term.copy()
         r.antecedent = unify_variables(r.antecedent, var_map)
         r.consequents = unify_variables(r.consequents, var_map)
-        r.ref = unify_variables(r.ref, var_map)
+        r.ref = unify_variables(term.ref, var_map)
         return r
     elif isinstance(term, RuleConstituent):
         mapped_arguments = [var_map[arg] if arg in var_map else arg for arg in term.arguments]

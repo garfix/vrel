@@ -1,26 +1,14 @@
 ## todo
 
-what is the role of the Solver? throw away, or permanent; time to make up your mind
--> move to model
-
-- process atoms is now done BEFORE reification is performed. bad
-- it is even done before the intent is removed
-- and the names are resolved
-
-- update_saliency
-
 TestDeductionModule veel tests uitgeschakeld
 
 - `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
 
 Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als tree de andere keer plat. Het type moet dan veranderen en dit type moet ook bekend zijn in de code.
 
-kunnen we deze combineren?
-
-    update_saliency(Reified),
-    resolve_anaphora(),
-
-met resolve_anaphora als basis?
+- De SemanticComposer moet de unified semantics koppelen aan de parse tree nodes
+  - heb ik nog niet gebruikt; is misschien nodig om definte references te resolven
+  - de semantics die de reference gebruikt hebben een variabele nodig; is nu al een constante
 
 - onderscheid maken tussen syn subject en object, zodat je kunt kijken of the referent van de subject matched met die van de object
 - if an object reference is not reflexive, it can't be the same as the subject

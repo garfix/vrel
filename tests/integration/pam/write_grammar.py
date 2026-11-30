@@ -76,9 +76,10 @@ def get_write_grammar():
             "syn": "desc(E1) -> 'she'",
             "if": [
                 Atom(
-                    "unambiguous_pronoun",
+                    "check_pronoun",
                     E1,
-                    [Atom("feature", E1, "type", "person"), Atom("feature", E1, "gender", "female")],
+                    E2,
+                    [Atom("female", E2)],
                 )
             ],
         },
@@ -86,9 +87,10 @@ def get_write_grammar():
             "syn": "desc(E1) -> 'he'",
             "if": [
                 Atom(
-                    "unambiguous_pronoun",
+                    "check_pronoun",
                     E1,
-                    [Atom("feature", E1, "type", "person"), Atom("feature", E1, "gender", "male")],
+                    E2,
+                    [Atom("male", E2)],
                 )
             ],
         },
@@ -99,9 +101,10 @@ def get_write_grammar():
             "syn": "desc_object(E1) -> 'her'",
             "if": [
                 Atom(
-                    "unambiguous_pronoun",
+                    "check_pronoun",
                     E1,
-                    [Atom("feature", E1, "type", "person"), Atom("feature", E1, "gender", "female")],
+                    E2,
+                    [Atom("female", E2)],
                 )
             ],
         },
@@ -109,9 +112,10 @@ def get_write_grammar():
             "syn": "desc_object(E1) -> 'him'",
             "if": [
                 Atom(
-                    "unambiguous_pronoun",
+                    "check_pronoun",
                     E1,
-                    [Atom("feature", E1, "type", "person"), Atom("feature", E1, "gender", "male")],
+                    E2,
+                    [Atom("male", E2)],
                 )
             ],
         },

@@ -21,9 +21,9 @@ class PronounModule(SomeModule):
 
         self.add_relation(
             Relation(
-                "unambiguous_pronoun",
+                "check_pronoun",
                 parameters=[Parameter("entity", Id), Parameter("feature", str)],
-                query_function=self.unambiguous_pronoun,
+                query_function=self.check_pronoun,
             )
         )
 
@@ -35,20 +35,7 @@ class PronounModule(SomeModule):
             )
         )
 
-    # ('unambiguous_pronoun', entity, features)
-    def unambiguous_pronoun(self, arguments: list, context: ExecutionContext) -> list[list]:
-
-        id, feature_atoms = arguments
-
-        features = {atom.arguments[1]: atom.arguments[2] for atom in feature_atoms}
-
-        ok = self.anaphora_resolver.check_pronoun(id, features, context.model.get_dialog_context())
-
-        if ok:
-            return [[None, None]]
-        else:
-            return []
-
+    # ('resolve_anaphora', atoms)
     def resolve_anaphora(self, arguments: list, context: ExecutionContext) -> list[list]:
 
         atoms = arguments[0]
@@ -62,3 +49,17 @@ class PronounModule(SomeModule):
             context.logger,
         )
         return [[None]]
+
+    # ('check_pronoun', entity, features)
+    def check_pronoun(self, arguments: list, context: ExecutionContext) -> list[list]:
+
+        id, var, feature_atoms = arguments
+
+        ok = self.anaphora_resolver.check_pronoun(
+            id, var, feature_atoms, context.model.get_dialog_context(), context.solver
+        )
+
+        if ok:
+            return [[None, None, None]]
+        else:
+            return []

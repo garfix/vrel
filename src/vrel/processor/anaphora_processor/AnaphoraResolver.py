@@ -35,17 +35,8 @@ class AnaphoraResolver:
 
         dialog_context.process_atoms(atoms, model)
 
-        self.update_features(dialog_context, solver)
-
         functions: dict[str, str] = {}
         self.resolve_parse_tree_node(root, dialog_context, logger, solver, functions)
-
-    def update_features(self, dialog_context: DialogContext, solver: SomeSolver):
-        for entity in dialog_context.entities:
-            bindings = solver.solve([Atom(FEATURE, entity.ids[0], Variable("Name"), Variable("Value"))])
-            for binding in bindings:
-                print("BINDING", binding)
-                entity.features[binding["Name"]] = binding["Value"]
 
     def resolve_parse_tree_node(
         self,
@@ -64,13 +55,18 @@ class AnaphoraResolver:
             self.resolve_parse_tree_node(child, dialog_context, logger, solver, functions)
 
     def handle_reference(
-        self, reference: BasicReference, dialog_context: DialogContext, logger: SomeLogger, solver: SomeSolver
+        self,
+        reference: BasicReference,
+        dialog_context: DialogContext,
+        logger: SomeLogger,
+        solver: SomeSolver,
     ):
         if isinstance(reference, Reference):
+            id = reify_variable(reference.id)
             variable = reference.variable
             features = reference.features
-            id = reify_variable(variable)
-            referent = dialog_context.find_matching_entity(id, features)
+
+            referent = dialog_context.find_matching_entity(features, variable, solver)
 
             if referent:
                 logger.add_value("id", id)
@@ -81,28 +77,25 @@ class AnaphoraResolver:
                 print(f"SAME AS REFERENCE {id}, {referent.ids[0]}")
                 solver.write_atom(Atom(SAME_AS, id, referent.ids[0]))
 
-    def check_pronoun(self, id: Id, features: list[Atom], dialog_context: DialogContext):
-
-        print("id", id)
-        print("features", features)
-        print("entities", dialog_context.entities)
+    def check_pronoun(
+        self, id: Id, variable: Variable, features: list[Atom], dialog_context: DialogContext, solver: SomeSolver
+    ):
+        print(f"check_pronoun: {id} {variable} {features} {dialog_context.entities}")
 
         index = dialog_context.find_index(id)
         if index == None:
+            print("1 id does not exist")
             return False
-
-        print("1")
 
         data = dialog_context.entities[index]
 
         # entity too old: don't use a pronoun
         saliency = data.saliency
         if saliency < THRESHOLD:
+            print("2 not salient")
             return False
 
-        print("2")
-
-        salient_entities = dialog_context.get_salient_entities(features)
+        salient_entities = dialog_context.get_salient_entities(variable, features, solver)
 
         # entity does not match features: don't use its pronoun
         found = False
@@ -110,14 +103,14 @@ class AnaphoraResolver:
             if id in salient_entity.ids:
                 found = True
         if not found:
+            print("3 entity doesn't match")
             return False
-
-        print("3", salient_entities)
 
         # the pronoun would be ambiguous: don't use the pronoun
         if len(salient_entities) > 1:
+            print("ambiguous")
             return False
 
-        print("4")
+        print("pronoun ok!")
 
         return True
