@@ -1,3 +1,18 @@
+## 2026-12-26
+
+I'm considering whether to use Claude to continue working on this project. Claude Code is now at a point that has a general intelligence that it can apply to any type of project, regardless of the type of code, is my idea.
+
+- will it still be my project?
+- others that would work on something like this would use it
+- will it be useful for this type of project?
+- it might help me a great deal
+
+## 2026-12-05
+
+I now need to store that a farmer is a farmer, in the database, in the dialog, when they were introduced. And after that I need to be able to query that knowledge in the reference process.
+
+I can store it in the dialog context; but is the dialog context a data store? Not yet, but it's already in the model and it can be.
+
 ## 2026-11-26
 
 I introduced an anaphora processor, but:

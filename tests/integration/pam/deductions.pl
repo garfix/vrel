@@ -13,3 +13,4 @@ person(`person:Willa`).
 male(`person:John`).
 person(`person:John`).
 
+male(E1) :- farmer(E1).

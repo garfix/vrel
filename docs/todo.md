@@ -1,15 +1,22 @@
 ## todo
 
-TestDeductionModule veel tests uitgeschakeld
+Zelfs al zeg ik dat farmers altijd male zijn, dan staat farmer(..) nog niet in de database om te checken.
+Kan "him" nu niet meer resolven, omdat er niet bekend is dat the farmer een man is
 
-- `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
+function van $11 is None op het moment dat de Reference geresolved wordt, omdat die bij een hoger liggende node hoort
 
-Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als tree de andere keer plat. Het type moet dan veranderen en dit type moet ook bekend zijn in de code.
+hoe kom ik (ook al weer) aan de dialog variabele die bij een child node hoort
+sub:nominal(E1)
+"He ($10) asked him ($11) where he was"
+$11 mag niet naar $10 verwijzen, want $10 is een subject, en $11 is niet reflexief
 
-- De SemanticComposer moet de unified semantics koppelen aan de parse tree nodes
-  - heb ik nog niet gebruikt; is misschien nodig om definte references te resolven
-  - de semantics die de reference gebruikt hebben een variabele nodig; is nu al een constante
+he = farmer = he (!error)
 
+SAME AS REFERENCE `entity:$10`, `person:John`
+SAME AS REFERENCE `entity:$11`, `entity:$10`
+SAME AS REFERENCE `entity:$14`, `entity:$10`
+
+- the "he" (which is John) in "where he was", is not linked to John yet (it's a separate and unlinked entity `DLG:13`)
 - onderscheid maken tussen syn subject en object, zodat je kunt kijken of the referent van de subject matched met die van de object
 - if an object reference is not reflexive, it can't be the same as the subject
 
@@ -20,10 +27,20 @@ waar komen die laatste 2 vandaan? John is the farmer !?
 - problem: the entities are considered ambiguous, because there are multiple ids in the result
   - these ids are the same, but the algorithm doesn't know that
 
-- add an anaphora resolver
+===
+
+TestDeductionModule veel tests uitgeschakeld
+
+- `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
+
+Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als tree de andere keer plat. Het type moet dan veranderen en dit type moet ook bekend zijn in de code.
+
+- De SemanticComposer moet de unified semantics koppelen aan de parse tree nodes
+  - heb ik nog niet gebruikt; is misschien nodig om definte references te resolven
+  - de semantics die de reference gebruikt hebben een variabele nodig; is nu al een constante
+
 - format parse tree with colors
 
-- the "he" (which is John) in "where he was", is not linked to John yet (it's a separate and unlinked entity `DLG:13`)
 - ik heb location aangepast zodat die entiteit er weer in terug komt.
 - ik ben verward: in sommige write constructies komt location voor en in andere niet
   - in plans en goals kan location voorkomen (want die komen uit een inductie rule), maar in een action niet want die komt uit de input

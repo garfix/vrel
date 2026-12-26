@@ -59,6 +59,7 @@ SEPARATE = Sentinel("separate")
 SYN_FUNCTION_SUBJECT = "sub"
 SYN_FUNCTION_OBJECT = "obj"
 SYN_FUNCTION_INDIRECT_OBJECT = "iobj"
+SYN_FUNCTION_PRED = "pred"
 
 # semantic functions
 SEM_FUNCTION_SUBJECT = "subject"
