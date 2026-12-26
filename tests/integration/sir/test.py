@@ -11,10 +11,10 @@ from vrel.processor.semantic_composer.SemanticComposer import SemanticComposer
 from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
 from vrel.core.Model import Model
 from vrel.processor.parser.BasicParser import BasicParser
-from SIRDB import SIRDB
-from SIRModule import SIRModule
-from write_grammar import get_write_grammar
-from read_grammar import get_read_grammar
+from .SIRDB import SIRDB
+from .SIRModule import SIRModule
+from .write_grammar import get_write_grammar
+from .read_grammar import get_read_grammar
 
 
 class TestSIR(unittest.TestCase):

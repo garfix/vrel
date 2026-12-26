@@ -11,10 +11,10 @@ from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
 from vrel.core.Model import Model
 from vrel.processor.parser.BasicParser import BasicParser
 from vrel.module.DeductionModule import DeductionModule
-from Chat80DB import Chat80DB
-from write_grammar import get_write_grammar
-from Chat80Module import Chat80Module
-from read_grammar import get_read_grammar
+from .Chat80DB import Chat80DB
+from .write_grammar import get_write_grammar
+from .Chat80Module import Chat80Module
+from .read_grammar import get_read_grammar
 
 tests = [
     [

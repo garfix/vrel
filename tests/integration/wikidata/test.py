@@ -12,9 +12,9 @@ from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
 from vrel.core.Model import Model
 from vrel.processor.parser.BasicParser import BasicParser
 from vrel.data_source.WikidataDataSource import WikidataDataSource
-from WikidataModule import WikidataModule
-from write_grammar import get_write_grammar
-from read_grammar import get_read_grammar
+from .WikidataModule import WikidataModule
+from .write_grammar import get_write_grammar
+from .read_grammar import get_read_grammar
 
 
 class TestWikiData(unittest.TestCase):

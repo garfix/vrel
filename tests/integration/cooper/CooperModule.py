@@ -1,4 +1,4 @@
-from create_records_3v import create_records_3v
+from .create_records_3v import create_records_3v
 from vrel.core.constants import AUTO
 from vrel.entity.Atom import Atom
 from vrel.entity.Relation import Parameter, Relation

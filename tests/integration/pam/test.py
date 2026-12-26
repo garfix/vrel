@@ -13,9 +13,9 @@ from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
 from vrel.core.Model import Model
 from vrel.processor.parser.BasicParser import BasicParser
 from vrel.module.DeductionModule import DeductionModule
-from PAMModule import PAMModule
-from read_grammar import get_read_grammar
-from write_grammar import get_write_grammar
+from .PAMModule import PAMModule
+from .read_grammar import get_read_grammar
+from .write_grammar import get_write_grammar
 
 
 class TestPAM(unittest.TestCase):

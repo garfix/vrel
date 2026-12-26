@@ -13,9 +13,9 @@ from vrel.module.DeductionModule import DeductionModule
 from vrel.processor.semantic_composer.SemanticComposer import SemanticComposer
 from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
 from vrel.processor.parser.BasicParser import BasicParser
-from write_grammar import get_write_grammar
-from read_grammar import get_read_grammar
-from StartModule import StartModule
+from .write_grammar import get_write_grammar
+from .read_grammar import get_read_grammar
+from .StartModule import StartModule
 
 tests = [
     [
