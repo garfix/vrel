@@ -30,3 +30,4 @@ Demos
 Topics
 
 - [Data sources](data-sources.md)
+- [Pronouns](pronouns.md) - how pronouns are resolved and generated

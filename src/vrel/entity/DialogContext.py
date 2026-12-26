@@ -20,9 +20,18 @@ score = {SEM_FUNCTION_SUBJECT: 3, SEM_FUNCTION_OBJECT: 2, SEM_FUNCTION_INDIRECT_
 
 class DialogContext:
     entities: list[DialogEntity]
+    # the syntactic function of the phrase that is currently generated
+    output_function: str | None
+    # the entities that fulfill the syntactic functions in the clause that is currently generated
+    output_functions: dict[str, Id]
 
     def __init__(self):
         self.entities = []
+        self.set_output_functions(None, {})
+
+    def set_output_functions(self, function: str | None, functions: dict[str, Id]):
+        self.output_function = function
+        self.output_functions = functions
 
     def consolidate_entities(self, model):
         """

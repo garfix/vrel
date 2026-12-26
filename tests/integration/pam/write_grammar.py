@@ -22,7 +22,7 @@ def get_write_grammar():
             "if": [Atom("last_output", "explanation", Explanation)],
         },
         {
-            "syn": "s() -> 'This enabled' action(Consequence)",
+            "syn": "s() -> 'This enabled' action(Consequence)+'.'",
             "if": [Atom("last_output", "consequences", Consequence)],
         },
         {
@@ -31,7 +31,7 @@ def get_write_grammar():
         },
         # goals
         {
-            "syn": "goal(Goal) -> desc(E1) 'wanted' 'to' 'know' 'the' 'distance' 'to' 'a' 'restaurant'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'the' 'distance' 'to' 'a' 'restaurant'+'.'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -41,7 +41,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "goal(Goal) -> desc(E1) 'wanted' 'to' 'know' 'where' desc(E1) 'was'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' sub:desc(E1) 'was'+'.'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -51,7 +51,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "goal(Goal) -> desc(E1) 'wanted' 'to' 'get' 'someplace'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' 'someplace'+'.'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -62,7 +62,7 @@ def get_write_grammar():
         },
         # actions
         {
-            "syn": "action(Action) -> desc_object(E1) 'to' 'ask' desc_object(E2) desc_indirect_object(E3)",
+            "syn": "action(Action) -> sub:desc_object(E1) 'to' 'ask' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -139,7 +139,7 @@ def get_write_grammar():
             "syn": "desc_indirect_object(E1) -> 'something'",
         },
         {
-            "syn": "event(Event) -> desc(E1) 'was'",
+            "syn": "event(Event) -> sub:desc(E1) 'was'",
             "if": [Atom("be", Event, E1)],
         },
     ]

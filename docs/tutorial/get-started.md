@@ -4,7 +4,7 @@ On this page I'll guide you through the process of accessing a database through 
 
 In this example we'll query the table `employee`, with columns `id`, `name`, and `birth_date`, from our database and ask it "Who is the oldest employee?"
 
-Note: all code in this page can be found in the directory `tests/start`.
+Note: all code in this page can be found in the directory `tests/integration/start`.
 
 ## A data source
 

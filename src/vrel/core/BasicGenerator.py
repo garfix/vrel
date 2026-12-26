@@ -13,6 +13,7 @@ from vrel.dsl.SimpleGrammarRulesParser import SimpleGrammarRulesParser
 class BasicGenerator(SomeGenerator):
 
     grammar: Grammar
+    model: SomeModel
     solver: SomeSolver
 
     def __init__(self, model: SomeModel):
@@ -20,12 +21,15 @@ class BasicGenerator(SomeGenerator):
         from vrel.core.Solver import Solver
 
         self.grammar = Grammar([])
+        self.model = model
         self.solver = Solver(model, None)
 
     def add_grammar_rules(self, rules: SimpleGrammar):
         SimpleGrammarRulesParser().parse_write_grammar(rules, self.grammar)
 
     def generate_output(self):
+        self.model.get_dialog_context().set_output_functions(None, {})
+
         output = self.generate_node([], "s", [], False)
 
         # remove the last output
@@ -71,9 +75,20 @@ class BasicGenerator(SomeGenerator):
                     )
 
     def rewrite(self, rule: GrammarRule, used_rules: list[int], binding: dict):
+        dialog_context = self.model.get_dialog_context()
+        outer_function = dialog_context.output_function
+        outer_functions = dialog_context.output_functions
+        functions = outer_functions
+
         consequent_results = []
         for i, consequent in enumerate(rule.consequents):
             consequent_vals = self.get_consequent_values(rule, i, binding)
+
+            # keep track of the syntactic functions; a phrase without a function has the function of its parent
+            if consequent.function and len(consequent_vals) > 0:
+                functions = functions | {consequent.function: consequent_vals[0]}
+            dialog_context.set_output_functions(consequent.function or outer_function, functions)
+
             consequent_result = self.generate_single_consequent(
                 rule,
                 used_rules,
@@ -84,9 +99,8 @@ class BasicGenerator(SomeGenerator):
             )
             consequent_results.append(consequent_result)
 
-            # todo?
-            # if consequentValue.IsId() && !consequentValue.Equals(antecedentValue) {
-            #     generator.state.MarkGenerated(consequentValue)
+        # the functions in this clause don't apply to the rest of the outer clause
+        dialog_context.set_output_functions(outer_function, outer_functions)
 
         # combine consequent results into a string (or other type)
         if rule.combine:

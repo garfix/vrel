@@ -1,6 +1,7 @@
 from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.Relation import Parameter, Relation
+from vrel.entity.Variable import Variable
 from vrel.interface.SomeModule import SomeModule
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.processor.anaphora_processor.AnaphoraResolver import AnaphoraResolver
@@ -22,7 +23,11 @@ class PronounModule(SomeModule):
         self.add_relation(
             Relation(
                 "check_pronoun",
-                parameters=[Parameter("entity", Id), Parameter("feature", str)],
+                parameters=[
+                    Parameter("entity", Id),
+                    Parameter("variable", Variable),
+                    Parameter("features", list[Atom]),
+                ],
                 query_function=self.check_pronoun,
             )
         )
@@ -50,13 +55,13 @@ class PronounModule(SomeModule):
         )
         return [[None]]
 
-    # ('check_pronoun', entity, features)
+    # ('check_pronoun', entity, variable, [feature-atoms])
     def check_pronoun(self, arguments: list, context: ExecutionContext) -> list[list]:
 
-        id, var, feature_atoms = arguments
+        id, variable, features = arguments
 
         ok = self.anaphora_resolver.check_pronoun(
-            id, var, feature_atoms, context.model.get_dialog_context(), context.solver
+            id, variable, features, context.model.get_dialog_context(), context.solver
         )
 
         if ok:

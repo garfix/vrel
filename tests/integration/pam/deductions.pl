@@ -13,4 +13,5 @@ person(`person:Willa`).
 male(`person:John`).
 person(`person:John`).
 
+# an assumption that is necessary in this story
 male(E1) :- farmer(E1).

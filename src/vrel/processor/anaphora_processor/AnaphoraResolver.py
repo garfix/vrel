@@ -20,8 +20,6 @@ from vrel.interface.SomeLogger import SomeLogger
 from vrel.interface.SomeModel import SomeModel
 from vrel.interface.SomeSolver import SomeSolver
 
-THRESHOLD = 0.125
-
 score = {SYN_FUNCTION_SUBJECT: 3, SYN_FUNCTION_OBJECT: 2, SYN_FUNCTION_INDIRECT_OBJECT: 1, SYN_FUNCTION_PRED: 0}
 
 
@@ -113,39 +111,12 @@ class AnaphoraResolver:
 
     def check_pronoun(
         self, id: Id, variable: Variable, features: list[Atom], dialog_context: DialogContext, solver: SomeSolver
-    ):
-        print(f"check_pronoun: {id} {variable} {features} {dialog_context.entities}")
+    ) -> bool:
+        """
+        A pronoun can be used for an entity only if the reader would resolve it to that same entity.
+        """
+        referent = dialog_context.find_matching_entity(
+            features, variable, solver, dialog_context.output_function, dialog_context.output_functions
+        )
 
-        index = dialog_context.find_index(id)
-        if index == None:
-            print("1 id does not exist")
-            return False
-
-        data = dialog_context.entities[index]
-
-        # entity too old: don't use a pronoun
-        saliency = data.saliency
-        if saliency < THRESHOLD:
-            print("2 not salient")
-            return False
-
-        salient_entities = dialog_context.get_salient_entities(variable, features, solver, None, {})
-
-        # entity does not match features: don't use its pronoun
-        found = False
-        for salient_entity in salient_entities:
-            if id in salient_entity.ids:
-                found = True
-        if not found:
-            print("3 entity doesn't match")
-            return False
-
-        # another matching entity is at least as salient, so the pronoun would be ambiguous: don't use the pronoun
-        for other in salient_entities:
-            if id not in other.ids and other.saliency >= saliency:
-                print("ambiguous")
-                return False
-
-        print("pronoun ok!")
-
-        return True
+        return referent is not None and id in referent.ids
