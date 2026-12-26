@@ -26,6 +26,15 @@ def get_write_grammar():
             "if": [Atom("last_output", "consequences", Consequence)],
         },
         {
+            "syn": "s() -> event(Consequence)+'.'",
+            "if": [Atom("last_output", "happened", Consequence)],
+            "post": lambda sentence: sentence[0].upper() + sentence[1:],
+        },
+        {
+            "syn": "s() -> 'I don\\'t know.'",
+            "if": [Atom("last_output", "unknown")],
+        },
+        {
             "syn": "reason(Explanation) -> goal(Goal)",
             "if": [Atom(UNIFICATION, Explanation, Atom("goal", Goal))],
         },
@@ -70,6 +79,21 @@ def get_write_grammar():
                     Atom("ask", Event, E1, E2, E3),
                 )
             ],
+        },
+        # events
+        {
+            # the one who is asked is the implied subject of "to tell"
+            "syn": "event(Event) -> sub:desc(E1) 'asked' obj:desc_object(E2) 'to'+sub:implied(E2) 'tell' obj:desc_object(E1) iobj:desc_indirect_object(E3)",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Event,
+                    Atom("ask", Action, E1, E2, E3),
+                )
+            ],
+        },
+        {
+            "syn": "implied(E1) -> ''",
         },
         # subjects
         {

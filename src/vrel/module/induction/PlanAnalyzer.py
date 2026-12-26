@@ -14,8 +14,7 @@ from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import GoalNode
 from vrel.module.induction.Link import Link
 from vrel.module.induction.PlanNode import PlanNode
-from vrel.module.induction.explain import explain
-from vrel.module.induction.find_consequences import find_consequences
+from vrel.module.induction.find_event import find_event
 from vrel.module.induction.match import match
 from vrel.module.transform.query import make_query
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
@@ -359,7 +358,7 @@ class PlanAnalyzer:
         child.parent = parent
 
     def explain(self, question: list[Atom], context: ExecutionContext):
-        event = explain(question, self.nodes, self.induction_model, context, self.dialog)
+        event = find_event(question, self.nodes, self.induction_model, self.dialog)
 
         cause = None
         goal_count = 0
@@ -375,19 +374,18 @@ class PlanAnalyzer:
 
         return cause
 
-    def find_consequences(self, question: list[Atom], context: ExecutionContext):
-        event = find_consequences(question, self.nodes, self.induction_model, context, self.dialog)
+    def find_consequences(self, question: list[Atom], context: ExecutionContext) -> Atom | None:
+        event = find_event(question, self.nodes, self.induction_model, self.dialog)
+        if event is None:
+            return None
 
-        consequent = None
+        # find the first plan above the event that has another action; an event is not a consequence of itself
+        node = event.parent
+        while node is not None:
+            if isinstance(node, PlanNode):
+                for action_id in node.get_actions():
+                    if action_id != event.id:
+                        return self.nodes[action_id].get_atom()
+            node = node.parent
 
-        # find the second goal above the event
-        # (the first goal in not very informative)
-        while event is not None:
-            if isinstance(event, PlanNode):
-                if len(event.get_actions()):
-                    consequent = self.nodes[event.get_actions()[0]].get_atom()
-            event = event.parent
-
-        context.logger.add_value("consequent", consequent)
-
-        return consequent
+        return None

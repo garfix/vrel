@@ -103,9 +103,9 @@ class TestPAM(unittest.TestCase):
                     # but I think this doesn't sound natural
                     "This enabled him to ask him where he was.",
                 ],
-                # ["What happened when John pulled over to a farmer?", "He asked him to tell him where he was."],
-                # ["What happened when John asked a farmer to tell him where he was?", "I don't know."],
-                # ["How did John go over to a farmer?", "He drove over to him."]
+                ["What happened when John pulled over to a farmer?", "He asked him to tell him where he was."],
+                ["What happened when John asked a farmer to tell him where he was?", "I don't know."],
+                ["How did John go over to a farmer?", "He drove over to him."],
             ],
             [
                 # Inference (1.1 Introduction; 1.4 Goals)

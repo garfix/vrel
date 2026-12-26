@@ -37,6 +37,10 @@ def get_read_grammar():
             "syn": "question() -> 'what' 'were' 'the' 'consequences' 'of' s_continuous(C1)",
             "sem": lambda s_continuous: Atom("intent_consequences", [s_continuous], C1),
         },
+        {
+            "syn": "question() -> 'what' 'happened' 'when' decl_clause(C1)",
+            "sem": lambda decl_clause: Atom("intent_happened", [decl_clause], C1),
+        },
         # continuous
         {
             # John's pulling over ...
