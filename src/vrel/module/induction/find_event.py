@@ -7,20 +7,22 @@ from vrel.module.transform.query import make_query
 
 def find_event(
     question: list[Atom], nodes: list[ExplanationNode], induction_model: SomeModel, dialog: list[Atom]
-) -> ExplanationNode | None:
+) -> tuple[ExplanationNode | None, dict]:
     """
-    Finds the node of the event that the question is about
+    Finds the node of the event that the question is about,
+    and a binding of the variables in the question to the entities in the story
     """
     query = make_query(question)
 
     for node in nodes:
-        if matches_event(query, make_query(node.get_atom()), induction_model, dialog):
-            return node
+        bindings = match_event(query, make_query(node.get_atom()), induction_model, dialog)
+        if len(bindings) > 0:
+            return node, bindings[0]
 
-    return None
+    return None, {}
 
 
-def matches_event(query: list[Atom], event: list[Atom], induction_model: SomeModel, dialog: list[Atom]) -> bool:
+def match_event(query: list[Atom], event: list[Atom], induction_model: SomeModel, dialog: list[Atom]) -> list[dict]:
     # todo should not be fixed
     module = induction_model.modules[2]
     solver = Solver(induction_model)
@@ -36,7 +38,7 @@ def matches_event(query: list[Atom], event: list[Atom], induction_model: SomeMod
             if len(results) == 0:
                 # the top-level predicate should always match the event itself
                 if i == 0:
-                    return False
+                    return []
 
                 # if the event yields no results, try the dialog
                 populate(module, dialog)
@@ -46,7 +48,7 @@ def matches_event(query: list[Atom], event: list[Atom], induction_model: SomeMod
 
         bindings = new_bindings
 
-    return len(bindings) > 0
+    return bindings
 
 
 def populate(module, atoms: list[Atom]):

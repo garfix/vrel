@@ -30,7 +30,7 @@ class AtomExecutor(SomeExecutor):
 
         semantics = [semantic_sentence.semantics]
         resolved_constants = resolve_constants(semantics)
-        resolved_names = resolve_names(resolved_constants, solver)
+        resolved_names, request.name_ids = resolve_names(resolved_constants, solver)
 
         logger.add_section("Names resolved", resolved_names)
 

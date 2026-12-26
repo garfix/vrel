@@ -2,6 +2,8 @@ grasp(C1, E1, E2) :- pick_up(C1, E1, E2).
 
 restaurant_guide(E1) :- michelin_guide(E1).
 
+go_over(C1, E1) :- pull_over(C1, E1).
+
 
 # todo: add `where()`?
 tell(X, B, C, D) :- ask(Y, C, B, D).

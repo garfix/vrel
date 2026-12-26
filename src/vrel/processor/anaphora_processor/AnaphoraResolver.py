@@ -29,6 +29,7 @@ class AnaphoraResolver:
         self,
         atoms: list[Atom],
         root: ParseTreeNode,
+        name_ids: dict[str, Id],
         dialog_context: DialogContext,
         model: SomeModel,
         solver: SomeSolver,
@@ -47,11 +48,12 @@ class AnaphoraResolver:
         print("TREE")
 
         functions: dict[str, str] = {}
-        self.resolve_parse_tree_node(root, dialog_context, logger, solver, functions, model)
+        self.resolve_parse_tree_node(root, name_ids, dialog_context, logger, solver, functions, model)
 
     def resolve_parse_tree_node(
         self,
         node: ParseTreeNode,
+        name_ids: dict[str, Id],
         dialog_context: DialogContext,
         logger: SomeLogger,
         solver: SomeSolver,
@@ -59,13 +61,22 @@ class AnaphoraResolver:
         model: SomeModel,
     ):
         # print(node.category, functions)
+
+        # implied functions apply only within this node, and are not a mention of the entity
+        implied_syntactic_functions = node.rule.antecedent.implied_syntactic_functions
+        if implied_syntactic_functions:
+            functions = functions | {
+                function: self.get_entity_id(variable, name_ids)
+                for function, variable in implied_syntactic_functions.items()
+            }
+
         for i, child in enumerate(node.children):
-            function = node.rule.consequents[i].function
+            consequent = node.rule.consequents[i]
+            function = consequent.syntactic_function
             if function:
                 function_id = None
-                if len(node.rule.consequents[i].arguments) > 0:
-                    variable = node.rule.consequents[i].arguments[0]
-                    function_id = reify_variable(Variable(variable))
+                if len(consequent.arguments) > 0:
+                    function_id = self.get_entity_id(consequent.arguments[0], name_ids)
                     print("FUNCTION", function, function_id)
                     # may overwrite higher up function
                     functions[function] = function_id
@@ -74,7 +85,12 @@ class AnaphoraResolver:
             reference = child.rule.ref
             if reference:
                 self.handle_reference(reference, function, functions, dialog_context, logger, solver, model)
-            self.resolve_parse_tree_node(child, dialog_context, logger, solver, functions, model)
+            self.resolve_parse_tree_node(child, name_ids, dialog_context, logger, solver, functions, model)
+
+    def get_entity_id(self, variable: str, name_ids: dict[str, Id]) -> Id:
+        # a named entity already has an id
+        id = name_ids.get(variable)
+        return id if id is not None else reify_variable(Variable(variable))
 
     def handle_reference(
         self,
@@ -116,7 +132,11 @@ class AnaphoraResolver:
         A pronoun can be used for an entity only if the reader would resolve it to that same entity.
         """
         referent = dialog_context.find_matching_entity(
-            features, variable, solver, dialog_context.output_function, dialog_context.output_functions
+            features,
+            variable,
+            solver,
+            dialog_context.output_syntactic_function,
+            dialog_context.output_syntactic_functions,
         )
 
         return referent is not None and id in referent.ids

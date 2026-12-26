@@ -29,3 +29,13 @@ intent_happened(Question, C1) :-
     ;
         out('unknown')
     ).
+
+intent_method(Question, C1) :-
+    reify(Question, Reified),
+    resolve_anaphora(Reified),
+    (
+        find_plan(Question, C1, Plan),
+        out('method', Plan)
+    ;
+        out('unknown')
+    ).

@@ -35,8 +35,8 @@ class PAMModule(PlainReadWriteModule):
                 "get_into",
                 parameters=[
                     Parameter("id", "event"),
-                    Parameter("subject", "person", function=SEM_FUNCTION_SUBJECT),
-                    Parameter("object", "thing", function=SEM_FUNCTION_OBJECT),
+                    Parameter("subject", "person", semantic_function=SEM_FUNCTION_SUBJECT),
+                    Parameter("object", "thing", semantic_function=SEM_FUNCTION_OBJECT),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,
@@ -47,8 +47,8 @@ class PAMModule(PlainReadWriteModule):
                 "pick_up",
                 parameters=[
                     Parameter("id", "event"),
-                    Parameter("subject", "person", function=SEM_FUNCTION_SUBJECT),
-                    Parameter("object", "thing", function=SEM_FUNCTION_OBJECT),
+                    Parameter("subject", "person", semantic_function=SEM_FUNCTION_SUBJECT),
+                    Parameter("object", "thing", semantic_function=SEM_FUNCTION_OBJECT),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,
@@ -57,7 +57,10 @@ class PAMModule(PlainReadWriteModule):
         self.add_relation(
             Relation(
                 "pull_over",
-                parameters=[Parameter("id", "event"), Parameter("subject", "person", function=SEM_FUNCTION_SUBJECT)],
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person", semantic_function=SEM_FUNCTION_SUBJECT),
+                ],
                 query_function=self.common_query,
                 write_function=self.common_write,
             )
@@ -65,7 +68,10 @@ class PAMModule(PlainReadWriteModule):
         self.add_relation(
             Relation(
                 "to",
-                parameters=[Parameter("id", "event"), Parameter("object", "thing", function=SEM_FUNCTION_OBJECT)],
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("object", "thing", semantic_function=SEM_FUNCTION_OBJECT),
+                ],
                 query_function=self.common_query,
                 write_function=self.common_write,
             )
@@ -75,9 +81,9 @@ class PAMModule(PlainReadWriteModule):
                 "ask",
                 parameters=[
                     Parameter("id", "event"),
-                    Parameter("subject", "person", function=SEM_FUNCTION_SUBJECT),
-                    Parameter("object", "person", function=SEM_FUNCTION_OBJECT),
-                    Parameter("question", "event", function=SEM_FUNCTION_INDIRECT_OBJECT),
+                    Parameter("subject", "person", semantic_function=SEM_FUNCTION_SUBJECT),
+                    Parameter("object", "person", semantic_function=SEM_FUNCTION_OBJECT),
+                    Parameter("question", "event", semantic_function=SEM_FUNCTION_INDIRECT_OBJECT),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,
@@ -88,9 +94,9 @@ class PAMModule(PlainReadWriteModule):
                 "tell",
                 parameters=[
                     Parameter("id", "event"),
-                    Parameter("subject", "person", function=SEM_FUNCTION_SUBJECT),
-                    Parameter("object", "person", function=SEM_FUNCTION_OBJECT),
-                    Parameter("fact", "event", function=SEM_FUNCTION_INDIRECT_OBJECT),
+                    Parameter("subject", "person", semantic_function=SEM_FUNCTION_SUBJECT),
+                    Parameter("object", "person", semantic_function=SEM_FUNCTION_OBJECT),
+                    Parameter("fact", "event", semantic_function=SEM_FUNCTION_INDIRECT_OBJECT),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,
@@ -101,7 +107,7 @@ class PAMModule(PlainReadWriteModule):
                 "stand",
                 parameters=[
                     Parameter("id", "event"),
-                    Parameter("subject", "person", function=SEM_FUNCTION_SUBJECT),
+                    Parameter("subject", "person", semantic_function=SEM_FUNCTION_SUBJECT),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,
@@ -123,7 +129,7 @@ class PAMModule(PlainReadWriteModule):
                 "by",
                 parameters=[
                     Parameter("id", "event"),
-                    Parameter("object", "object", function=SEM_FUNCTION_OBJECT),
+                    Parameter("object", "object", semantic_function=SEM_FUNCTION_OBJECT),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,
@@ -145,7 +151,7 @@ class PAMModule(PlainReadWriteModule):
                 "be",
                 parameters=[
                     Parameter("id", "event"),
-                    Parameter("subject", "person", function=SEM_FUNCTION_SUBJECT),
+                    Parameter("subject", "person", semantic_function=SEM_FUNCTION_SUBJECT),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,
@@ -162,7 +168,10 @@ class PAMModule(PlainReadWriteModule):
         self.add_relation(
             Relation(
                 "lost",
-                parameters=[Parameter("id", "event"), Parameter("subject", "person", function=SEM_FUNCTION_SUBJECT)],
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person", semantic_function=SEM_FUNCTION_SUBJECT),
+                ],
                 query_function=self.common_query,
                 write_function=self.common_write,
             )

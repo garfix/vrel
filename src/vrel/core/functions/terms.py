@@ -202,7 +202,10 @@ def unify_variables(term: any, var_map: dict[str, str]) -> any:
             term.position_type,
             optional=term.optional,
             separator=term.separator,
-            function=term.function,
+            syntactic_function=term.syntactic_function,
+            implied_syntactic_functions={
+                function: var_map.get(arg, arg) for function, arg in term.implied_syntactic_functions.items()
+            },
         )
     else:
         raise Exception(f"Unknown type for unification: {type(term)}")

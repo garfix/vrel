@@ -1,7 +1,7 @@
 from vrel.core.functions.id_unification import id_unification
 from vrel.core.functions.helper import hash_it
 from vrel.core.functions.terms import bind_variables
-from vrel.core.functions.variables import generate_constants, variablize
+from vrel.core.functions.variables import generate_constants, reify_variable, variablize
 from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
@@ -357,8 +357,18 @@ class PlanAnalyzer:
 
         child.parent = parent
 
+    def find_event(self, question: list[Atom], context: ExecutionContext) -> ExplanationNode | None:
+        event, binding = find_event(question, self.nodes, self.induction_model, self.dialog)
+
+        # the entities in the question are the same as the matching entities in the story
+        question_ids = {name: reify_variable(Variable(name)) for name in binding}
+        self.store_identity(question_ids, binding, context)
+        context.model.get_dialog_context().consolidate_entities(context.model)
+
+        return event
+
     def explain(self, question: list[Atom], context: ExecutionContext):
-        event = find_event(question, self.nodes, self.induction_model, self.dialog)
+        event = self.find_event(question, context)
 
         cause = None
         goal_count = 0
@@ -375,7 +385,7 @@ class PlanAnalyzer:
         return cause
 
     def find_consequences(self, question: list[Atom], context: ExecutionContext) -> Atom | None:
-        event = find_event(question, self.nodes, self.induction_model, self.dialog)
+        event = self.find_event(question, context)
         if event is None:
             return None
 
@@ -389,3 +399,21 @@ class PlanAnalyzer:
             node = node.parent
 
         return None
+
+    def find_plan(self, question: list[Atom], context: ExecutionContext) -> Atom | None:
+        event = self.find_event(question, context)
+        if event is None:
+            return None
+
+        # the plan that the event is a part of
+        plan = event.parent
+        if not isinstance(plan, PlanNode) or plan.is_empty():
+            return None
+
+        # an action that is a plan by itself doesn't tell how it was done
+        action = event.get_atom()
+        for step in plan.get_atom().arguments[0]:
+            if step.predicate == action.predicate and step.arguments == action.arguments:
+                return None
+
+        return plan.get_atom()

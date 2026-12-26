@@ -7,6 +7,8 @@ Consequence = Variable("Consequence")
 Goal = Variable("Goal")
 Action = Variable("Action")
 Event = Variable("Event")
+Method = Variable("Method")
+Plan = Variable("Plan")
 Name = Variable("Name")
 
 
@@ -28,6 +30,11 @@ def get_write_grammar():
         {
             "syn": "s() -> event(Consequence)+'.'",
             "if": [Atom("last_output", "happened", Consequence)],
+            "post": lambda sentence: sentence[0].upper() + sentence[1:],
+        },
+        {
+            "syn": "s() -> plan(Plan)+'.'",
+            "if": [Atom("last_output", "method", Method), Atom(UNIFICATION, Method, Atom("plan", Plan))],
             "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
         {
@@ -80,10 +87,20 @@ def get_write_grammar():
                 )
             ],
         },
+        # plans
+        {
+            "syn": "plan(Plan) -> sub:desc(E1) 'drove' 'over' 'to' obj:desc_object(E2)",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Plan,
+                    [Atom("use_vehicle", Event, E1, E2)],
+                )
+            ],
+        },
         # events
         {
-            # the one who is asked is the implied subject of "to tell"
-            "syn": "event(Event) -> sub:desc(E1) 'asked' obj:desc_object(E2) 'to'+sub:implied(E2) 'tell' obj:desc_object(E1) iobj:desc_indirect_object(E3)",
+            "syn": "event(Event) -> sub:desc(E1) 'asked' obj:desc_object(E2) 'to' tell(E2, E1, E3)",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -93,7 +110,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "implied(E1) -> ''",
+            "syn": "tell(sub:E1, E2, E3) -> 'tell' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
         },
         # subjects
         {

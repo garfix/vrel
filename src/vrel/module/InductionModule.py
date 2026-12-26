@@ -60,6 +60,17 @@ class InductionModule(SomeModule):
                 query_function=self.find_consequences,
             )
         )
+        self.add_relation(
+            Relation(
+                "find_plan",
+                parameters=[
+                    Parameter("body", list[Atom]),
+                    Parameter("variable", None),
+                    Parameter("plan", list[Atom]),
+                ],
+                query_function=self.find_plan,
+            )
+        )
         self.rules = {}
         self.variable_generator = VariableGenerator("ID")
 
@@ -158,3 +169,13 @@ class InductionModule(SomeModule):
             return []
 
         return [[None, None, consequence]]
+
+    def find_plan(self, arguments: list, context: ExecutionContext) -> list[list]:
+        question, var, _ = arguments
+
+        plan = self.plan_analyzer.find_plan(question, context)
+
+        if not plan:
+            return []
+
+        return [[None, None, plan]]

@@ -30,12 +30,16 @@ def get_read_grammar():
         },
         # question
         {
-            "syn": "question() -> 'why' 'did' np(E1) vp(C1, E1)",
+            "syn": "question() -> 'why' 'did' sub:np(E1) pred:vp(C1, E1)",
             "sem": lambda np, vp: Atom("intent_explanation", [vp.mod(np)], C1),
         },
         {
             "syn": "question() -> 'what' 'were' 'the' 'consequences' 'of' s_continuous(C1)",
             "sem": lambda s_continuous: Atom("intent_consequences", [s_continuous], C1),
+        },
+        {
+            "syn": "question() -> 'how' 'did' sub:np(E1) pred:vp(C1, E1)",
+            "sem": lambda np, vp: Atom("intent_method", [vp.mod(np)], C1),
         },
         {
             "syn": "question() -> 'what' 'happened' 'when' decl_clause(C1)",
@@ -44,11 +48,11 @@ def get_read_grammar():
         # continuous
         {
             # John's pulling over ...
-            "syn": 's_continuous(C1) -> np(E1)+"\'s" vp_continuous(C1, E1)',
+            "syn": 's_continuous(C1) -> sub:np(E1)+"\'s" pred:vp_continuous(C1, E1)',
             "sem": lambda np, vp: vp.mod(np),
         },
         {
-            "syn": "s_continuous(C1) -> np(E1) vp_continuous(C1, E1)",
+            "syn": "s_continuous(C1) -> sub:np(E1) pred:vp_continuous(C1, E1)",
             "sem": lambda np, vp: vp.mod(np),
         },
         # declarative
@@ -90,6 +94,7 @@ def get_read_grammar():
         # verb
         {"syn": "verb(C1, E1) -> 'pulled' 'over'", "sem": lambda: Atom("pull_over", C1, E1)},
         {"syn": "verb(C1, E1) -> 'pull' 'over'", "sem": lambda: Atom("pull_over", C1, E1)},
+        {"syn": "verb(C1, E1) -> 'go' 'over'", "sem": lambda: Atom("go_over", C1, E1)},
         {"syn": "verb(C1, E1) -> 'was'", "sem": lambda: Atom("be", C1, E1)},
         {"syn": "verb(C1, E1, E2) -> 'picked' 'up'", "sem": lambda: Atom("pick_up", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'pick' 'up'", "sem": lambda: Atom("pick_up", C1, E1, E2)},
@@ -121,7 +126,7 @@ def get_read_grammar():
             "sem": lambda nbar, relative_clause: nbar.mod(relative_clause),
         },
         # prepositional phase
-        {"syn": "pp(E1) -> preposition(E1, E2) np(E2)", "sem": lambda preposition, np: preposition.mod(np)},
+        {"syn": "pp(E1) -> preposition(E1, E2) obj:np(E2)", "sem": lambda preposition, np: preposition.mod(np)},
         # preposition
         {"syn": "preposition(E1, E2) -> 'to'", "sem": lambda: Atom("to", E1, E2)},
         {"syn": "preposition(E1, E2) -> 'by'", "sem": lambda: Atom("by", E1, E2)},
@@ -136,7 +141,7 @@ def get_read_grammar():
             "sem": lambda decl_clause: Atom("where", E1, C1).mod(decl_clause),
         },
         {
-            "syn": "noun_clause(C1, E1) -> 'to' vp(C1, E1)",
+            "syn": "noun_clause(C1, sub:E1) -> 'to' vp(C1, E1)",
             "sem": lambda vp: vp,
         },
         # determiner

@@ -129,6 +129,9 @@ class SimpleGrammarRulesParser:
 
             atom, new_pos = self.parse_constituent(tokens, pos)
             if atom:
+                if atom.implied_syntactic_functions:
+                    raise Exception("A function before a variable is only allowed on the left-hand side: " + syntax)
+
                 pos = new_pos
                 consequents.append(atom)
 
@@ -216,14 +219,8 @@ class SimpleGrammarRulesParser:
         return None, 0
 
     def parse_constituent(self, tokens: list[str], pos: int):
-        # optional function: `sub:`, `obj:`
-        function = None
-        identifier, new_pos = self.parse_identifier(tokens, pos)
-        if identifier:
-            colon, new_pos = self.parse_token(tokens, new_pos)
-            if colon == ":":
-                function = identifier
-                pos = new_pos
+        # `sub:np(E1)`
+        syntactic_function, pos = self.parse_syntactic_function(tokens, pos)
 
         predicate, new_pos = self.parse_identifier(tokens, pos)
         if not predicate:
@@ -236,13 +233,19 @@ class SimpleGrammarRulesParser:
         pos = new_pos
 
         terms = []
+        implied_syntactic_functions = {}
         while True:
+
+            # `tell(sub:E1, E2) -> ...`
+            implied_syntactic_function, pos = self.parse_syntactic_function(tokens, pos)
 
             term, new_pos = self.parse_variable(tokens, pos)
             if not term:
                 break
             pos = new_pos
             terms.append(term)
+            if implied_syntactic_function:
+                implied_syntactic_functions[implied_syntactic_function] = term
 
             comma, new_pos = self.parse_token(tokens, pos)
             if comma != ",":
@@ -254,7 +257,26 @@ class SimpleGrammarRulesParser:
             return None, 0
         pos = new_pos
 
-        return RuleConstituent(predicate, terms, POS_TYPE_RELATION, function=function), pos
+        return (
+            RuleConstituent(
+                predicate,
+                terms,
+                POS_TYPE_RELATION,
+                syntactic_function=syntactic_function,
+                implied_syntactic_functions=implied_syntactic_functions,
+            ),
+            pos,
+        )
+
+    # optional function: `sub:`, `obj:`
+    def parse_syntactic_function(self, tokens: list[str], pos: int):
+        identifier, new_pos = self.parse_identifier(tokens, pos)
+        if identifier:
+            colon, new_pos = self.parse_token(tokens, new_pos)
+            if colon == ":":
+                return identifier, new_pos
+
+        return None, pos
 
     def parse_identifier(self, tokens: list[str], pos: int):
         token, new_pos = self.parse_token(tokens, pos)

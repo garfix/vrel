@@ -26,9 +26,11 @@ Saliency is a number that tells how prominent an entity is in the dialog. The di
 
 ### The subject
 
-In "He asked him where he was", "him" can't be the one who asks. That would have been "himself". So the subject of the clause is not a candidate for "him".
+In "He asked him where he was", "him" can't be the same person as the subject "He". That would have been "himself". So the subject of the clause is not a candidate for "him".
 
-The clause "where he was" has its own subject, so there "he" can refer to the one who asks.
+The clause "where he was" has its own subject, so there "he" can refer to the subject of "asked".
+
+This is about the **syntactic** subject, which is not always the one who performs the action. In "The farmer was asked by him" the subject is the farmer, and "him" can't be the farmer.
 
 ### Features
 
@@ -45,15 +47,13 @@ All features must match. An entity whose gender is not known does not match "he"
 
     John was lost. He pulled over to a farmer standing by the side of the road. He asked him where he was.
 
-At the start of the last sentence John was last mentioned as the subject of the previous sentence. His saliency was 3, and is now 1.5.
+In the second sentence John was the subject (saliency 3) and the farmer an object (saliency 2). At the start of the last sentence these are halved, to 1.5 and 1.
 
-| Pronoun | Candidates                       | Result                                            |
-| ------- | -------------------------------- | ------------------------------------------------- |
-| He      | John (1.5)                       | John, whose saliency is now 3                     |
-| him     | none: John is the subject        | not resolved                                      |
-| he      | John (3), subject of "where ..." | John                                              |
-
-The farmer is not found for "him", because "to a farmer" has no syntactic function in this grammar, and so the farmer has no saliency yet. In this application [plan analysis](plan-analysis.md) makes the connection later, using its knowledge of the story.
+| Pronoun | Candidates                           | Result                       |
+| ------- | ------------------------------------ | ---------------------------- |
+| He      | John (1.5), the farmer (1)           | John, whose saliency is now 3 |
+| him     | the farmer (1); John is the subject  | the farmer, now 2            |
+| he      | John (3), the farmer (2)             | John                         |
 
 ## Reading pronouns
 
@@ -71,6 +71,17 @@ In the read grammar, add the syntactic functions `sub`, `obj` and `iobj` to the 
     "sem": lambda np, vp: Atom("intent_understand", [vp.mod(np)]),
 },
 ```
+
+Sometimes the subject of a clause is not expressed in that clause. In "John asked a farmer to tell him where he was", the farmer is the object of "asked", but also the understood subject of "to tell". On the left-hand side of the rule, place the function before the variable to express this:
+
+```python
+{
+    "syn": "noun_clause(C1, sub:E1) -> 'to' vp(C1, E1)",
+    "sem": lambda vp: vp,
+},
+```
+
+This makes the farmer the subject within this phrase, so "him" can be John. It does not count as a mention of the farmer. It works the same way in a write grammar.
 
 Give each pronoun a `ref`: a `Reference` with the variable of the pronoun, the variable of the candidate, and the features of the candidate.
 
@@ -106,7 +117,7 @@ In the write grammar, add the syntactic functions, just like in the read grammar
 },
 ```
 
-The function depends on the role in the clause, not on the form of the word. In "This enabled him to ask him", the first "him" is the one who asks, so it is the subject (`sub`) of "to ask".
+The function depends on the place in the clause, not on the form of the word. In "This enabled him to ask him", the first "him" is the understood subject (`sub`) of "to ask", even though it is not written as "he".
 
 `check_pronoun` succeeds if the pronoun can be used. Its arguments are the entity, the variable of the candidate, and the features of the candidate.
 
@@ -123,7 +134,6 @@ Writing a sentence does not change the saliency of the entities in it.
 
 ## Limitations
 
-- **Names**: an entity that is introduced by name is not yet connected to the facts about that name. In the example, "He" in the second sentence is not resolved by this algorithm, but by plan analysis.
 - **Ties**: if two candidates have the same saliency, the one that was introduced first is chosen. The pronoun is not treated as ambiguous.
 - **Nested clauses**: when reading, the subject of a nested clause remains the current subject after that clause has ended.
 - **Reflexive pronouns**, like "himself", are not supported.

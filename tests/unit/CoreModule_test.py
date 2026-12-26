@@ -205,28 +205,28 @@ class TestCoreModule(unittest.TestCase):
 
         # auto-generate id's for new names
         atoms = [Atom("name", E1, "John"), Atom("name", E2, "Mary"), Atom("likes", E1, E2)]
-        result = resolve_names(atoms, solver)
+        result, _ = resolve_names(atoms, solver)
         self.assertEqual(result, [Atom("likes", 1, 2)])
 
         # retrieve these id's for the same names
         atoms = [Atom("name", E1, "John"), Atom("name", E2, "Mary"), Atom("likes", E1, E2)]
-        result = resolve_names(atoms, solver)
+        result, _ = resolve_names(atoms, solver)
         self.assertEqual(result, [Atom("likes", 1, 2)])
 
         # in modifier
         atoms = [Atom("likes", E1, E2).mod(Atom("name", E1, "John")).mod(Atom("name", E2, "Mary"))]
-        result = resolve_names(atoms, solver)
+        result, _ = resolve_names(atoms, solver)
         self.assertEqual(result, [Atom("likes", 1, 2)])
 
         # in argument
         atoms = [
             Atom("likes", E1, [Atom("surprise", E1, E2)]).mod(Atom("name", E1, "John")).mod(Atom("name", E2, "Mary"))
         ]
-        result = resolve_names(atoms, solver)
+        result, _ = resolve_names(atoms, solver)
         self.assertEqual(result, [Atom("likes", 1, [Atom("surprise", 1, 2)])])
 
         atoms = [Atom("likes", E1, [Atom("surprise", E1, Atom("name", E2, "Mary"))]).mod(Atom("name", E1, "John"))]
-        result = resolve_names(atoms, solver)
+        result, _ = resolve_names(atoms, solver)
         self.assertEqual(result, [Atom("likes", 1, [Atom("surprise", 1, 2)])])
 
     def test_resolve_constant(self):
@@ -239,5 +239,5 @@ class TestCoreModule(unittest.TestCase):
         # auto-generate id's for new names
         atoms = [Atom("name", E1, "John"), Atom(CONSTANT, E2, 56), Atom("age", E1, E2)]
         result1 = resolve_constants(atoms)
-        result2 = resolve_names(result1, solver)
+        result2, _ = resolve_names(result1, solver)
         self.assertEqual(result2, [Atom("age", 1, 56)])

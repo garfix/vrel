@@ -7,7 +7,11 @@ from vrel.interface.SomeSolver import SomeSolver
 from vrel.processor.semantic_executor.helper.exec_code import exec_code
 
 
-def resolve_names(atoms: list[Atom], solver: SomeSolver):
+def resolve_names(atoms: list[Atom], solver: SomeSolver) -> tuple[list[Atom], dict[str, Id]]:
+    """
+    Replaces the variables of named entities by their ids, and removes the names.
+    Also returns the id for each of these variables.
+    """
 
     # find all variables associated with names
     named_variables = find_named_variables(atoms)
@@ -23,7 +27,7 @@ def resolve_names(atoms: list[Atom], solver: SomeSolver):
     # remove the names
     atoms2 = remove_names_from_list(atoms1)
 
-    return atoms2
+    return atoms2, variable_to_id
 
 
 def find_named_variables(term: any) -> dict:

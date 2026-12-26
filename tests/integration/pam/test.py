@@ -193,3 +193,22 @@ class TestPAM(unittest.TestCase):
 
             tester = DialogTester(self, session, system)
             tester.run()
+
+    def test_question_mentions_story_entity(self):
+        """
+        "a farmer" in a question is the farmer from the story, so it keeps him salient enough for "him"
+        """
+        why_ask = ["Why did John ask a farmer to tell him where he was?", "Because he wanted to get someplace."]
+        session = [
+            [
+                "John was lost. He pulled over to a farmer standing by the side of the road. He asked him where he was.",
+                "OK",
+            ],
+            why_ask,
+            why_ask,
+            why_ask,
+            why_ask,
+            ["What happened when John pulled over to a farmer?", "He asked him to tell him where he was."],
+        ]
+
+        DialogTester(self, session, self.create_system()).run()

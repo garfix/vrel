@@ -45,9 +45,12 @@ class PronounModule(SomeModule):
 
         atoms = arguments[0]
 
+        request = context.model.get_current_request()
+
         self.anaphora_resolver.resolve_anaphora(
             atoms,
-            context.model.get_current_request().semantic_sentence.dialog_parse_tree,
+            request.semantic_sentence.dialog_parse_tree,
+            request.name_ids,
             context.model.get_dialog_context(),
             context.model,
             context.solver,
