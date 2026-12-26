@@ -6,6 +6,10 @@ I'm considering whether to use Claude to continue working on this project. Claud
 - others that would work on something like this would use it
 - will it be useful for this type of project?
 - it might help me a great deal
+- what's more important? that the project finishes at some point in the not too far future, or that _I_ did it?
+- will it produce code that I don't understand anymore?
+
+Okay, so I just tried. It read the problem I left off 3 weeks ago and would take me hours just to pick up again and within a minute it comprehended the entire code base and solved the failing test with a single line of code. This is just too good not to give it a go.
 
 ## 2026-12-05
 
