@@ -1,3 +1,9 @@
+## 2026-12-27
+
+Claude Opus 5.6 Medium finished the remaining test-questions from "John was lost". It understands my code, it wrote code in my own declarative language, and it even made a subtle but important change in the language. I'm still utterly baffled by this, but at the same time I realize that tool can be a great companion. It took Claude 15 minutes of compute time and this cost me $13.60 (which is fine).
+
+It's not a great leap to predict that Claude will be able to help solving the following PAM dialogs. But this is, and never was, the main aim of the project. These historical systems are just a way to provide good examaples of what the system should be able to handle. The working software is also not the end goal. More important still, are the techniques that allow this to work. Before I continue, then it's important to inform Claude about priotities and to tell it what type of documentation I expect.
+
 ## 2026-12-26
 
 I'm considering whether to use Claude to continue working on this project. Claude Code is now at a point that has a general intelligence that it can apply to any type of project, regardless of the type of code, is my idea.

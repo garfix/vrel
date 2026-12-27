@@ -4,13 +4,25 @@ Guidance for Claude Code (claude.ai/code) in this repository.
 
 ## The project
 
-Vrel is an **experimental**, rule-based library for natural language understanding and execution, in Python (>= 3.10). It replicates classic systems (Chat-80, SIR, PAM, ...) on top of a single shared engine.
+Vrel is currently an experimental, rule-based library for natural language understanding and execution, in Python (>= 3.10). It replicates classic systems (Chat-80, SIR, PAM, ...) on top of a single shared engine.
+
+Its primary aim is to a comprehensive yet elegant set of techniques that processes a wide range of human language input (questions, command, declarative information, etc) in a rule-based-only way. The order of priorities, from high to low is:
+
+1. The language-processing techniques, algorithms, concepts and data structures themselves. They should be elegant (short and simple), comprehensive (cover a wide area of linguistic phenomena), and easy to understand by both linguist and software developer. The implementation should be portable to any other major current programming language. The techniques should be simple, authoritative and not contain any quirks. These will be described in the section `techniques`. Treat this as scientific theory, someday to be published in book-form and used as university-level class-room material. Add the most relevant literature references for any technique and point out similarities and differences.
+2. The library-specific code. This library is just a reference implementation of the techniques. It should serve as an example of how the techniques may be combined. Simple and elegant is key. Keep the code simple to read, no fancy Python-specific structures if possible.
+3. Run all tests successfully. Both unit tests and integration tests.
 
 ## Before you start
 
-- Read `docs/coding-guidelines.md` (the goal, and how to write code) and `docs/design-principles.md`, and follow them.
 - Read the latest entries (at the top) of `docs/2026-remarks.md`, the development journal, before a non-trivial design change.
-- When the user says how they want code to be written, add it to `docs/coding-guidelines.md`.
+
+## Rules
+
+- Discuss a design change before writing the code. Name the alternatives, and recommend one.
+- Prefer one concept that covers several cases over a separate solution for each case.
+- After a change, run all tests, and update the pages in `docs/tutorial/` that describe the changed behavior.
+- Mention shortcomings and unused code that you come across, but don't change them without asking.
+- Don't commit, and don't edit the journal (`docs/2026-remarks.md`), unless asked.
 
 ## Commands
 
