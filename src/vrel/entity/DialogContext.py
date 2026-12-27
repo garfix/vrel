@@ -1,7 +1,4 @@
 from vrel.core.constants import (
-    SEM_FUNCTION_INDIRECT_OBJECT,
-    SEM_FUNCTION_OBJECT,
-    SEM_FUNCTION_SUBJECT,
     SYN_FUNCTION_SUBJECT,
 )
 from vrel.core.functions.terms import bind_variables
@@ -13,9 +10,6 @@ from vrel.interface.SomeSolver import SomeSolver
 
 DECAY = 0.5
 THRESHOLD = 0.125
-
-# 0 = subject, 1 = object, 2 = indirect object
-score = {SEM_FUNCTION_SUBJECT: 3, SEM_FUNCTION_OBJECT: 2, SEM_FUNCTION_INDIRECT_OBJECT: 1}
 
 
 class DialogContext:
@@ -129,29 +123,9 @@ class DialogContext:
 
         return salient_entities
 
-    # def process_atoms(self, atoms: list[Atom], model):
-    #     # todo: this should be done on syntactic functions rather than semantic ones
-    #     # therefore it should process the parse tree
-    #     # print("process", atoms)
-    #     for atom in atoms:
-
-    #         relations = model.find_relations(atom.predicate)
-    #         for relation in relations:
-    #             for i, argument in enumerate(atom.arguments):
-    #                 parameter = relation.parameters[i]
-    #                 f = parameter.semantic_function
-    #                 if f:
-    #                     if isinstance(argument, Id):
-    #                         self.update_saliency(argument, score[f])
-    #                     else:
-    #                         print("what about", argument)
-
     def update_saliency(self, id: Id, saliency: int):
         index = self.find_index(id)
         if index == None:
             self.entities.append(DialogEntity([id], saliency, []))
         else:
             self.entities[index].saliency += saliency
-
-        # print("SOL")
-        # print(self.entities)

@@ -60,8 +60,3 @@ SYN_FUNCTION_SUBJECT = "sub"
 SYN_FUNCTION_OBJECT = "obj"
 SYN_FUNCTION_INDIRECT_OBJECT = "iobj"
 SYN_FUNCTION_PRED = "pred"
-
-# semantic functions
-SEM_FUNCTION_SUBJECT = "subject"
-SEM_FUNCTION_OBJECT = "object"
-SEM_FUNCTION_INDIRECT_OBJECT = "indirect object"
