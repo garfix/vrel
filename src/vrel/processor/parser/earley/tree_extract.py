@@ -87,7 +87,7 @@ def create_trees_for_states(chart: Chart, states: list[ChartState]) -> list[list
 
 
 def find_sequences_with_least_regexps(forests: list[list[ParseTreeNode]]):
-    """
+    r"""
     Rules with free regular expressions (i.e. /\w+/) are responsible for creating massive ambiguity.
     To get rid of it in an early stage, we just keep the "forests" (tree sequences) produced by the least amount of regular expressions
     """

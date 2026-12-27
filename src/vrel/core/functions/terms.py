@@ -187,7 +187,7 @@ def unify_variables(term: any, var_map: dict[str, str]) -> any:
             term.reg_exp_count,
         )
     elif isinstance(term, Reference):
-        return Reference(unify_variables(term.id, var_map), term.variable, term.features)
+        return Reference(unify_variables(term.id, var_map), term.variable, term.features, term.reflexive)
     elif isinstance(term, GrammarRule):
         r = term.copy()
         r.antecedent = unify_variables(r.antecedent, var_map)

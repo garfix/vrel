@@ -10,7 +10,7 @@ It uses syntax, the features of entities, and the history of the dialog. It does
 
 1. **Saliency**. Each mention of an entity makes it more salient. This effect halves with each new sentence.
 2. **Features**. A pronoun can only refer to an entity that has the features of the pronoun.
-3. **Clause**. Two different participants in a clause can't be the same entity, if one of them is a pronoun.
+3. **Clause**. A pronoun can't be the same entity as another participant in its clause. A reflexive pronoun must be.
 4. **Choice**. A pronoun refers to the most salient candidate. If there is no single most salient candidate, it is ambiguous and remains unresolved.
 5. **Writing**. A pronoun can be written only if a reader would resolve it to the intended entity.
 
@@ -61,6 +61,21 @@ A nested clause is a clause of its own, with its own participants.
 | John said that **he** was lost.         | -                    | "he" is a participant of "was", John is not            |
 | John got into **his** car.              | -                    | the car is a participant, "his" is only a part of it   |
 
+### Reflexive pronouns
+
+For "himself" and "herself" the rule is reversed: the referent _must_ be another participant in the clause.
+
+| Sentence                                   | Candidates | because                                                       |
+| ------------------------------------------ | ---------- | ------------------------------------------------------------- |
+| John saw **himself**.                      | John       | John is the other participant of "saw"                        |
+| John said that Bill saw **himself**.       | Bill       | John is not a participant of "saw"                            |
+| John asked Bill to help **himself**.       | Bill       | Bill is the implied subject of "to help" (see below)          |
+| John expected **himself** to win.          | John       | "himself" is the object of "expected"                         |
+| John saw a picture of **himself**.         | John       | "himself" is a part of a participant, but the rule still holds |
+| John introduced Bill to **himself**.       | John, Bill | the most salient one is chosen                                |
+
+Only the candidates are different. The features and the choice work the same for all pronouns.
+
 ### Implied subjects
 
 The subject of a clause is not always expressed:
@@ -89,7 +104,9 @@ Finding the referent of a pronoun:
 
 1. The candidates are the entities with a saliency greater than 0.
 2. Remove the candidates that don't have the required features.
-3. If the pronoun has a syntactic function, remove the other participants of the clause.
+3. Apply the clause rule:
+   - If the pronoun is reflexive, keep only the other participants of the clause.
+   - Otherwise, if the pronoun has a syntactic function, remove the other participants of the clause.
 4. If one candidate is more salient than all others, it is the referent. Otherwise the pronoun remains unresolved.
 
 An unresolved pronoun is not an error. Another technique, that does use knowledge of the world, may resolve it later. The system may also ask the user.
@@ -97,6 +114,8 @@ An unresolved pronoun is not an error. Another technique, that does use knowledg
 ## Writing
 
 To decide if a pronoun can be written for an entity, find the referent of the pronoun at that place in the sentence, using the same algorithm. If the result is the intended entity, the pronoun can be used. Otherwise, write a name or a description.
+
+The phrases that are already written count as mentions, because the reader has seen them. In "John saw **himself**", John may be mentioned for the first time.
 
 Reading and writing thus share one technique. An improvement of the reader automatically improves the writer.
 
@@ -126,18 +145,20 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 **Centering Theory** (Grosz, Joshi and Weinstein, 1995) describes how the focus of attention moves through a text. It ranks entities in the same order: subject, object, others. It looks only at the previous sentence, while saliency looks further back. Their Rule 1 says that if anything in a sentence is written as a pronoun, the center of attention must be as well. Our writing rule does not guarantee this.
 
-**Binding theory** (Chomsky, 1981) is the origin of the clause rule. Principle B states that a pronoun must be free in its governing category, which is roughly its clause. Principle A states the opposite for reflexive pronouns. The implied subject is known there as PRO, and the theory that determines who it is as control theory.
+**Binding theory** (Chomsky, 1981) is the origin of the clause rule. Principle B states that a pronoun must be free in its governing category, which is roughly its clause. Principle A states the opposite for reflexive pronouns: they must be bound in that category. Our clause rule combines both. The implied subject is known there as PRO, and the theory that determines who it is as control theory.
 
 **Hobbs (1978)** resolves pronouns without saliency, by searching the parse trees of the current and previous sentences in a fixed order.
 
 ## Limitations
 
-- **Reflexive pronouns** ("himself") are not covered. They would follow from the opposite of the clause rule: the referent _must_ be a participant of the clause.
+- **Emphasis** is not covered: "John **himself** opened the door". Here the pronoun is not a participant, and not a part of one.
+- **Reflexive pronouns and features**: in "Kim saw **herself**" the pronoun remains unresolved if Kim is not known to be female, although Kim is the only candidate.
+- **Writing "He saw himself"** is not possible. "He" can't be used, because the entity is also another participant in the clause. The result is "John saw himself".
 - **Forward references** are not covered: "When **he** arrived, John was tired".
 - **Prepositions of place** are an exception to the clause rule: in "John saw a snake near **him**", "him" can be John.
 - **Plurals** and **"it"** are not covered. "It" does not always refer to an entity: "it is raining".
 - **Knowledge of the world** is not used. In "John hit Bill. He fell.", "he" is resolved to John.
-- **The system's own sentences** don't count as mentions.
+- **The system's own sentences** don't count as mentions once they are finished.
 
 ## References
 

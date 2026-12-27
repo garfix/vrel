@@ -30,6 +30,24 @@ class DialogContext:
     def start_sentence(self):
         self.sentence_number += 1
 
+    def start_output_sentence(self):
+        self.start_sentence()
+        self.output_clause = Clause()
+        self.output_participant = None
+
+    def end_output_sentence(self):
+        """
+        The mentions in an output sentence count only while that sentence is being generated
+        """
+        entities = []
+        for entity in self.entities:
+            entity.remove_mentions(self.sentence_number)
+            if len(entity.mentions) > 0:
+                entities.append(entity)
+
+        self.entities = entities
+        self.sentence_number -= 1
+
     def add_mention(self, id: Id, syntactic_function: str):
         entity = self.find_entity(id)
         if entity is None:
@@ -69,11 +87,17 @@ class DialogContext:
                     entity.add_mention(mention)
 
     def find_referent(
-        self, variable: Variable, features: list[Atom], other_participants: list[Id], solver: SomeSolver
+        self,
+        variable: Variable,
+        features: list[Atom],
+        other_participants: list[Id],
+        reflexive: bool,
+        solver: SomeSolver,
     ) -> DialogEntity | None:
         """
         Finds the entity that a pronoun refers to: the single most salient entity that has the features
-        (atoms about `variable`) and that is not one of the other participants in the clause of the pronoun.
+        (atoms about `variable`). A reflexive pronoun refers to one of the other participants in its clause,
+        any other pronoun does not.
         """
         referent = None
         highest_saliency = 0
@@ -82,7 +106,7 @@ class DialogContext:
             saliency = entity.get_saliency(self.sentence_number)
             if saliency == 0 or saliency < highest_saliency:
                 continue
-            if self.is_one_of(entity, other_participants):
+            if self.is_one_of(entity, other_participants) != reflexive:
                 continue
             if not self.has_features(entity, variable, features, solver):
                 continue

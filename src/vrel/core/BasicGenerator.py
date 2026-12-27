@@ -2,6 +2,7 @@ from vrel.core.constants import CATEGORY_FORMAT, CATEGORY_LITERAL, CATEGORY_VALU
 from vrel.core.functions.terms import bind_variables
 from vrel.entity.Atom import Atom
 from vrel.entity.Clause import Clause
+from vrel.entity.Id import Id
 from vrel.entity.GrammarRule import GrammarRule
 from vrel.entity.Grammar import Grammar
 from vrel.entity.SimpleGrammar import SimpleGrammar
@@ -30,10 +31,11 @@ class BasicGenerator(SomeGenerator):
 
     def generate_output(self):
         dialog_context = self.model.get_dialog_context()
-        dialog_context.output_clause = Clause()
-        dialog_context.output_participant = None
-
-        output = self.generate_node([], "s", [], False)
+        dialog_context.start_output_sentence()
+        try:
+            output = self.generate_node([], "s", [], False)
+        finally:
+            dialog_context.end_output_sentence()
 
         # remove the last output
         self.solver.solve([Atom("clear_output")])
@@ -104,6 +106,10 @@ class BasicGenerator(SomeGenerator):
                 consequent.optional,
             )
             consequent_results.append(consequent_result)
+
+            # the reader has now seen this phrase
+            if consequent.is_participant() and isinstance(consequent_vals[0], Id):
+                dialog_context.add_mention(consequent_vals[0], consequent.syntactic_function)
 
         # return to the outer clause
         dialog_context.output_clause = outer_clause

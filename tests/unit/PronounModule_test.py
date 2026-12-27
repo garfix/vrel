@@ -51,8 +51,12 @@ def join(*phrases) -> list[Atom]:
     return atoms
 
 
-def male_pronoun(word: str) -> dict:
-    return {"syn": f"pronoun(E1) -> '{word}'", "sem": lambda: [], "ref": Reference(E1, E2, [Atom("male", E2)])}
+def male_pronoun(word: str, reflexive: bool = False) -> dict:
+    return {
+        "syn": f"pronoun(E1) -> '{word}'",
+        "sem": lambda: [],
+        "ref": Reference(E1, E2, [Atom("male", E2)], reflexive=reflexive),
+    }
 
 
 class TestReadPronouns(unittest.TestCase):
@@ -91,6 +95,8 @@ class TestReadPronouns(unittest.TestCase):
                 male_pronoun("he"),
                 male_pronoun("him"),
                 male_pronoun("his"),
+                male_pronoun("himself", reflexive=True),
+                {"syn": "np(E1) -> 'a' 'picture' 'of' pronoun(E2)", "sem": join},
             ]
         )
 
@@ -168,6 +174,32 @@ class TestReadPronouns(unittest.TestCase):
         self.setUp()
         self.assertEqual(self.read("John expected him to win"), [None])
 
+    # reflexive pronouns
+
+    def test_reflexive(self):
+        self.assertEqual(self.read("John saw himself"), ["John"])
+        self.setUp()
+        self.assertEqual(self.read("John left", "he saw himself"), ["John", "John"])
+
+    def test_reflexive_must_be_a_participant(self):
+        self.assertEqual(self.read("John left", "Mary saw himself"), [None])
+
+    def test_reflexive_in_nested_clause(self):
+        self.assertEqual(self.read("John said that Bill saw himself"), ["Bill"])
+
+    def test_reflexive_implied_subject(self):
+        self.assertEqual(self.read("John asked Bill to help himself"), ["Bill"])
+        self.setUp()
+        self.assertEqual(self.read("John promised Bill to help himself"), ["John"])
+        self.setUp()
+        self.assertEqual(self.read("John expected himself to win"), ["John"])
+
+    def test_reflexive_part_of_a_participant(self):
+        self.assertEqual(self.read("Bill left", "John saw a picture of himself"), ["John"])
+
+    def test_reflexive_most_salient_participant(self):
+        self.assertEqual(self.read("John introduced Bill to himself"), ["John"])
+
     # choice
 
     def test_ambiguous_pronoun_is_not_resolved(self):
@@ -215,6 +247,19 @@ class TestWritePronouns(unittest.TestCase):
                 {"syn": "clause(E1) -> sub:name(E1) 'left'"},
                 {"syn": "subject(E1) -> 'he'", "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])]},
                 {"syn": "subject(E1) -> name(E1)"},
+                {
+                    "syn": "s() -> sub:name(E1) 'introduced' obj:object(E2) 'to' iobj:object(E3)",
+                    "if": [Atom("last_output", "introduced", E1, E2, E3)],
+                },
+                {
+                    "syn": "s() -> sub:name(E1) 'saw' obj:picture(E3, E2)",
+                    "if": [Atom("last_output", "saw_picture", E1, E2, E3)],
+                },
+                {"syn": "picture(E1, E2) -> 'a' 'picture' 'of' object(E2)"},
+                {
+                    "syn": "object(E1) -> 'himself'",
+                    "if": [Atom("check_reflexive_pronoun", E1, E2, [Atom("male", E2)])],
+                },
                 {"syn": "object(E1) -> 'him'", "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])]},
                 {"syn": "object(E1) -> name(E1)"},
                 # the argument is the owner of the car
@@ -256,7 +301,26 @@ class TestWritePronouns(unittest.TestCase):
 
     def test_same_participant_twice(self):
         self.dialog_context.add_mention(JOHN, "sub")
-        self.assertEqual(self.write("saw", JOHN, JOHN), "John saw John")
+        self.assertEqual(self.write("saw", JOHN, JOHN), "John saw himself")
+        # features are not known to match
+        self.assertEqual(self.write("saw", MARY, MARY), "Mary saw Mary")
+
+    def test_reflexive_without_earlier_mention(self):
+        self.assertEqual(self.write("saw", JOHN, JOHN), "John saw himself")
+
+    def test_reflexive_part_of_a_participant(self):
+        picture = Id("p1", "picture")
+        self.assertEqual(self.write("saw_picture", JOHN, JOHN, picture), "John saw a picture of himself")
+        self.assertEqual(self.write("saw_picture", MARY, JOHN, picture), "Mary saw a picture of John")
+
+    def test_reflexive_most_salient_participant(self):
+        self.assertEqual(self.write("introduced", JOHN, BILL, JOHN), "John introduced Bill to himself")
+        self.assertEqual(self.write("introduced", JOHN, BILL, BILL), "John introduced Bill to Bill")
+
+    def test_output_does_not_count_afterwards(self):
+        self.write("saw", JOHN, BILL)
+        self.assertEqual(self.dialog_context.entities, [])
+        self.assertEqual(self.write("left", JOHN), "John left")
 
     def test_nested_clause(self):
         self.dialog_context.add_mention(JOHN, "sub")
@@ -267,3 +331,6 @@ class TestWritePronouns(unittest.TestCase):
         self.dialog_context.add_mention(JOHN, "sub")
         self.dialog_context.add_mention(BILL, "obj")
         self.assertEqual(self.write("asked", JOHN, BILL), "John asked him to tell him")
+
+    def test_mention_in_output_sentence(self):
+        self.assertEqual(self.write("asked", JOHN, BILL), "John asked Bill to tell him")

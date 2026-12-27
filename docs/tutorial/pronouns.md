@@ -40,6 +40,16 @@ Give each pronoun a `ref`: a `Reference` with the variable of the pronoun, the v
 },
 ```
 
+For a reflexive pronoun, add `reflexive=True`. It then refers to another participant in the same clause:
+
+```python
+{
+    "syn": "pronoun(E1) -> 'himself'",
+    "sem": lambda: Atom("male", E1),
+    "ref": Reference(E1, E2, [Atom("male", E2)], reflexive=True),
+},
+```
+
 Call `resolve_anaphora` in the intent, after the sentence is stored:
 
 ```prolog
@@ -82,6 +92,15 @@ This holds for the read grammar as well.
 },
 ```
 
+`check_reflexive_pronoun` does the same for reflexive pronouns. Use it only for phrases that can't be the subject:
+
+```python
+{
+    "syn": "desc_object(E1) -> 'himself'",
+    "if": [Atom("check_reflexive_pronoun", E1, E2, [Atom("male", E2)])],
+},
+```
+
 Add a rule below it that uses a name or a description, for when the pronoun can't be used.
 
-Writing a sentence does not change the saliency of the entities in it.
+The mentions in a written sentence count only while that sentence is being written. Afterwards, the saliency of the entities is the same as before.

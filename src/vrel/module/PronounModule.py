@@ -34,6 +34,18 @@ class PronounModule(SomeModule):
 
         self.add_relation(
             Relation(
+                "check_reflexive_pronoun",
+                parameters=[
+                    Parameter("entity", Id),
+                    Parameter("variable", Variable),
+                    Parameter("features", list[Atom]),
+                ],
+                query_function=self.check_reflexive_pronoun,
+            )
+        )
+
+        self.add_relation(
+            Relation(
                 "resolve_anaphora",
                 parameters=[Parameter("atoms", list[Atom])],
                 query_function=self.resolve_anaphora,
@@ -56,11 +68,18 @@ class PronounModule(SomeModule):
 
     # ('check_pronoun', entity, variable, [feature-atoms])
     def check_pronoun(self, arguments: list, context: ExecutionContext) -> list[list]:
+        return self.check(arguments, False, context)
+
+    # ('check_reflexive_pronoun', entity, variable, [feature-atoms])
+    def check_reflexive_pronoun(self, arguments: list, context: ExecutionContext) -> list[list]:
+        return self.check(arguments, True, context)
+
+    def check(self, arguments: list, reflexive: bool, context: ExecutionContext) -> list[list]:
 
         id, variable, features = arguments
 
         ok = self.anaphora_resolver.check_pronoun(
-            id, variable, features, context.model.get_dialog_context(), context.solver
+            id, variable, features, reflexive, context.model.get_dialog_context(), context.solver
         )
 
         if ok:

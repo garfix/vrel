@@ -91,29 +91,48 @@ class AnaphoraResolver:
     ):
         id = reify_variable(reference.id)
 
-        # "his" in "his car" is not a participant itself
-        other_participants = []
-        if id in clause.participants:
-            other_participants = clause.get_other_participants([id])
+        is_participant = id in clause.participants
+        other_participants = self.get_other_participants(clause, [id], is_participant, reference.reflexive)
 
-        referent = dialog_context.find_referent(reference.variable, reference.features, other_participants, solver)
+        referent = dialog_context.find_referent(
+            reference.variable, reference.features, other_participants, reference.reflexive, solver
+        )
 
         if referent is not None:
             solver.write_atom(Atom(SAME_AS, id, referent.ids[0]))
             dialog_context.consolidate_entities(model)
 
+    def get_other_participants(self, clause: Clause, ids: list[Id], is_participant: bool, reflexive: bool) -> list[Id]:
+        if is_participant:
+            return clause.get_other_participants(ids)
+
+        # the pronoun is only a part of a participant
+        if reflexive:
+            # "a picture of himself": still refers to a participant
+            return clause.participants
+        else:
+            # "his car": can be anyone
+            return []
+
     def check_pronoun(
-        self, id: Id, variable: Variable, features: list[Atom], dialog_context: DialogContext, solver: SomeSolver
+        self,
+        id: Id,
+        variable: Variable,
+        features: list[Atom],
+        reflexive: bool,
+        dialog_context: DialogContext,
+        solver: SomeSolver,
     ) -> bool:
         """
         A pronoun can be used for an entity only if the reader would resolve it to that same entity.
         """
         ids = dialog_context.get_ids(id)
 
-        other_participants = []
-        if dialog_context.output_participant in ids:
-            other_participants = dialog_context.output_clause.get_other_participants(ids)
+        is_participant = dialog_context.output_participant in ids
+        other_participants = self.get_other_participants(
+            dialog_context.output_clause, ids, is_participant, reflexive
+        )
 
-        referent = dialog_context.find_referent(variable, features, other_participants, solver)
+        referent = dialog_context.find_referent(variable, features, other_participants, reflexive, solver)
 
         return referent is not None and id in referent.ids
