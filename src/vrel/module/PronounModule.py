@@ -43,18 +43,14 @@ class PronounModule(SomeModule):
     # ('resolve_anaphora', atoms)
     def resolve_anaphora(self, arguments: list, context: ExecutionContext) -> list[list]:
 
-        atoms = arguments[0]
-
         request = context.model.get_current_request()
 
         self.anaphora_resolver.resolve_anaphora(
-            atoms,
             request.semantic_sentence.dialog_parse_tree,
             request.name_ids,
             context.model.get_dialog_context(),
             context.model,
             context.solver,
-            context.logger,
         )
         return [[None]]
 

@@ -1,6 +1,7 @@
 from vrel.core.constants import CATEGORY_FORMAT, CATEGORY_LITERAL, CATEGORY_VALUE, POS_TYPE_WORD_FORM
 from vrel.core.functions.terms import bind_variables
 from vrel.entity.Atom import Atom
+from vrel.entity.Clause import Clause
 from vrel.entity.GrammarRule import GrammarRule
 from vrel.entity.Grammar import Grammar
 from vrel.entity.SimpleGrammar import SimpleGrammar
@@ -28,7 +29,9 @@ class BasicGenerator(SomeGenerator):
         SimpleGrammarRulesParser().parse_write_grammar(rules, self.grammar)
 
     def generate_output(self):
-        self.model.get_dialog_context().set_output_syntactic_functions(None, {})
+        dialog_context = self.model.get_dialog_context()
+        dialog_context.output_clause = Clause()
+        dialog_context.output_participant = None
 
         output = self.generate_node([], "s", [], False)
 
@@ -76,20 +79,21 @@ class BasicGenerator(SomeGenerator):
 
     def rewrite(self, rule: GrammarRule, used_rules: list[int], binding: dict):
         dialog_context = self.model.get_dialog_context()
-        outer_function = dialog_context.output_syntactic_function
-        outer_functions = dialog_context.output_syntactic_functions
-        functions = outer_functions | {
-            function: binding[variable] for function, variable in rule.antecedent.implied_syntactic_functions.items()
-        }
+        outer_clause = dialog_context.output_clause
+        outer_participant = dialog_context.output_participant
+
+        if rule.starts_clause():
+            dialog_context.output_clause = Clause()
+        self.add_participants(rule, binding, dialog_context.output_clause)
 
         consequent_results = []
         for i, consequent in enumerate(rule.consequents):
             consequent_vals = self.get_consequent_values(rule, i, binding)
 
-            # keep track of the syntactic functions; a phrase without a function has the function of its parent
-            if consequent.syntactic_function and len(consequent_vals) > 0:
-                functions = functions | {consequent.syntactic_function: consequent_vals[0]}
-            dialog_context.set_output_syntactic_functions(consequent.syntactic_function or outer_function, functions)
+            # a phrase without a syntactic function is a part of the phrase around it
+            dialog_context.output_participant = outer_participant
+            if consequent.is_participant():
+                dialog_context.output_participant = consequent_vals[0]
 
             consequent_result = self.generate_single_consequent(
                 rule,
@@ -101,8 +105,9 @@ class BasicGenerator(SomeGenerator):
             )
             consequent_results.append(consequent_result)
 
-        # the functions in this clause don't apply to the rest of the outer clause
-        dialog_context.set_output_syntactic_functions(outer_function, outer_functions)
+        # return to the outer clause
+        dialog_context.output_clause = outer_clause
+        dialog_context.output_participant = outer_participant
 
         # combine consequent results into a string (or other type)
         if rule.combine:
@@ -120,6 +125,14 @@ class BasicGenerator(SomeGenerator):
             post_processed = rule.post(combined)
 
         return post_processed
+
+    def add_participants(self, rule: GrammarRule, binding: dict, clause: Clause):
+        for variable in rule.antecedent.implied_syntactic_functions.values():
+            clause.add_participant(binding[variable])
+
+        for i, consequent in enumerate(rule.consequents):
+            if consequent.is_participant():
+                clause.add_participant(self.get_consequent_values(rule, i, binding)[0])
 
     def get_consequent_values(self, rule: GrammarRule, i: int, binding: dict) -> any:
         consequent_values = []

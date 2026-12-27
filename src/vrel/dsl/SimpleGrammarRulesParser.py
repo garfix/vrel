@@ -1,6 +1,6 @@
 import re
 
-from vrel.core.constants import POS_TYPE_REG_EXP, POS_TYPE_RELATION, POS_TYPE_WORD_FORM, TERMINAL
+from vrel.core.constants import POS_TYPE_REG_EXP, POS_TYPE_RELATION, POS_TYPE_WORD_FORM, SYN_FUNCTION_SUBJECT, TERMINAL
 from vrel.entity.GrammarRule import GrammarRule
 from vrel.entity.Grammar import Grammar
 from vrel.entity.RuleConstituent import RuleConstituent
@@ -179,7 +179,19 @@ class SimpleGrammarRulesParser:
         if pos != len(tokens):
             raise Exception("Could not complete parsing the consequents: " + syntax)
 
+        if self.count_subjects(antecedent, consequents) > 1:
+            raise Exception("A rule can have only one subject; give the nested clause its own rule: " + syntax)
+
         return antecedent, consequents
+
+    def count_subjects(self, antecedent: RuleConstituent, consequents: list[RuleConstituent]) -> int:
+        count = 0
+        if SYN_FUNCTION_SUBJECT in antecedent.implied_syntactic_functions:
+            count += 1
+        for consequent in consequents:
+            if consequent.syntactic_function == SYN_FUNCTION_SUBJECT:
+                count += 1
+        return count
 
     def parse_variable(self, tokens: list[str], pos: int):
         token, new_pos = self.parse_token(tokens, pos)
@@ -245,6 +257,8 @@ class SimpleGrammarRulesParser:
             pos = new_pos
             terms.append(term)
             if implied_syntactic_function:
+                if implied_syntactic_function in implied_syntactic_functions:
+                    raise Exception(f"Function '{implied_syntactic_function}' is used twice in '{predicate}'")
                 implied_syntactic_functions[implied_syntactic_function] = term
 
             comma, new_pos = self.parse_token(tokens, pos)

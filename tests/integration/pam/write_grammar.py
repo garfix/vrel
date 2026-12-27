@@ -57,7 +57,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' sub:desc(E1) 'was'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' was(E1)+'.'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -65,6 +65,9 @@ def get_write_grammar():
                     [Atom("know", Event, E1, [Atom("location", E2)])],
                 )
             ],
+        },
+        {
+            "syn": "was(E1) -> sub:desc(E1) 'was'",
         },
         {
             "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' 'someplace'+'.'",
@@ -78,7 +81,7 @@ def get_write_grammar():
         },
         # actions
         {
-            "syn": "action(Action) -> sub:desc_object(E1) 'to' 'ask' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
+            "syn": "action(Action) -> obj:desc_object(E1) 'to' ask(E1, E2, E3)",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -86,6 +89,9 @@ def get_write_grammar():
                     Atom("ask", Event, E1, E2, E3),
                 )
             ],
+        },
+        {
+            "syn": "ask(sub:E1, E2, E3) -> 'ask' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
         },
         # plans
         {
@@ -134,6 +140,14 @@ def get_write_grammar():
                     [Atom("male", E2)],
                 )
             ],
+        },
+        {
+            "syn": "desc(E1) -> literal(Name)",
+            "if": [Atom("resolve_name", E1, Name)],
+        },
+        {
+            "syn": "desc(E1) -> 'the' 'farmer'",
+            "if": [Atom("farmer", E1)],
         },
         {
             "syn": "desc(E1) -> 'they'",

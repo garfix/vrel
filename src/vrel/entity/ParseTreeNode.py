@@ -36,14 +36,14 @@ class ParseTreeNode:
     def __str__(self, indent: str = ""):
         body = ""
 
-        func1 = self.rule.antecedent.function + ":" if self.rule.antecedent.function else ""
+        func1 = self.rule.antecedent.syntactic_function + ":" if self.rule.antecedent.syntactic_function else ""
 
         if indent == "":
             body = func1 + self.category + " (" + str(self.rule.antecedent.arguments) + ")\n"
 
         for i, child in enumerate(self.children):
 
-            func = (self.rule.consequents[i].function + ":") if self.rule.consequents[i].function else ""
+            func = (self.rule.consequents[i].syntactic_function + ":") if self.rule.consequents[i].syntactic_function else ""
 
             if child.form != "":
                 body += indent + "+- " + func + child.category + " '" + child.form + "'\n"

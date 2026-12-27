@@ -1,5 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass
+from vrel.core.constants import SYN_FUNCTION_PRED
 from vrel.entity.PositionType import PositionType
 
 
@@ -48,6 +49,12 @@ class RuleConstituent:
             return False
 
         return True
+
+    def is_participant(self) -> bool:
+        """
+        Is the entity of this phrase a participant in the clause?
+        """
+        return self.syntactic_function not in [None, SYN_FUNCTION_PRED]
 
     def __str__(self) -> str:
         labels = {argument: function + ":" for function, argument in self.implied_syntactic_functions.items()}

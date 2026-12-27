@@ -64,6 +64,8 @@ These are syntactic functions: they follow the form of the sentence, not its mea
 - **Before a category**: `sub:np(E1)`. This phrase is the subject. The function belongs to the first variable.
 - **Before a variable**, only on the left-hand side: `infinitive(C1, sub:E1) -> 'to' vp(C1, E1)`. Within this phrase `E1` is the subject, but it is not mentioned here. In "John asked Mary to sing", Mary is the understood subject of "to sing".
 
+A rule with a subject forms a clause. It can have only one subject; a second one raises an exception. Give a nested clause its own rule.
+
 ## The other keys
 
 Next to `syn`, a rule can have these keys. Unknown keys are ignored, so check the spelling if a key has no effect.

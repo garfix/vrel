@@ -1,140 +1,147 @@
 # Pronouns
 
-A pronoun like "he" refers to an entity that was mentioned before. Vrel deals with pronouns in two directions:
+> John was lost. He pulled over to a farmer. He asked him where he was.
 
-- **reading**: finding the entity that a pronoun in the input refers to
-- **writing**: deciding if a pronoun can be used for an entity in the output
+A reader has no trouble finding out who "he" and "him" are, although both could be John or the farmer. This page describes a technique that finds the **referent** of a third person pronoun: the entity that it refers to. The same technique decides when a pronoun can be written.
 
-Both use the same algorithm, because of this rule: _a pronoun can be written only if the reader would resolve it to the intended entity_.
+It uses syntax, the features of entities, and the history of the dialog. It does not use knowledge of the world.
+
+## Rules
+
+1. **Saliency**. Each mention of an entity makes it more salient. This effect halves with each new sentence.
+2. **Features**. A pronoun can only refer to an entity that has the features of the pronoun.
+3. **Clause**. Two different participants in a clause can't be the same entity, if one of them is a pronoun.
+4. **Choice**. A pronoun refers to the most salient candidate. If there is no single most salient candidate, it is ambiguous and remains unresolved.
+5. **Writing**. A pronoun can be written only if a reader would resolve it to the intended entity.
+
+## Saliency
+
+Saliency tells how prominent an entity is at this point in the dialog. It is calculated from the **mentions** of the entity. A mention is a pair: the sentence, and the syntactic function that the entity has in it. Each function has a weight:
+
+| Function               | Weight |
+| ---------------------- | ------ |
+| subject                | 3      |
+| object                 | 2      |
+| indirect object        | 1      |
+
+The saliency is the sum over all _different_ mentions of
+
+    weight / 2 ^ (number of sentences since the mention)
+
+Mentions of more than four sentences ago are forgotten.
+
+- It makes no difference if the entity is mentioned by a name, a description, or a pronoun.
+- Since only different mentions count, an entity that is the subject of two clauses in the same sentence counts as a subject once. A long sentence therefore does not weigh more than a short one.
+- When two entities turn out to be the same, their mentions are combined. The saliency follows from that.
+
+The exact weights are not important, but their order is.
+
+An entity that is mentioned in many sentences becomes more salient than one that is mentioned once. This keeps the topic of a story in focus:
+
+> John was lost. He was hungry. He was tired. Bill saw him. **He** ...
+
+At the last sentence the saliency of John is 3/16 + 3/8 + 3/4 + 2/2 = 2.3, and that of Bill is 3/2 = 1.5. "He" is John, even though Bill was the last subject.
+
+## Features
+
+"He" requires a male person, "she" a female person. The candidate must be _known_ to have these features. They may be known as a fact ("John is male") or by deduction ("this farmer is male").
+
+## Clause
+
+A clause consists of a verb and its **participants**: the entities that have a syntactic function in it. If two participants in a clause are the same entity, English uses a reflexive pronoun: "John saw himself". If the pronoun is not reflexive, they are therefore different entities.
+
+A nested clause is a clause of its own, with its own participants.
+
+| Sentence                                | The pronoun can't be | because                                                |
+| --------------------------------------- | -------------------- | ------------------------------------------------------ |
+| John saw **him**.                       | John                 | both are participants of "saw"                         |
+| John introduced Bill to **him**.        | John, Bill           | all three are participants of "introduced"             |
+| **He** called John.                     | John                 | the order does not matter                              |
+| John was seen by **him**.               | John                 | the subject is a participant, also in a passive clause |
+| John said that **he** was lost.         | -                    | "he" is a participant of "was", John is not            |
+| John got into **his** car.              | -                    | the car is a participant, "his" is only a part of it   |
+
+### Implied subjects
+
+The subject of a clause is not always expressed:
+
+> John asked Bill to help **him**.
+
+Bill is the object of "asked", and also the understood subject of "to help". He is a participant in both clauses. So "him" can't be Bill, but it can be John, who is not a participant of "to help".
+
+An implied subject is a participant, but it is not a mention: it does not make the entity more salient.
+
+Which entity is the implied subject depends on the verb. In "John promised Bill to help **him**" it is John, and "him" can be Bill. This knowledge is part of the grammar.
+
+A pronoun may also be in this position. In "John expected **him** to win", "him" is the object of "expected" and the implied subject of "to win". Since it is a participant in the outer clause, it can't be John.
 
 ## The algorithm
 
-To find the entity that a pronoun refers to:
+Reading a sentence, for each clause, starting with the outermost one:
 
-1. Take all entities in the dialog that are still **salient**.
-2. Remove the **subject** of the clause, if the pronoun is not the subject itself.
-3. Remove the entities that don't match the **features** of the pronoun.
-4. Choose the entity with the highest saliency. If no entities are left, the pronoun is not resolved.
+1. Make a list of all participants, including the implied subject, if there is one.
+2. Go through the phrases of the clause from left to right.
+   - If the phrase is a pronoun, find its referent.
+   - If the phrase has a syntactic function, add the mention to its entity.
+   - If the phrase is or contains a clause, process that clause by the same algorithm.
 
-### Saliency
+Finding the referent of a pronoun:
 
-Saliency is a number that tells how prominent an entity is in the dialog. The dialog context keeps track of it for each entity.
+1. The candidates are the entities with a saliency greater than 0.
+2. Remove the candidates that don't have the required features.
+3. If the pronoun has a syntactic function, remove the other participants of the clause.
+4. If one candidate is more salient than all others, it is the referent. Otherwise the pronoun remains unresolved.
 
-- When an entity is mentioned, its saliency goes up, depending on its syntactic function: subject (`sub`) 3, object (`obj`) 2, indirect object (`iobj`) 1.
-- At the start of each new sentence, the saliency of all entities is halved.
-- An entity whose saliency is below 0.125 is no longer considered. A subject that is mentioned once can be referred to in the next 4 sentences.
+An unresolved pronoun is not an error. Another technique, that does use knowledge of the world, may resolve it later. The system may also ask the user.
 
-### The subject
+## Writing
 
-In "He asked him where he was", "him" can't be the same person as the subject "He". That would have been "himself". So the subject of the clause is not a candidate for "him".
+To decide if a pronoun can be written for an entity, find the referent of the pronoun at that place in the sentence, using the same algorithm. If the result is the intended entity, the pronoun can be used. Otherwise, write a name or a description.
 
-The clause "where he was" has its own subject, so there "he" can refer to the subject of "asked".
-
-This is about the **syntactic** subject, which is not always the one who performs the action. In "The farmer was asked by him" the subject is the farmer, and "him" can't be the farmer.
-
-### Features
-
-Features are atoms that must be true for the entity. "he" requires that the entity is `male`. The atoms are solved like any other query, so a feature can be stored as a fact, or deduced by a rule:
-
-```prolog
-male(`person:John`).
-male(E1) :- farmer(E1).
-```
-
-All features must match. An entity whose gender is not known does not match "he".
+Reading and writing thus share one technique. An improvement of the reader automatically improves the writer.
 
 ## Example
 
-    John was lost. He pulled over to a farmer standing by the side of the road. He asked him where he was.
+> John was lost. He pulled over to a farmer. He asked him where he was.
 
-In the second sentence John was the subject (saliency 3) and the farmer an object (saliency 2). At the start of the last sentence these are halved, to 1.5 and 1.
+| Pronoun      | Candidates, with their saliency | Removed                            | Referent   |
+| ------------ | ------------------------------- | ---------------------------------- | ---------- |
+| **He** pulled over | John 1.5                  |                                    | John       |
+| **He** asked | John 2.25, the farmer 1         |                                    | John       |
+| asked **him** | John 5.25, the farmer 1        | John: participant of "asked"       | the farmer |
+| **he** was   | John 5.25, the farmer 3         |                                    | John       |
 
-| Pronoun | Candidates                           | Result                       |
-| ------- | ------------------------------------ | ---------------------------- |
-| He      | John (1.5), the farmer (1)           | John, whose saliency is now 3 |
-| him     | the farmer (1); John is the subject  | the farmer, now 2            |
-| he      | John (3), the farmer (2)             | John                         |
+This requires that John and the farmer are known to be male.
 
-## Reading pronouns
+## Relation to other work
 
-Add the `SameAsModule` and the `PronounModule` to the model.
+**Lappin and Leass (1994)** is the closest relative. Their algorithm also sums weights that are based on syntactic functions, halves them with each sentence, counts each factor once per sentence, and treats all mentions of an entity as one class. The clause rule is a simplification of the first conditions of their syntactic filter. Differences:
 
-```python
-model = Model([facts, inferences, SameAsModule(), PronounModule()])
-```
+- They use seven factors, among which a bonus for the current sentence. We use only the syntactic function.
+- They give a bonus to candidates with the same function as the pronoun, and a penalty to candidates that follow the pronoun.
+- They remove candidates whose features are _incompatible_ with the pronoun. We require that the features are known.
+- If two candidates are equally salient, they choose the closest one. They always need an answer; we prefer no answer over a guess.
 
-In the read grammar, add the syntactic functions `sub`, `obj` and `iobj` to the categories that fulfill them:
+They found the values of the weights to be arbitrary; it is the relation between them that counts.
 
-```python
-{
-    "syn": "decl(C1) -> sub:np(E1) pred:vp(C1, E1)+'.'",
-    "sem": lambda np, vp: Atom("intent_understand", [vp.mod(np)]),
-},
-```
+**Centering Theory** (Grosz, Joshi and Weinstein, 1995) describes how the focus of attention moves through a text. It ranks entities in the same order: subject, object, others. It looks only at the previous sentence, while saliency looks further back. Their Rule 1 says that if anything in a sentence is written as a pronoun, the center of attention must be as well. Our writing rule does not guarantee this.
 
-Sometimes the subject of a clause is not expressed in that clause. In "John asked a farmer to tell him where he was", the farmer is the object of "asked", but also the understood subject of "to tell". On the left-hand side of the rule, place the function before the variable to express this:
+**Binding theory** (Chomsky, 1981) is the origin of the clause rule. Principle B states that a pronoun must be free in its governing category, which is roughly its clause. Principle A states the opposite for reflexive pronouns. The implied subject is known there as PRO, and the theory that determines who it is as control theory.
 
-```python
-{
-    "syn": "noun_clause(C1, sub:E1) -> 'to' vp(C1, E1)",
-    "sem": lambda vp: vp,
-},
-```
-
-This makes the farmer the subject within this phrase, so "him" can be John. It does not count as a mention of the farmer. It works the same way in a write grammar.
-
-Give each pronoun a `ref`: a `Reference` with the variable of the pronoun, the variable of the candidate, and the features of the candidate.
-
-```python
-{
-    "syn": "pronoun(E1) -> 'he'",
-    "sem": lambda: Atom("male", E1),
-    "ref": Reference(E1, E2, [Atom("male", E2)]),
-},
-```
-
-Call `resolve_anaphora` in the intent, after the sentence is stored:
-
-```prolog
-intent_understand(Story) :-
-    reify(Story, Reified),
-    create_records(Reified, Records),
-    store(Records),
-    resolve_anaphora(Reified),
-    out('understood').
-```
-
-This walks through the parse tree of the sentence, from top to bottom and from left to right. It updates the saliency of the entities, and resolves each pronoun it finds. The result is stored as a `same_as` relation between the pronoun and the entity. From then on, queries treat them as the same entity.
-
-## Writing pronouns
-
-In the write grammar, add the syntactic functions, just like in the read grammar. The generator uses them to keep track of the subject.
-
-```python
-{
-    "syn": "s() -> sub:desc(E1) 'asked' obj:desc_object(E2)",
-    "if": [Atom("last_output", "asked", E1, E2)],
-},
-```
-
-The function depends on the place in the clause, not on the form of the word. In "This enabled him to ask him", the first "him" is the understood subject (`sub`) of "to ask", even though it is not written as "he".
-
-`check_pronoun` succeeds if the pronoun can be used. Its arguments are the entity, the variable of the candidate, and the features of the candidate.
-
-```python
-{
-    "syn": "desc(E1) -> 'he'",
-    "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])],
-},
-```
-
-Add a rule below it that uses a name or a description, for when the pronoun can't be used.
-
-Writing a sentence does not change the saliency of the entities in it.
+**Hobbs (1978)** resolves pronouns without saliency, by searching the parse trees of the current and previous sentences in a fixed order.
 
 ## Limitations
 
-- **Ties**: if two candidates have the same saliency, the one that was introduced first is chosen. The pronoun is not treated as ambiguous.
-- **Nested clauses**: when reading, the subject of a nested clause remains the current subject after that clause has ended.
-- **Reflexive pronouns**, like "himself", are not supported.
-- **Forward references**, like "he" in "When he arrived, John was tired", are not supported.
+- **Reflexive pronouns** ("himself") are not covered. They would follow from the opposite of the clause rule: the referent _must_ be a participant of the clause.
+- **Forward references** are not covered: "When **he** arrived, John was tired".
+- **Prepositions of place** are an exception to the clause rule: in "John saw a snake near **him**", "him" can be John.
+- **Plurals** and **"it"** are not covered. "It" does not always refer to an entity: "it is raining".
+- **Knowledge of the world** is not used. In "John hit Bill. He fell.", "he" is resolved to John.
+- **The system's own sentences** don't count as mentions.
+
+## References
+
+- Chomsky, N. (1981). _Lectures on Government and Binding_. Foris. For an introduction, see [chapter 15](https://ling.upenn.edu/~beatrice/syntax-textbook/ch15.html) of Santorini and Kroch, _The syntax of natural language_.
+- Grosz, B., Joshi, A. and Weinstein, S. (1995). [Centering: A Framework for Modeling the Local Coherence of Discourse](https://aclanthology.org/J95-2003/). _Computational Linguistics_ 21(2), 203-225.
+- Hobbs, J. (1978). Resolving Pronoun References. _Lingua_ 44, 311-338.
+- Lappin, S. and Leass, H. (1994). [An Algorithm for Pronominal Anaphora Resolution](https://aclanthology.org/J94-4002/). _Computational Linguistics_ 20(4), 535-561.

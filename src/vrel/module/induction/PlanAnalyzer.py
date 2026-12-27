@@ -116,11 +116,6 @@ class PlanAnalyzer:
                         ib = dict(filter(lambda kv: not isinstance(kv[1], Id), item_binding.items()))
 
                         # the equality between dialog variables that connect two sentences can now be stored
-                        print("==========")
-                        # print("rule", rule)
-                        # print("current_subject", current_subject)
-                        # print("item", item)
-                        # print("subject_binding", subject_binding)
                         # self.store_identity(subject_binding, item_binding, context)
 
                         if rule.plan is not None:
@@ -150,17 +145,6 @@ class PlanAnalyzer:
 
         plan_node = self.nodes[plan_node_index]
 
-        # print("subject_binding", subject_binding)
-        # print("plan_binding", plan_binding)
-        # print("item_binding", item_binding)
-
-        # print("potential_plan", potential_plan)
-        # print("rule_plan", rule_plan)
-
-        # print("top_node", top_node)
-        # print("plan_node", plan_node)
-        # print("bottom_node", bottom_node)
-
         plan_binding = self.plan_match(plan_node, rule_plan, subject_binding)
         if plan_binding is None:
             return False
@@ -173,21 +157,18 @@ class PlanAnalyzer:
 
         return True
 
-    def plan_match(self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict):
+    def plan_match(self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict) -> dict | None:
 
-        if plan_node.is_empty():
-            potential_plan = plan_node.get_potential_plans()[0] if len(plan_node.get_potential_plans()) > 0 else None
-            sb = dict(filter(lambda kv: not isinstance(kv[1], Id), subject_binding.items()))
-            plan_binding = match(rule_plan, [potential_plan], sb, self.induction_model)
-            if plan_binding is None:
-                return False
-        else:
+        if not plan_node.is_empty():
             plan = plan_node.get_atom()
-            plan_binding = match(rule_plan, [plan], sb, self.induction_model)
-            if plan_binding is None:
-                return False
+        elif len(plan_node.get_potential_plans()) > 0:
+            plan = plan_node.get_potential_plans()[0]
+        else:
+            return None
 
-        return plan_binding
+        # leave out the ids, because their identity has not yet been established
+        sb = dict(filter(lambda kv: not isinstance(kv[1], Id), subject_binding.items()))
+        return match(rule_plan, [plan], sb, self.induction_model)
 
     def store_identity(
         self,
@@ -195,11 +176,9 @@ class PlanAnalyzer:
         item_binding: dict,
         context: ExecutionContext,
     ):
-        print("Store identity")
         for variable in subject_binding:
             if variable in item_binding:
                 if isinstance(subject_binding[variable], Id) and isinstance(item_binding[variable], Id):
-                    print(f"SAME AS {subject_binding[variable]}, {item_binding[variable]}")
                     context.solver.write_atom(Atom("same_as", subject_binding[variable], item_binding[variable]))
 
     def try_inference(self, chain: list[Link], context: ExecutionContext):
@@ -248,12 +227,6 @@ class PlanAnalyzer:
             c1 = bind_variables(last_rule.consequent, binding)
             c2 = generate_constants(c1, self.variable_generator, variable_map)
 
-            # print("last_rule.antecedent", last_rule.antecedent)
-            # print("cs", cs)
-            # print("binding", binding)
-            # print("c1", c1)
-            # print("c2", c2)
-
             node1 = self.add_node(current_subject, context)
             node2 = self.add_node(c2, context)
             plan_node = None
@@ -277,12 +250,6 @@ class PlanAnalyzer:
             else:
                 self.link_nodes(node2, node1)
 
-            # print("...........")
-            # print("parent", node2, c2)
-            # if plan_node:
-            #     print("plan", plan_node)
-            # print("child", node1, current_subject)
-
             return c2
 
         return None
@@ -302,11 +269,8 @@ class PlanAnalyzer:
         for node in self.nodes:
             if isinstance(node, PlanNode):
                 for potential_plan in node.get_potential_plans():
-                    # print("pot", potential_plan)
-                    # print("atoms", atoms)
                     id_bindings = id_unification([potential_plan], atoms, [])
                     if id_bindings is not None:
-                        # print("MATCH", potential_plan, atoms)
                         b1, b2 = self.process_id_unification_result(id_bindings)
                         self.store_identity(b1, b2, context)
                         return node

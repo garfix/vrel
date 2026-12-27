@@ -31,4 +31,4 @@ Topics
 
 - [Simple grammar](simple-grammar.md) - the notation of the read and write grammars
 - [Data sources](data-sources.md)
-- [Pronouns](pronouns.md) - how pronouns are resolved and generated
+- [Pronouns](pronouns.md) - how to read and write pronouns

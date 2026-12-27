@@ -8,6 +8,7 @@ from vrel.core.constants import E1, E2, E3
 from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
+from vrel.entity.ParseTreeNode import ParseTreeNode
 from vrel.entity.Reference import Reference
 from vrel.entity.Relation import Parameter, Relation
 from vrel.entity.SentenceRequest import SentenceRequest
@@ -20,6 +21,7 @@ from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
 
 JOHN = Id("John", "person")
 BILL = Id("Bill", "person")
+MIKE = Id("Mike", "person")
 MARY = Id("Mary", "person")
 
 
@@ -39,26 +41,167 @@ class PersonModule(SomeModule):
         return [[Id(arguments[1], "person"), None]]
 
     def male(self, arguments: list, context: ExecutionContext) -> list[list]:
-        return [[None]] if arguments[0] in [JOHN, BILL] else []
+        return [[None]] if arguments[0] in [JOHN, BILL, MIKE] else []
 
 
-class TestPronounModule(unittest.TestCase):
+def join(*phrases) -> list[Atom]:
+    atoms = []
+    for phrase in phrases:
+        atoms.extend(phrase)
+    return atoms
+
+
+def male_pronoun(word: str) -> dict:
+    return {"syn": f"pronoun(E1) -> '{word}'", "sem": lambda: [], "ref": Reference(E1, E2, [Atom("male", E2)])}
+
+
+class TestReadPronouns(unittest.TestCase):
+    """
+    Tests the examples in docs/techniques/pronouns.md
+    """
+
+    def setUp(self):
+        self.same_as = SameAsModule()
+        model = Model([PersonModule(), self.same_as, PronounModule()])
+
+        parser = BasicParser()
+        parser.add_grammar_rules(
+            [
+                {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", clause)},
+                {"syn": "clause() -> sub:np(E1) vp()", "sem": join},
+                {"syn": "vp() -> 'was' 'lost'", "sem": join},
+                {"syn": "vp() -> 'left'", "sem": join},
+                {"syn": "vp() -> 'saw' obj:np(E1)", "sem": join},
+                {"syn": "vp() -> 'called' obj:np(E1)", "sem": join},
+                {"syn": "vp() -> 'was' 'seen' 'by' obj:np(E1)", "sem": join},
+                {"syn": "vp() -> 'introduced' obj:np(E1) 'to' iobj:np(E2)", "sem": join},
+                {"syn": "vp() -> 'said' 'that' clause()", "sem": join},
+                {"syn": "vp() -> 'said' 'that' clause() 'to' iobj:np(E1)", "sem": join},
+                {"syn": "vp() -> 'asked' obj:np(E1) infinitive(E1)", "sem": join},
+                {"syn": "vp() -> 'expected' obj:np(E1) infinitive(E1)", "sem": join},
+                {"syn": "clause() -> sub:np(E1) 'promised' obj:np(E2) infinitive(E1)", "sem": join},
+                {"syn": "vp() -> 'pulled' 'over' 'to' obj:np(E1)", "sem": join},
+                {"syn": "vp() -> 'asked' obj:np(E1) 'where' clause()", "sem": join},
+                {"syn": "vp() -> 'was'", "sem": join},
+                {"syn": "infinitive(sub:E1) -> 'to' 'win'", "sem": join},
+                {"syn": "infinitive(sub:E1) -> 'to' 'help' obj:np(E2)", "sem": join},
+                {"syn": "np(E1) -> pronoun(E1)", "sem": join},
+                {"syn": "np(E1) -> pronoun(E2) 'car'", "sem": join},
+                {"syn": "np(E1) -> /[A-Z]\\w+/", "sem": lambda token: [Atom("name", E1, token)]},
+                male_pronoun("he"),
+                male_pronoun("him"),
+                male_pronoun("his"),
+            ]
+        )
+
+        self.system = BasicSystem(model=model, parser=parser, composer=SemanticComposer(), executor=AtomExecutor())
+
+    def read(self, *sentences: str) -> list[str | None]:
+        """
+        Returns the names of the referents of the pronouns in the last sentence
+        """
+        for sentence in sentences:
+            request = SentenceRequest(sentence)
+            self.system.enter(request)
+
+        return self.find_referents(request.semantic_sentence.dialog_parse_tree)
+
+    def find_referents(self, node: ParseTreeNode) -> list[str | None]:
+        referents = []
+        if node.rule.ref:
+            names = [id.id for id in self.same_as.get_same_as(Id(node.rule.ref.id.name, "entity")) if id.type == "person"]
+            referents.append(names[0] if names else None)
+        for child in node.children:
+            referents.extend(self.find_referents(child))
+        return referents
+
+    # features
+
+    def test_features_must_be_known(self):
+        self.assertEqual(self.read("Mary left", "he left"), [None])
+        self.assertEqual(self.read("John left", "Mary left", "he left"), ["John"])
+
+    # saliency
+
+    def test_subject_is_more_salient_than_object(self):
+        self.assertEqual(self.read("John saw Bill", "he left"), ["John"])
+
+    def test_topic_remains_salient(self):
+        self.assertEqual(self.read("John was lost", "he was lost", "he was lost", "Bill saw him", "he left"), ["John"])
+
+    def test_new_topic(self):
+        self.assertEqual(self.read("John was lost", "Bill left", "he left"), ["Bill"])
+
+    def test_old_mentions_are_forgotten(self):
+        self.assertEqual(self.read("John left", "Mary left", "Mary left", "Mary left", "he left"), ["John"])
+        self.setUp()
+        self.assertEqual(
+            self.read("John left", "Mary left", "Mary left", "Mary left", "Mary left", "he left"), [None]
+        )
+
+    # clause
+
+    def test_participants_exclude_each_other(self):
+        self.assertEqual(self.read("John saw him"), [None])
+        self.assertEqual(self.read("Mike left", "John introduced Bill to him"), ["Mike"])
+
+    def test_order_of_participants_does_not_matter(self):
+        # example 20 of Grosz, Joshi and Weinstein (1995)
+        sentences = ["John was lost", "he was lost", "he called Mike", "Mike saw him", "he called John"]
+        self.assertEqual(self.read(*sentences), ["Mike"])
+
+    def test_passive_clause(self):
+        self.assertEqual(self.read("Bill left", "John was seen by him"), ["Bill"])
+
+    def test_nested_clause(self):
+        self.assertEqual(self.read("John said that he was lost"), ["John"])
+        self.setUp()
+        self.assertEqual(self.read("Bill left", "John said that Mary left to him"), ["Bill"])
+
+    def test_part_of_a_participant(self):
+        self.assertEqual(self.read("John saw his car"), ["John"])
+
+    def test_implied_subject(self):
+        self.assertEqual(self.read("John asked Bill to help him"), ["John"])
+        self.setUp()
+        self.assertEqual(self.read("John promised Bill to help him"), ["Bill"])
+        self.setUp()
+        self.assertEqual(self.read("John expected him to win"), [None])
+
+    # choice
+
+    def test_ambiguous_pronoun_is_not_resolved(self):
+        # both are the subject of a clause in the first sentence
+        self.assertEqual(self.read("John said that Bill left", "Mary left", "he left"), [None])
+
+    # all rules together
+
+    def test_example(self):
+        sentences = ["John was lost", "he pulled over to Bill", "he asked him where he was"]
+        self.assertEqual(self.read(*sentences), ["John", "Bill", "John"])
+
+
+class TestWritePronouns(unittest.TestCase):
 
     def setUp(self):
         self.model = Model([PersonModule(), PronounModule()])
         self.dialog_context = self.model.get_dialog_context()
+        self.dialog_context.start_sentence()
 
-    def can_use_he(self, id: Id) -> bool:
-        atom = Atom("check_pronoun", id, E1, [Atom("male", E1)])
-        return len(Solver(self.model).solve([atom])) > 0
-
-    def generate(self, *output) -> str:
-        generator = BasicGenerator(self.model)
-        generator.add_grammar_rules(
+        self.generator = BasicGenerator(self.model)
+        self.generator.add_grammar_rules(
             [
+                {
+                    "syn": "s() -> sub:subject(E1) 'left'",
+                    "if": [Atom("last_output", "left", E1)],
+                },
                 {
                     "syn": "s() -> sub:name(E1) 'saw' obj:object(E2)",
                     "if": [Atom("last_output", "saw", E1, E2)],
+                },
+                {
+                    "syn": "s() -> sub:name(E1) 'took' obj:name(E2) 'to' obj:car(E3)",
+                    "if": [Atom("last_output", "took", E1, E2, E3)],
                 },
                 {
                     "syn": "s() -> sub:name(E1) 'told' 'that' clause(E2) 'to' obj:object(E3)",
@@ -70,69 +213,57 @@ class TestPronounModule(unittest.TestCase):
                 },
                 {"syn": "tell(sub:E1, E2) -> 'tell' obj:object(E2)"},
                 {"syn": "clause(E1) -> sub:name(E1) 'left'"},
+                {"syn": "subject(E1) -> 'he'", "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])]},
+                {"syn": "subject(E1) -> name(E1)"},
                 {"syn": "object(E1) -> 'him'", "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])]},
                 {"syn": "object(E1) -> name(E1)"},
+                # the argument is the owner of the car
+                {"syn": "car(E1) -> owner(E1) 'car'"},
+                {"syn": "owner(E1) -> 'his'", "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])]},
+                {"syn": "owner(E1) -> name(E1)"},
                 {"syn": "name(E1) -> format(E1)", "format": lambda id: id.id},
             ]
         )
+
+    def write(self, *output) -> str:
         Solver(self.model).solve([Atom("out", *output)])
-        return generator.generate_output()
+        return self.generator.generate_output()
 
     def test_unknown_entity(self):
-        self.assertFalse(self.can_use_he(JOHN))
+        self.assertEqual(self.write("left", JOHN), "John left")
 
     def test_features_must_match(self):
-        self.dialog_context.update_saliency(MARY, 3)
-        self.assertFalse(self.can_use_he(MARY))
+        self.dialog_context.add_mention(MARY, "sub")
+        self.assertEqual(self.write("left", MARY), "Mary left")
 
     def test_most_salient_entity(self):
-        self.dialog_context.update_saliency(JOHN, 3)
-        self.dialog_context.update_saliency(BILL, 2)
-        self.assertTrue(self.can_use_he(JOHN))
-        self.assertFalse(self.can_use_he(BILL))
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.dialog_context.add_mention(BILL, "obj")
+        self.assertEqual(self.write("left", JOHN), "he left")
+        self.assertEqual(self.write("left", BILL), "Bill left")
 
-    def test_subject_is_excluded(self):
-        self.dialog_context.update_saliency(JOHN, 3)
-        self.dialog_context.update_saliency(BILL, 2)
-        self.assertEqual(self.generate("saw", JOHN, BILL), "John saw him")
-        self.assertEqual(self.generate("saw", MARY, BILL), "Mary saw Bill")
-        self.assertEqual(self.generate("saw", MARY, JOHN), "Mary saw him")
+    def test_ambiguous_pronoun_is_not_used(self):
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.dialog_context.add_mention(BILL, "sub")
+        self.assertEqual(self.write("left", JOHN), "John left")
 
-    def test_subject_is_restored_after_nested_clause(self):
-        self.dialog_context.update_saliency(JOHN, 3)
-        self.dialog_context.update_saliency(BILL, 2)
-        self.assertEqual(self.generate("told", JOHN, MARY, BILL), "John told that Mary left to him")
+    def test_other_participants_are_excluded(self):
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.dialog_context.add_mention(BILL, "obj")
+        self.assertEqual(self.write("saw", JOHN, BILL), "John saw him")
+        self.assertEqual(self.write("saw", MARY, BILL), "Mary saw Bill")
+        self.assertEqual(self.write("saw", MARY, JOHN), "Mary saw him")
+
+    def test_same_participant_twice(self):
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.assertEqual(self.write("saw", JOHN, JOHN), "John saw John")
+
+    def test_nested_clause(self):
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.dialog_context.add_mention(BILL, "obj")
+        self.assertEqual(self.write("told", JOHN, MARY, BILL), "John told that Mary left to him")
 
     def test_implied_subject(self):
-        self.dialog_context.update_saliency(JOHN, 3)
-        self.dialog_context.update_saliency(BILL, 2)
-        self.assertEqual(self.generate("asked", JOHN, BILL), "John asked him to tell him")
-
-    def test_read_pronoun_that_refers_to_a_name(self):
-        same_as = SameAsModule()
-        model = Model([PersonModule(), same_as, PronounModule()])
-        parser = BasicParser()
-        parser.add_grammar_rules(
-            [
-                {"syn": "s() -> sub:np(E1) 'left'", "sem": lambda np: Atom("resolve_anaphora", [np])},
-                {
-                    "syn": "np(E1) -> 'he'",
-                    "sem": lambda: Atom("male", E1),
-                    "ref": Reference(E1, E2, [Atom("male", E2)]),
-                },
-                {"syn": "np(E1) -> /[A-Z]\\w+/", "sem": lambda token: Atom("name", E1, token)},
-            ]
-        )
-        system = BasicSystem(model=model, parser=parser, composer=SemanticComposer(), executor=AtomExecutor())
-        system.enter(SentenceRequest("Mary left"))
-        system.enter(SentenceRequest("John left"))
-        system.enter(SentenceRequest("he left"))
-
-        self.assertEqual(len(same_as.get_same_as(JOHN)), 2)
-        self.assertEqual(len(same_as.get_same_as(MARY)), 1)
-
-    def test_entity_that_is_no_longer_salient(self):
-        self.dialog_context.update_saliency(JOHN, 3)
-        for _ in range(5):
-            self.dialog_context.decay_saliency()
-        self.assertFalse(self.can_use_he(JOHN))
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.dialog_context.add_mention(BILL, "obj")
+        self.assertEqual(self.write("asked", JOHN, BILL), "John asked him to tell him")

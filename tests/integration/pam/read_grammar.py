@@ -134,7 +134,7 @@ def get_read_grammar():
         # nbar
         {"syn": "nbar(E1) -> noun(E1)", "sem": lambda noun: noun},
         # relative clause
-        {"syn": "relative_clause(E1) -> vp_continuous(C1, E1)", "sem": lambda vp_continuous: vp_continuous},
+        {"syn": "relative_clause(sub:E1) -> vp_continuous(C1, E1)", "sem": lambda vp_continuous: vp_continuous},
         # noun clause
         {
             "syn": "noun_clause(E1) -> 'where' decl_clause(C1)",

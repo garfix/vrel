@@ -1,5 +1,5 @@
 from typing import Callable
-from vrel.core.constants import POS_TYPE_RELATION, POS_TYPE_WORD_FORM
+from vrel.core.constants import POS_TYPE_RELATION, POS_TYPE_WORD_FORM, SYN_FUNCTION_SUBJECT
 from vrel.entity.Atom import Atom
 from vrel.entity.BasicReference import BasicReference
 from vrel.entity.RuleConstituent import RuleConstituent
@@ -55,6 +55,19 @@ class GrammarRule:
 
         h = [c.hash for c in self.consequents] + [self.antecedent.hash]
         self.hash = hash(tuple(h))
+
+    def starts_clause(self) -> bool:
+        """
+        A rule that names a subject, expressed or implied, forms a clause
+        """
+        if SYN_FUNCTION_SUBJECT in self.antecedent.implied_syntactic_functions:
+            return True
+
+        for consequent in self.consequents:
+            if consequent.syntactic_function == SYN_FUNCTION_SUBJECT:
+                return True
+
+        return False
 
     def copy(self):
         r = GrammarRule(

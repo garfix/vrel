@@ -1,0 +1,87 @@
+# Pronouns
+
+This page shows how to let an application read and write pronouns. The technique behind it is described in [Pronouns: theory](../techniques/pronouns.md).
+
+## Reading pronouns
+
+Add the `SameAsModule` and the `PronounModule` to the model.
+
+```python
+model = Model([facts, inferences, SameAsModule(), PronounModule()])
+```
+
+In the read grammar, add the syntactic functions `sub`, `obj` and `iobj` to the categories that fulfill them:
+
+```python
+{
+    "syn": "decl(C1) -> sub:np(E1) pred:vp(C1, E1)+'.'",
+    "sem": lambda np, vp: Atom("intent_understand", [vp.mod(np)]),
+},
+```
+
+Sometimes the subject of a clause is not expressed in that clause. In "John asked a farmer to tell him where he was", the farmer is the object of "asked", but also the understood subject of "to tell". On the left-hand side of the rule, place the function before the variable to express this:
+
+```python
+{
+    "syn": "noun_clause(C1, sub:E1) -> 'to' vp(C1, E1)",
+    "sem": lambda vp: vp,
+},
+```
+
+This makes the farmer the subject within this phrase, so "him" can be John. It does not count as a mention of the farmer. It works the same way in a write grammar.
+
+Give each pronoun a `ref`: a `Reference` with the variable of the pronoun, the variable of the candidate, and the features of the candidate.
+
+```python
+{
+    "syn": "pronoun(E1) -> 'he'",
+    "sem": lambda: Atom("male", E1),
+    "ref": Reference(E1, E2, [Atom("male", E2)]),
+},
+```
+
+Call `resolve_anaphora` in the intent, after the sentence is stored:
+
+```prolog
+intent_understand(Story) :-
+    reify(Story, Reified),
+    create_records(Reified, Records),
+    store(Records),
+    resolve_anaphora(Reified),
+    out('understood').
+```
+
+This walks through the parse tree of the sentence, from top to bottom and from left to right. It adds the mentions of the entities, and resolves each pronoun it finds. If two entities are equally salient, the pronoun is ambiguous and is not resolved. The result is stored as a `same_as` relation between the pronoun and the entity. From then on, queries treat them as the same entity.
+
+## Writing pronouns
+
+In the write grammar, add the syntactic functions, just like in the read grammar. The generator uses them to find the participants of the clause.
+
+```python
+{
+    "syn": "s() -> sub:desc(E1) 'asked' obj:desc_object(E2)",
+    "if": [Atom("last_output", "asked", E1, E2)],
+},
+```
+
+A rule with a subject starts a new clause. So a rule can have only one subject. Give a nested clause its own rule:
+
+```python
+{"syn": "goal(E1) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' was(E1)"},
+{"syn": "was(E1) -> sub:desc(E1) 'was'"},
+```
+
+This holds for the read grammar as well.
+
+`check_pronoun` succeeds if the pronoun can be used. Its arguments are the entity, the variable of the candidate, and the features of the candidate.
+
+```python
+{
+    "syn": "desc(E1) -> 'he'",
+    "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])],
+},
+```
+
+Add a rule below it that uses a name or a description, for when the pronoun can't be used.
+
+Writing a sentence does not change the saliency of the entities in it.
