@@ -3,6 +3,9 @@ from vrel.entity.Id import Id
 from vrel.entity.Variable import Variable
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
 
+# the type of an id that is made from a variable
+REIFIED_TYPE = "entity"
+
 
 def generate_variables(term: any, variable_generator: VariableGenerator, variable_map: dict):
     # list
@@ -36,7 +39,7 @@ def generate_constants(term: any, variable_generator: VariableGenerator, variabl
         if term.name in variable_map:
             return variable_map[term.name]
         else:
-            v = Id(variable_generator.next(), "entity")
+            v = Id(variable_generator.next(), REIFIED_TYPE)
             variable_map[term.name] = v
             return v
     else:
@@ -60,7 +63,7 @@ def reify(term: any):
 
 
 def reify_variable(variable: Variable):
-    return Id(variable.name, "entity")
+    return Id(variable.name, REIFIED_TYPE)
 
 
 def variablize(term):

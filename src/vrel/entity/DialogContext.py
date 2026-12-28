@@ -16,6 +16,8 @@ class DialogContext:
 
     sentence_number: int
     entities: list[DialogEntity]
+    # variable => description, for the entities that are introduced by the current sentence, and not known
+    descriptions: dict[str, list[Atom]]
     # the clause that is currently generated
     output_clause: Clause
     # the participant that is currently generated
@@ -24,6 +26,7 @@ class DialogContext:
     def __init__(self):
         self.sentence_number = 0
         self.entities = []
+        self.descriptions = {}
         self.output_clause = Clause()
         self.output_participant = None
 
@@ -31,6 +34,8 @@ class DialogContext:
         """
         Starts a sentence of the user or the system. A sentence without mentions ("OK") doesn't count
         """
+        self.descriptions = {}
+
         if self.has_mentions(self.sentence_number):
             self.sentence_number += 1
 
@@ -125,4 +130,24 @@ class DialogContext:
 
     def has_features(self, entity: DialogEntity, variable: Variable, features: list[Atom], solver: SomeSolver) -> bool:
         bound_features = bind_variables(features, {variable.name: entity.ids[0]})
-        return len(solver.solve(bound_features)) > 0
+        if len(solver.solve(bound_features)) > 0:
+            return True
+
+        for id in entity.ids:
+            if id.id in self.descriptions:
+                return self.implies_features(id.id, self.descriptions[id.id], variable, features, solver)
+
+        return False
+
+    def implies_features(
+        self, described: str, description: list[Atom], variable: Variable, features: list[Atom], solver: SomeSolver
+    ) -> bool:
+        """
+        An entity that is only described ("a block") has the features if all known entities with that description do
+        """
+        results = solver.solve(description)
+        for result in results:
+            if len(solver.solve(bind_variables(features, {variable.name: result[described]}))) == 0:
+                return False
+
+        return len(results) > 0

@@ -2,7 +2,8 @@ import unittest
 
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
-from vrel.core.constants import E1, E2
+from vrel.core.Solver import Solver
+from vrel.core.constants import E1, E2, E3
 from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
@@ -10,9 +11,11 @@ from vrel.entity.ParseTreeNode import ParseTreeNode
 from vrel.entity.Reference import Reference
 from vrel.entity.Relation import Parameter, Relation
 from vrel.entity.SentenceRequest import SentenceRequest
+from vrel.entity.Variable import Variable
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.PronounModule import PronounModule
 from vrel.module.SameAsModule import SameAsModule
+from vrel.module.transform.query import make_query
 from vrel.processor.parser.BasicParser import BasicParser
 from vrel.processor.semantic_composer.SemanticComposer import SemanticComposer
 from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
@@ -30,17 +33,18 @@ class BlocksModule(PlainReadWriteModule):
     def __init__(self) -> None:
         super().__init__()
 
-        for predicate in ["block", "pyramid", "box", "red", "blue", "green", "big", "small"]:
+        for predicate in ["block", "pyramid", "box", "red", "blue", "green", "big", "small", "thing"]:
             self.add_relation(
                 Relation(predicate, parameters=[Parameter("id", "thing")], query_function=self.common_query)
             )
-        self.add_relation(
-            Relation(
-                "in",
-                parameters=[Parameter("id", "thing"), Parameter("container", "thing")],
-                query_function=self.common_query,
+        for predicate in ["in", "support"]:
+            self.add_relation(
+                Relation(
+                    predicate,
+                    parameters=[Parameter("id1", "thing"), Parameter("id2", "thing")],
+                    query_function=self.common_query,
+                )
             )
-        )
 
         self.add_thing("big-red-block", ["block", "big", "red"])
         self.add_thing("small-red-block", ["block", "small", "red"])
@@ -51,9 +55,12 @@ class BlocksModule(PlainReadWriteModule):
         self.add_thing("small-box", ["box", "small"])
         self.add_atom(Atom("in", thing("blue-block"), thing("big-box")))
         self.add_atom(Atom("in", thing("small-red-block"), thing("small-box")))
+        self.add_atom(Atom("support", thing("big-box"), thing("blue-block")))
+        self.add_atom(Atom("support", thing("small-box"), thing("small-red-block")))
+        self.add_atom(Atom("support", thing("big-red-block"), thing("green-pyramid")))
 
     def add_thing(self, name: str, predicates: list[str]):
-        for predicate in predicates:
+        for predicate in predicates + ["thing"]:
             self.add_atom(Atom(predicate, thing(name)))
 
     def common_query(self, arguments: list, context: ExecutionContext) -> list[list]:
@@ -70,22 +77,40 @@ class TestDefiniteDescriptions(unittest.TestCase):
         model = Model([BlocksModule(), self.same_as, PronounModule()])
 
         rules = [
-            {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", [clause])},
-            {"syn": "clause() -> 'grasp' obj:np(E1)", "sem": lambda np: np},
+            {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", [clause], Variable("Resolved"))},
+            {"syn": "clause() -> command(E1)", "sem": lambda command: command},
+            {"syn": "clause() -> command(E1) 'and' command(E1)", "sem": lambda c1, c2: c1.mod(c2)},
+            # the implied subject is "you"
+            {"syn": "command(sub:E1) -> 'grasp' obj:np(E2)", "sem": lambda np: np},
+            {
+                "syn": "command(sub:E1) -> 'find' obj:np(E2) 'in' obl:np(E3)",
+                "sem": lambda np1, np2: np1.mod(np2).mod(Atom("in", E2, E3)),
+            },
             {"syn": "clause() -> sub:np(E1) 'supports' obj:np(E2)", "sem": lambda np1, np2: np1.mod(np2)},
             {"syn": "np(E1) -> 'the' nbar(E1)", "sem": lambda nbar: nbar, "ref": Reference(E1)},
-            {"syn": "np(E1) -> 'it'", "sem": lambda: Atom("block", E1), "ref": Reference(E1, pronoun=True)},
+            {"syn": "np(E1) -> 'a' nbar(E1)", "sem": lambda nbar: nbar},
+            {"syn": "np(E1) -> 'it'", "sem": lambda: Atom("thing", E1), "ref": Reference(E1, pronoun=True)},
             {"syn": "nbar(E1) -> noun(E1)", "sem": lambda noun: noun},
             {"syn": "nbar(E1) -> adj(E1) nbar(E1)", "sem": lambda adj, nbar: nbar.mod(adj)},
             {"syn": "nbar(E1) -> nbar(E1) 'in' obl:np(E2)", "sem": lambda nbar, np: nbar.mod(Atom("in", E1, E2).mod(np))},
         ]
-        for noun in ["block", "pyramid", "box"]:
+        rules.extend(
+            [
+                {"syn": "nbar(E1) -> nbar(E1) relative_clause(E1)", "sem": lambda nbar, relative: nbar.mod(relative)},
+                {
+                    "syn": "relative_clause(sub:E1) -> 'that' 'supports' obj:np(E2)",
+                    "sem": lambda np: Atom("support", E1, E2).mod(np),
+                },
+            ]
+        )
+        for noun in ["block", "pyramid", "box", "thing"]:
             rules.append({"syn": f"noun(E1) -> '{noun}'", "sem": lambda noun=noun: Atom(noun, E1)})
         for adj in ["red", "blue", "green", "big", "small"]:
             rules.append({"syn": f"adj(E1) -> '{adj}'", "sem": lambda adj=adj: Atom(adj, E1)})
 
         parser = BasicParser()
         parser.add_grammar_rules(rules)
+        self.model = model
         self.system = BasicSystem(model=model, parser=parser, composer=SemanticComposer(), executor=AtomExecutor())
 
     def read(self, *sentences: str) -> list[str | None]:
@@ -97,6 +122,20 @@ class TestDefiniteDescriptions(unittest.TestCase):
             self.system.enter(request)
 
         return self.find_referents(request.semantic_sentence.dialog_parse_tree)
+
+    def find(self, *sentences: str) -> list[dict]:
+        """
+        Returns the results of executing the last sentence: the names of the things, in alphabetical order
+        """
+        for sentence in sentences:
+            result = self.system.enter(SentenceRequest(sentence))
+
+        # the only variable of the main atom is the resolved meaning
+        [resolved] = result.products[0].bindings[0].values()
+        names = []
+        for binding in Solver(self.model).solve(make_query(resolved)):
+            names.append(sorted({id.id for id in binding.values()}))
+        return names
 
     def find_referents(self, node: ParseTreeNode) -> list[str | None]:
         referents = []
@@ -126,7 +165,7 @@ class TestDefiniteDescriptions(unittest.TestCase):
 
     def test_description_reaches_further_than_pronoun(self):
         others = ["grasp the big box", "grasp the big box", "grasp the big box", "grasp the big box"]
-        self.assertEqual(self.read("grasp the blue block", *others, "grasp it"), [None])
+        self.assertEqual(self.read("grasp the blue block", *others, "grasp it"), ["big-box"])
         self.assertEqual(self.read("grasp the blue block"), ["blue-block"])
 
     def test_other_participant_is_excluded(self):
@@ -138,6 +177,43 @@ class TestDefiniteDescriptions(unittest.TestCase):
     def test_inner_description_is_resolved_first(self):
         self.assertEqual(self.read("grasp the small box", "grasp the block in the box"), ["small-red-block", "small-box"])
         self.assertEqual(self.read("grasp the big box", "grasp the block in the box"), ["blue-block", "big-box"])
+
+
+    # the referent replaces the variable
+
+    def test_referent_is_used_in_execution(self):
+        # nothing is left to be found: the pyramid is known
+        self.assertEqual(self.find("grasp the blue pyramid", "grasp the pyramid"), [[]])
+        self.setUp()
+        # ambiguous
+        self.assertEqual(self.find("grasp the pyramid"), [["green-pyramid"], ["blue-pyramid"]])
+
+    def test_referent_in_same_sentence(self):
+        self.assertEqual(self.find("grasp a blue block and find it in the big box"), [["blue-block"]])
+        self.setUp()
+        self.assertEqual(self.find("grasp a blue block and find it in the small box"), [])
+
+    def test_two_references_to_same_entity(self):
+        self.assertEqual(self.find("grasp a small block and grasp the block that supports it"), [])
+        self.setUp()
+        self.assertEqual(
+            self.find("grasp a pyramid and grasp the block that supports it"), [["big-red-block", "green-pyramid"]]
+        )
+
+    def test_description_depends_on_same_sentence(self):
+        self.assertEqual(
+            self.find("grasp a block and grasp the thing that supports it"),
+            [["small-box", "small-red-block"], ["big-box", "blue-block"]],
+        )
+
+    def test_dependent_description_is_not_resolved_beforehand(self):
+        self.assertEqual(
+            self.find("grasp the big box", "grasp a small block and grasp the thing that supports it"),
+            [["small-box", "small-red-block"]],
+        )
+
+    def test_description_refers_to_same_sentence(self):
+        self.assertEqual(self.find("grasp a blue block and find the block in the big box"), [["blue-block"]])
 
 
 if __name__ == "__main__":

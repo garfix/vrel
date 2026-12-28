@@ -14,7 +14,8 @@ The technique uses syntax, the features of entities, and the history of the dial
 2. **Features**. A pronoun or description can only refer to an entity that has its features. These are the meaning of the phrase itself.
 3. **Clause**. A pronoun or description can't be the same entity as another participant in its clause. A reflexive pronoun must be.
 4. **Choice**. The referent is the most salient candidate. If there is no single most salient candidate, the phrase is ambiguous and remains unresolved. A pronoun needs a candidate that was mentioned recently; a description does not.
-5. **Writing**. A pronoun can be written only if a reader would resolve it to the intended entity.
+5. **Substitution**. The phrase is replaced by its referent, before the sentence is executed.
+6. **Writing**. A pronoun can be written only if a reader would resolve it to the intended entity.
 
 ## Saliency
 
@@ -86,11 +87,26 @@ A description may contain another reference. In "the block in **the box**", the 
 
 In a story, a description without a candidate introduces a new entity, just like "a store" does.
 
+## Substitution
+
+In the meaning of a sentence, each entity is a variable. When the referent of a phrase has been found, it replaces the variable of that phrase. There are two kinds of referents:
+
+| Sentence                                        | Referent of the phrase     | Meaning                              |
+| ----------------------------------------------- | -------------------------- | ------------------------------------ |
+| Grasp the blue pyramid. Grasp **the pyramid**.  | a known entity: its id     | grasp(blue-pyramid)                  |
+| Find a block and put **it** into the box.       | an entity in the same sentence: its variable | block(E1), find(E1), put_into(E1, box) |
+
+In the second sentence, it is not known which block will be found. But it is known that "it" is the same as "a block". By using the same variable, they become the same block when the sentence is executed.
+
+**Features.** In a question or command, "a block" is not a known entity. All we know is its description. It has a feature if all known entities with that description have it. "It" can be a block, because every known block is a thing. "He" can't be "a person", if some persons are not known to be male.
+
+**Dependent descriptions.** In "Find a block and grasp the thing that supports **it**", only "it" is replaced. "The thing that supports it" is different for each block, so it can't be resolved beforehand. Its description just becomes a part of the meaning: block(E1), support(E2, E1), grasp(E2).
+
 ## Clause
 
 A clause consists of a verb and its **participants**: the entities that have a syntactic function in it. If two participants in a clause are the same entity, English uses a reflexive pronoun: "John saw himself". If the pronoun is not reflexive, they are therefore different entities.
 
-A nested clause is a clause of its own, with its own participants.
+A nested clause is a clause of its own, with its own participants. A command is a clause as well: its subject is the understood "you". So in "grasp a block and put **it** into the box", "it" can be the block.
 
 | Sentence                                | The pronoun can't be | because                                                |
 | --------------------------------------- | -------------------- | ------------------------------------------------------ |
@@ -148,6 +164,9 @@ Finding the referent of a pronoun or description:
    - If the pronoun is reflexive, keep only the other participants of the clause.
    - Otherwise, if the phrase has a syntactic function, remove the other participants of the clause.
 4. If one candidate is more salient than all others, it is the referent. Otherwise the phrase remains unresolved.
+5. Replace the variable of the phrase by the referent.
+
+A description that contains a reference to another entity in the same sentence is not resolved.
 
 An unresolved pronoun is not an error. Another technique, that does use knowledge of the world, may resolve it later. The system may also ask the user.
 
@@ -198,6 +217,10 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 **Heim (1982)** states that a definite phrase refers to a familiar entity, and an indefinite phrase introduces a new one. We add that the known entities of the domain are familiar, even if they have not been mentioned.
 
+**Kamp (1981)** is the origin of the substitution, together with Heim. In his Discourse Representation Theory, an indefinite phrase introduces a variable (a discourse referent), and a pronoun is equated with such a variable. The theory also tells which variables are accessible to a pronoun. We don't have that yet; see the limitations.
+
+**Reinhart (1983)** distinguishes coreference, where two phrases refer to the same entity, from bound anaphora, where the pronoun is a variable. These correspond to the two kinds of referents in our substitution, although she draws the line by syntax, and we by what is known.
+
 **Ariel (1990)** relates the form of a phrase to the accessibility of its referent: a pronoun is for an entity that is highly accessible, a description for one that is less so. We reduce this to a single difference: a pronoun requires a recent mention.
 
 **Vieira and Poesio (2000)** describe a rule-based system for definite descriptions in newspaper text. In their corpus, about half of these introduce a new entity.
@@ -206,7 +229,9 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 - **Bridging** is not covered: in "John walked into the store. He asked **the owner**", the owner is not related to the store.
 - **Ambiguous or new**: both leave a description unresolved. The implementation doesn't yet tell the application which of the two it is, so it can't ask "which pyramid do you mean?".
-- **References to the same sentence**: in "Is there anything bigger than the thing that supports **it**?" the referent depends on the thing that is being examined. It is only known while the question is being answered.
+- **Relative clauses**: in "Is there anything which is bigger than the thing that supports **it**?", "it" is the "anything". It is not found, because an entity counts as mentioned only after its relative clause has been read.
+- **Quantifiers**: "every block" can only be the referent of a pronoun within the scope of "every". This is not checked.
+- **After the sentence**: when "a block" has been found by executing the sentence, the next sentence can't refer to it by "it".
 - **A pronoun before a description**: in "He said that **the farmer** was lost", "he" and "the farmer" are different persons (Chomsky's Principle C). We may resolve them to the same one.
 - **Writing descriptions**: "the farmer" is written without checking that the reader will find the right one.
 - **Emphasis** is not covered: "John **himself** opened the door". Here the pronoun is not a participant, and not a part of one.
@@ -226,8 +251,10 @@ They found the values of the weights to be arbitrary; it is the relation between
 - Grosz, B. and Sidner, C. (1986). [Attention, Intentions, and the Structure of Discourse](https://aclanthology.org/J86-3001/). _Computational Linguistics_ 12(3), 175-204.
 - Heim, I. (1982). _The Semantics of Definite and Indefinite Noun Phrases_. PhD thesis, University of Massachusetts, Amherst.
 - Hobbs, J. (1978). Resolving Pronoun References. _Lingua_ 44, 311-338.
+- Kamp, H. (1981). A Theory of Truth and Semantic Representation. In: Groenendijk, J., Janssen, T. and Stokhof, M. (eds.), _Formal Methods in the Study of Language_. For an introduction, see [Discourse Representation Theory](https://plato.stanford.edu/entries/discourse-representation-theory/) in the Stanford Encyclopedia of Philosophy.
 - Lappin, S. and Leass, H. (1994). [An Algorithm for Pronominal Anaphora Resolution](https://aclanthology.org/J94-4002/). _Computational Linguistics_ 20(4), 535-561.
 - Lewis, D. (1979). Scorekeeping in a Language Game. _Journal of Philosophical Logic_ 8, 339-359.
 - Merchant, J. (2004). Fragments and ellipsis. _Linguistics and Philosophy_ 27, 661-738.
+- Reinhart, T. (1983). Coreference and Bound Anaphora: A Restatement of the Anaphora Questions. _Linguistics and Philosophy_ 6, 47-88.
 - Russell, B. (1905). On Denoting. _Mind_ 14, 479-493.
 - Vieira, R. and Poesio, M. (2000). [An Empirically Based System for Processing Definite Descriptions](https://aclanthology.org/J00-4003/). _Computational Linguistics_ 26(4), 539-593.

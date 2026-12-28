@@ -68,18 +68,43 @@ The `sem` of this rule is used to search for the referent, so it must contain th
 
 The predicates in the description must be relations in the model.
 
-Call `resolve_anaphora` in the intent, after the sentence is stored:
+A command has an understood subject, "you". Give it one, so that it is a clause of its own. Without it, "it" can't be the block in "grasp a block and put it into the box":
+
+```python
+{"syn": "command(sub:E1) -> 'grasp' obj:np(E2)", "sem": lambda np: Atom("grasp", E1, E2).mod(np)},
+```
+
+### Questions and commands
+
+Call `resolve_anaphora` in the intent, and use its result. The variables of the pronouns and descriptions have been replaced by their referents:
+
+```prolog
+intent_explanation(Question, C1) :-
+    resolve_anaphora(Question, Resolved),
+    explain(Resolved, C1, Explanation),
+    out('explanation', Explanation).
+```
+
+The referent is either a known entity, or a variable of another phrase in the same sentence.
+
+### Stories
+
+In a story, call `resolve_anaphora` after the sentence is stored:
 
 ```prolog
 intent_understand(Story) :-
     reify(Story, Reified),
     create_records(Reified, Records),
     store(Records),
-    resolve_anaphora(Reified),
+    resolve_anaphora(Reified, Resolved),
     out('understood').
 ```
 
-This walks through the parse tree of the sentence, from top to bottom and from left to right. It adds the mentions of the entities, and resolves each pronoun and definite description it finds. If two entities are equally salient, the phrase is ambiguous and is not resolved. The result is stored as a `same_as` relation between the phrase and the entity. From then on, queries treat them as the same entity.
+The entities in the reified sentence have ids already, so `Resolved` is the same as `Reified` here. The references are stored as `same_as` relations.
+
+### How it works
+
+`resolve_anaphora` walks through the parse tree of the sentence, from top to bottom and from left to right. It adds the mentions of the entities, and resolves each pronoun and definite description it finds. If two entities are equally salient, the phrase is ambiguous and is not resolved. The result is stored as a `same_as` relation between the phrase and the entity. From then on, queries treat them as the same entity.
 
 ## Writing pronouns
 

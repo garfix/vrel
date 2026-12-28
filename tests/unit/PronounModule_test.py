@@ -12,6 +12,7 @@ from vrel.entity.ParseTreeNode import ParseTreeNode
 from vrel.entity.Reference import Reference
 from vrel.entity.Relation import Parameter, Relation
 from vrel.entity.SentenceRequest import SentenceRequest
+from vrel.entity.Variable import Variable
 from vrel.interface.SomeModule import SomeModule
 from vrel.module.PronounModule import PronounModule
 from vrel.module.SameAsModule import SameAsModule
@@ -81,7 +82,7 @@ class TestReadPronouns(unittest.TestCase):
         parser = BasicParser()
         parser.add_grammar_rules(
             [
-                {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", clause)},
+                {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", clause, Variable("Resolved"))},
                 {"syn": "clause() -> sub:np(E1) vp()", "sem": join},
                 {"syn": "vp() -> 'was' 'lost'", "sem": join},
                 {"syn": "vp() -> 'left'", "sem": join},
