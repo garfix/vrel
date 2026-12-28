@@ -5,7 +5,7 @@ from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
 from vrel.core.Solver import Solver
-from vrel.core.constants import E1, E2, E3, UNIFICATION
+from vrel.core.constants import E1, E2, E3
 from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
@@ -123,27 +123,27 @@ class TestDefiniteDescriptions(unittest.TestCase):
 
         parser = BasicParser()
         parser.add_grammar_rules(rules)
-        Unresolved = Variable("Unresolved")
-        Phrase = Variable("Phrase")
-        Candidates = Variable("Candidates")
-        first_unresolved = [
-            Atom("last_output", "unresolved", Unresolved),
-            Atom(UNIFICATION, Unresolved, [Atom("unresolved", Phrase, Candidates)]),
-        ]
 
         generator = BasicGenerator(model)
         generator.add_grammar_rules(
             [
-                {"syn": "s() -> 'OK'", "if": [Atom("last_output", "grasped")]},
-                {"syn": "s() -> 'There is no such thing'", "if": [Atom("last_output", "no_such_thing")]},
+                {"syn": "s() -> 'OK'", "if": "last_output('grasped')"},
+                {"syn": "s() -> 'There is no such thing'", "if": "last_output('no_such_thing')"},
                 {
                     "syn": "s() -> 'I don\\'t understand which one you mean:' format(Candidates)",
-                    "if": first_unresolved + [Atom("not_empty", Candidates)],
+                    "if": """
+                        last_output('unresolved', Unresolved),
+                        Unresolved = unresolved(Phrase, Candidates),
+                        not_empty(Candidates)
+                    """,
                     "format": lambda candidates: " or ".join("the " + id.id for id in candidates),
                 },
                 {
                     "syn": "s() -> 'I don\\'t know what you mean by' format(Phrase)",
-                    "if": first_unresolved,
+                    "if": """
+                        last_output('unresolved', Unresolved),
+                        Unresolved = unresolved(Phrase, Candidates)
+                    """,
                     "format": lambda phrase: f'"{phrase}"',
                 },
             ]

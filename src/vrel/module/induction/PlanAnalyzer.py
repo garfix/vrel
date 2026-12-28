@@ -518,5 +518,5 @@ class PlanAnalyzer:
                 if preparation is None:
                     preparation = step
                 else:
-                    preparation = Atom("and", step, preparation)
+                    preparation = Atom("and", [step], [preparation])
         return preparation

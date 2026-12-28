@@ -10,14 +10,13 @@ from vrel.entity.InferenceRule import InferenceRule
 
 class SimpleInferenceRuleParser:
 
-    re_tokens: re.Pattern
+    re_token: re.Pattern
     re_identifier: re.Pattern
     re_variable: re.Pattern
 
     def __init__(self) -> None:
-        self.re_tokens = re.compile(
-            "("
-            + "|".join(
+        self.re_token = re.compile(
+            "|".join(
                 [
                     "->",
                     "=>",
@@ -31,24 +30,50 @@ class SimpleInferenceRuleParser:
                     "\\d+\\.\\d+",
                     "\\d+",
                     "`\\w+:\\w+`",
-                    "'(?:\\\\'|[^'])+'",
-                    '"(?:\\\\"|[^"])+"',
+                    "'(?:\\\\'|[^'])*'",
+                    '"(?:\\\\"|[^"])*"',
                     "[A-Z]\\w*",
                     "\\w+",
-                    "#.*\\n",
+                    "#.*",
+                    "\\s+",
                 ]
             )
-            + ")"
         )
         self.re_identifier = re.compile("^\\w+$")
         self.re_variable = re.compile("^[A-Z]\\w*$")
         self.re_float = re.compile("^\\d+\\.\\d+$")
         self.re_int = re.compile("^\\d+$")
 
+    def tokenize(self, text: str) -> list[str]:
+        tokens = []
+        pos = 0
+
+        while pos < len(text):
+            match = self.re_token.match(text, pos)
+            if not match:
+                raise Exception(f"Unexpected character '{text[pos]}' at: {text[pos:pos + 40]}")
+            pos = match.end()
+            token = match.group()
+            if not token.isspace():
+                tokens.append(token)
+
+        return tokens
+
+    # last_output('list', E1), not_empty(E1)
+    def parse_condition(self, text: str) -> list[Atom]:
+        tokens = self.tokenize(text)
+        atoms, pos = self.parse_atoms(tokens, 0)
+        pos = self.eat_trailing_comments(tokens, pos)
+
+        if atoms is None or pos != len(tokens):
+            raise Exception(f"Could not parse condition: {text}")
+
+        return atoms
+
     def parse_rules(self, text: str):
 
         rules = []
-        tokens = re.findall(self.re_tokens, text)
+        tokens = self.tokenize(text)
         pos = 0
 
         while True:
@@ -69,7 +94,7 @@ class SimpleInferenceRuleParser:
     def parse_induction_rules(self, text: str):
 
         rules = []
-        tokens = re.findall(self.re_tokens, text)
+        tokens = self.tokenize(text)
         pos = 0
 
         while True:
@@ -300,7 +325,7 @@ class SimpleInferenceRuleParser:
             return [atom], pos
 
         term, new_pos = self.parse_term(tokens, pos, no_atoms=True)
-        if term:
+        if term is not None:
             pos = new_pos
             return term, pos
 
@@ -311,7 +336,7 @@ class SimpleInferenceRuleParser:
     # Y = X
     def parse_unification(self, tokens: list[str], pos: int):
         atom_or_term1, new_pos = self.parse_simple_atom_or_term(tokens, pos)
-        if not atom_or_term1:
+        if atom_or_term1 is None:
             return None, new_pos
         pos = new_pos
 
@@ -321,7 +346,7 @@ class SimpleInferenceRuleParser:
         pos = new_pos
 
         atom_or_term2, new_pos = self.parse_simple_atom_or_term(tokens, pos)
-        if not atom_or_term2:
+        if atom_or_term2 is None:
             return None, new_pos
         pos = new_pos
 
@@ -343,7 +368,7 @@ class SimpleInferenceRuleParser:
         while True:
 
             term, new_pos = self.parse_term(tokens, pos)
-            if not term:
+            if term is None:
                 break
             pos = new_pos
             terms.append(term)

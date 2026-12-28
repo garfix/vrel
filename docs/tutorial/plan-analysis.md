@@ -122,12 +122,12 @@ The results of `find_consequences`:
 
 ## Write the answers
 
-In the write grammar, use `UNIFICATION` to select a rule by the form of the result:
+In the write grammar, use `=` (unification) to select a rule by the form of the result:
 
 ```python
 {
     "syn": "consequence(Consequence) -> state(State) 'which' 'enabled' action(Action)",
-    "if": [Atom(UNIFICATION, Consequence, Atom("enabled", State, Action))],
+    "if": "Consequence = enabled(State, Action)",
 },
 ```
 
@@ -136,10 +136,10 @@ If there are several steps in the answer to "how?", they are nested: `and(plan1,
 ```python
 {
     "syn": "method(Method) -> method(Step) 'and' method(NextSteps)",
-    "if": [Atom(UNIFICATION, Method, Atom("and", Step, NextSteps))],
+    "if": "Method = and(Step, NextSteps)",
 },
 {
     "syn": "method(Method) -> plan(Plan)",
-    "if": [Atom(UNIFICATION, Method, Atom("plan", Plan))],
+    "if": "Method = plan(Plan)",
 },
 ```

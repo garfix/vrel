@@ -4,7 +4,7 @@ from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
 from vrel.core.Solver import Solver
-from vrel.core.constants import E1, E2, E3
+from vrel.core.constants import E1
 from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
@@ -73,8 +73,8 @@ class TestReadPronouns(unittest.TestCase):
         generator = BasicGenerator(model)
         generator.add_grammar_rules(
             [
-                {"syn": "s() -> 'OK'", "if": [Atom("last_output", "ok")]},
-                {"syn": "s() -> 'Yes,' sub:name(E1)", "if": [Atom("last_output", "yes", E1)]},
+                {"syn": "s() -> 'OK'", "if": "last_output('ok')"},
+                {"syn": "s() -> 'Yes,' sub:name(E1)", "if": "last_output('yes', E1)"},
                 {"syn": "name(E1) -> format(E1)", "format": lambda id: id.id},
             ]
         )
@@ -277,46 +277,46 @@ class TestWritePronouns(unittest.TestCase):
             [
                 {
                     "syn": "s() -> sub:subject(E1) 'left'",
-                    "if": [Atom("last_output", "left", E1)],
+                    "if": "last_output('left', E1)",
                 },
                 {
                     "syn": "s() -> sub:name(E1) 'saw' obj:object(E2)",
-                    "if": [Atom("last_output", "saw", E1, E2)],
+                    "if": "last_output('saw', E1, E2)",
                 },
                 {
                     "syn": "s() -> sub:name(E1) 'took' obj:name(E2) 'to' obj:car(E3)",
-                    "if": [Atom("last_output", "took", E1, E2, E3)],
+                    "if": "last_output('took', E1, E2, E3)",
                 },
                 {
                     "syn": "s() -> sub:name(E1) 'told' 'that' clause(E2) 'to' obj:object(E3)",
-                    "if": [Atom("last_output", "told", E1, E2, E3)],
+                    "if": "last_output('told', E1, E2, E3)",
                 },
                 {
                     "syn": "s() -> sub:name(E1) 'asked' obj:object(E2) 'to' tell(E2, E1)",
-                    "if": [Atom("last_output", "asked", E1, E2)],
+                    "if": "last_output('asked', E1, E2)",
                 },
                 {"syn": "tell(sub:E1, E2) -> 'tell' obj:object(E2)"},
                 {"syn": "clause(E1) -> sub:name(E1) 'left'"},
-                {"syn": "subject(E1) -> 'he'", "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])]},
+                {"syn": "subject(E1) -> 'he'", "if": "check_pronoun(E1, E2, male(E2))"},
                 {"syn": "subject(E1) -> name(E1)"},
                 {
                     "syn": "s() -> sub:name(E1) 'introduced' obj:object(E2) 'to' iobj:object(E3)",
-                    "if": [Atom("last_output", "introduced", E1, E2, E3)],
+                    "if": "last_output('introduced', E1, E2, E3)",
                 },
                 {
                     "syn": "s() -> sub:name(E1) 'saw' obj:picture(E3, E2)",
-                    "if": [Atom("last_output", "saw_picture", E1, E2, E3)],
+                    "if": "last_output('saw_picture', E1, E2, E3)",
                 },
                 {"syn": "picture(E1, E2) -> 'a' 'picture' 'of' object(E2)"},
                 {
                     "syn": "object(E1) -> 'himself'",
-                    "if": [Atom("check_reflexive_pronoun", E1, E2, [Atom("male", E2)])],
+                    "if": "check_reflexive_pronoun(E1, E2, male(E2))",
                 },
-                {"syn": "object(E1) -> 'him'", "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])]},
+                {"syn": "object(E1) -> 'him'", "if": "check_pronoun(E1, E2, male(E2))"},
                 {"syn": "object(E1) -> name(E1)"},
                 # the argument is the owner of the car
                 {"syn": "car(E1) -> owner(E1) 'car'"},
-                {"syn": "owner(E1) -> 'his'", "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])]},
+                {"syn": "owner(E1) -> 'his'", "if": "check_pronoun(E1, E2, male(E2))"},
                 {"syn": "owner(E1) -> name(E1)"},
                 {"syn": "name(E1) -> format(E1)", "format": lambda id: id.id},
             ]

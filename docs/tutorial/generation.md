@@ -15,7 +15,7 @@ this expression can be handled by this rule
 ```python
 {
     "syn": "s() -> 'How many' thing(E1) 'per' thing(E2)+'?'",
-    "if": [Atom("last_output", "how_many", E1, E2)],
+    "if": "last_output('how_many', E1, E2)",
 },
 ```
 
@@ -26,9 +26,7 @@ Each sentence starts out with a `s` category. The generator looks for rules with
 ```python
 {
     "syn": "s() -> np(E2) vp(E1)",
-    "if": [
-        Atom("last_output", "declarative", E1, E2),
-    ],
+    "if": "last_output('declarative', E1, E2)",
 },
 ```
 
@@ -39,13 +37,29 @@ Note that the variables `E1` and `E2` that are bound during the condition matchi
 ```python
 {
     "syn": "verb(E1) -> 'starts'",
-    "if": [
-        Atom("start", E1, E2),
-    ],
+    "if": "start(E1, E2)",
 },
 ```
 
 which produces the word `starts`.
+
+## The condition
+
+The value of `if` is a text with one or more atoms, in the same notation as the body of a rule in a `.pl` file, but without the closing period. Names that start with a capital are variables, and strings are placed between quotes. The rule applies if all atoms succeed.
+
+```python
+{
+    "syn": "s() -> 'I don\\'t know what you mean by' literal(Phrase)",
+    "if": """
+        last_output('unresolved', Unresolved),
+        Unresolved = unresolved(Phrase, Candidates)
+    """,
+},
+```
+
+Use `=` to select a rule by the form of a value, and to get at its parts. Here the rule only applies if `Unresolved` contains an atom `unresolved`. `Phrase` and `Candidates` are bound to its arguments.
+
+The text is parsed when the grammar is loaded. A mistake in the notation raises an exception.
 
 ## Literal
 
@@ -54,7 +68,7 @@ A value that is to be displayed as-is, can be produced using the category `liter
 ```python
 {
     "syn": "s() -> 'The answer is' literal(E1)",
-    "if": [Atom("last_output", "count", E1)],
+    "if": "last_output('count', E1)",
 },
 ```
 
@@ -71,12 +85,12 @@ You can use the category `format` to use a custom function to create a result. T
 
 ## Handle lists of values
 
-When a variable contains a list of values, and each of the values needs to be rewritten separately, you can use the `list_element` and `list_combine` items.
+When a variable contains a list of values, and each of the values needs to be rewritten separately, you can use the `list_element` and `list_combine` items. `list_element` is not a text, but a `Variable` with the same name as the variable in the condition.
 
 ```python
 {
     "syn": "s() -> np(E1)",
-    "if": [Atom("last_output", "list", E1)],
+    "if": "last_output('list', E1)",
     "list_element": E1,
     "list_combine": lambda nps: ", ".join(nps),
 },
@@ -91,7 +105,7 @@ The `combine` function tells the generator how the results of the body nodes are
 ```python
 {
     "syn": "s() -> format(E1, E2)",
-    "if": [Atom("last_output", "table", E1, E2)],
+    "if": "last_output('table', E1, E2)",
     "format": lambda results, units: format_table(results, units),
     "combine": lambda table: table,
 },

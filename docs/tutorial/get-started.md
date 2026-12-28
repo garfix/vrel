@@ -221,7 +221,7 @@ The rules themselves look like this:
 # sentence
 {
     "syn": "s() -> np(E1)",
-    "if": [Atom("last_output", "list", E1)],
+    "if": "last_output('list', E1)",
     "list_element": E1,
     "list_combine": lambda nps: ", ".join(nps),
 },
@@ -229,7 +229,7 @@ The rules themselves look like this:
 # noun phrases
 {
     "syn": "np(E1) -> literal(Name)",
-    "if": [Atom("name", E1, Name)]
+    "if": "name(E1, Name)",
 },
 ```
 

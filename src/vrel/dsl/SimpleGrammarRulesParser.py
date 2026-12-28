@@ -1,6 +1,7 @@
 import re
 
 from vrel.core.constants import POS_TYPE_REG_EXP, POS_TYPE_RELATION, POS_TYPE_WORD_FORM, SYN_FUNCTION_SUBJECT, TERMINAL
+from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser
 from vrel.entity.GrammarRule import GrammarRule
 from vrel.entity.Grammar import Grammar
 from vrel.entity.RuleConstituent import RuleConstituent
@@ -12,8 +13,10 @@ class SimpleGrammarRulesParser:
     re_tokens: re.Pattern
     re_identifier: re.Pattern
     re_variable: re.Pattern
+    condition_parser: SimpleInferenceRuleParser
 
     def __init__(self) -> None:
+        self.condition_parser = SimpleInferenceRuleParser()
         self.re_tokens = re.compile(
             "("
             + "|".join(
@@ -58,7 +61,10 @@ class SimpleGrammarRulesParser:
         sem = None
         if write_rules:
             if "if" in simple_rule:
-                sem = simple_rule["if"]
+                condition = simple_rule["if"]
+                if not isinstance(condition, str):
+                    raise Exception(f"The 'if' value must be a string: {simple_rule['syn']}")
+                sem = self.condition_parser.parse_condition(condition)
         else:
             if "sem" in simple_rule:
                 sem = simple_rule["sem"]

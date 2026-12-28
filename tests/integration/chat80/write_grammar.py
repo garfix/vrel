@@ -1,5 +1,3 @@
-from vrel.core.constants import E1, E2
-from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 
 
@@ -8,39 +6,39 @@ def get_write_grammar():
         # sentences
         {
             "syn": "s() -> 'OK'",
-            "if": [Atom("last_output", "ok")],
+            "if": "last_output('ok')",
         },
         {
             "syn": "s() -> 'yes'",
-            "if": [Atom("last_output", "yes")],
+            "if": "last_output('yes')",
         },
         {
             "syn": "s() -> 'no'",
-            "if": [Atom("last_output", "no")],
+            "if": "last_output('no')",
         },
         {
             "syn": "s() -> literal(E1)",
-            "if": [Atom("last_output", "value", E1)],
+            "if": "last_output('value', E1)",
             "combine": lambda value: value,
         },
         {
             "syn": "s() -> literal(E1) literal(E2)",
-            "if": [Atom("last_output", "value_with_unit", E1, E2)],
+            "if": "last_output('value_with_unit', E1, E2)",
         },
         {
             "syn": "s() -> format(E1)",
-            "if": [Atom("last_output", "list", E1)],
+            "if": "last_output('list', E1)",
             "format": lambda elements: format_list(elements),
         },
         {
             "syn": "s() -> format(E1, E2)",
-            "if": [Atom("last_output", "table", E1, E2)],
+            "if": "last_output('table', E1, E2)",
             "format": lambda results, units: format_table(results, units),
             "combine": lambda table: table,
         },
         {
             "syn": "s() -> 'Cheerio.'",
-            "if": [Atom("last_output", "close_conversation")],
+            "if": "last_output('close_conversation')",
         },
     ]
 

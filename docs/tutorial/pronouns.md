@@ -109,18 +109,20 @@ intent_command(Sem) :-
 Each element is an atom `unresolved(Phrase, Candidates)`. The phrase is a text, like "the pyramid". The write grammar takes the first one, and chooses a response:
 
 ```python
-first_unresolved = [
-    Atom("last_output", "unresolved", Unresolved),
-    Atom(UNIFICATION, Unresolved, [Atom("unresolved", Phrase, Candidates)]),
-]
-
 {
     "syn": "s() -> 'I don\\'t understand which one you mean'",
-    "if": first_unresolved + [Atom("not_empty", Candidates)],
+    "if": """
+        last_output('unresolved', Unresolved),
+        Unresolved = unresolved(Phrase, Candidates),
+        not_empty(Candidates)
+    """,
 },
 {
     "syn": "s() -> 'I don\\'t know what you mean by' format(Phrase)",
-    "if": first_unresolved,
+    "if": """
+        last_output('unresolved', Unresolved),
+        Unresolved = unresolved(Phrase, Candidates)
+    """,
     "format": lambda phrase: f'"{phrase}"',
 },
 ```
@@ -151,7 +153,7 @@ In the write grammar, add the syntactic functions, just like in the read grammar
 ```python
 {
     "syn": "s() -> sub:desc(E1) 'asked' obj:desc_object(E2)",
-    "if": [Atom("last_output", "asked", E1, E2)],
+    "if": "last_output('asked', E1, E2)",
 },
 ```
 
@@ -169,7 +171,7 @@ This holds for the read grammar as well.
 ```python
 {
     "syn": "desc(E1) -> 'he'",
-    "if": [Atom("check_pronoun", E1, E2, [Atom("male", E2)])],
+    "if": "check_pronoun(E1, E2, male(E2))",
 },
 ```
 
@@ -178,7 +180,7 @@ This holds for the read grammar as well.
 ```python
 {
     "syn": "desc_object(E1) -> 'himself'",
-    "if": [Atom("check_reflexive_pronoun", E1, E2, [Atom("male", E2)])],
+    "if": "check_reflexive_pronoun(E1, E2, male(E2))",
 },
 ```
 
@@ -190,7 +192,7 @@ The mentions in a written sentence count just like those of the user. After the 
 {
     # John [left]
     "syn": "s() -> 'Yes,' sub:desc(E1)",
-    "if": [Atom("last_output", "yes", E1)],
+    "if": "last_output('yes', E1)",
 },
 ```
 

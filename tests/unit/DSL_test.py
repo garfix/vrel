@@ -183,3 +183,48 @@ class TestDSL(unittest.TestCase):
             question, answer = test
             rules, _ = parser.parse_rules(question)
             self.assertEqual(answer, rules)
+
+    def test_condition(self):
+        parser = SimpleInferenceRuleParser()
+
+        tests = [
+            ["last_output('ok')", [Atom("last_output", "ok")]],
+            # zero and the empty string are values too
+            ["count(E1, 0)", [Atom("count", E1, 0)]],
+            ["value('')", [Atom("value", "")]],
+            ["E1 = 0", [Atom("$unification", E1, 0)]],
+            # comment at the end of the text
+            ["a(1) # remark", [Atom("a", 1)]],
+            # several lines
+            [
+                """
+                    a(E1),
+                    E1 = b(E2)
+                """,
+                [Atom("a", E1), Atom("$unification", E1, [Atom("b", E2)])],
+            ],
+        ]
+
+        for text, atoms in tests:
+            with self.subTest(text):
+                self.assertEqual(parser.parse_condition(text), atoms)
+
+    def test_condition_errors(self):
+        parser = SimpleInferenceRuleParser()
+
+        tests = [
+            # no atoms
+            ["", "Could not parse condition"],
+            # text is left over
+            ["a(1) b(2)", "Could not parse condition"],
+            ["a(1),", "Could not parse condition"],
+            ["a(1).", "Could not parse condition"],
+            # unknown characters
+            ["a(-1)", "Unexpected character '-'"],
+            ["a('b)", "Unexpected character"],
+        ]
+
+        for text, message in tests:
+            with self.subTest(text):
+                with self.assertRaisesRegex(Exception, message):
+                    parser.parse_condition(text)

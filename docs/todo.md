@@ -48,7 +48,6 @@ Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als
   - in plans en goals kan location voorkomen (want die komen uit een inductie rule), maar in een action niet want die komt uit de input
 
 - link an Atom to its Relation
-- the "if" in write rules should be in the form of a dsl rule
 
 ===
 
@@ -99,7 +98,6 @@ SAME AS DLG9, `person:John`
 - study Preform / Inform https://ganelson.github.io/inform/words-module/4-ap.html
 
 - not(last_output(T)) means: no output has been produced yet => elk aantal parameters?
-- maak van "if" een parsable string
 - the fact induction doesn't work
 - research: denk na over onderscheid tabel / Relation / columns; note: borders (id1, id2) en (id2, id1)
 - make sure the reified constructs are stored in a dialog-specific store (how? is an open question)

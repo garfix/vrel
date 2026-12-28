@@ -165,7 +165,7 @@ class InductionModule(SomeModule):
         if not explanation:
             return []
 
-        return [[None, None, explanation]]
+        return [[None, None, [explanation]]]
 
     def find_consequences(self, arguments: list, context: ExecutionContext) -> list[list]:
         question, var, _ = arguments
@@ -175,7 +175,7 @@ class InductionModule(SomeModule):
         if not consequence:
             return []
 
-        return [[None, None, consequence]]
+        return [[None, None, [consequence]]]
 
     def find_plan(self, arguments: list, context: ExecutionContext) -> list[list]:
         question, var, _ = arguments
@@ -185,4 +185,4 @@ class InductionModule(SomeModule):
         if not plan:
             return []
 
-        return [[None, None, plan]]
+        return [[None, None, [plan]]]

@@ -4,15 +4,8 @@ import unittest
 from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.Model import Model
 from vrel.core.Solver import Solver
-from vrel.core.constants import E1, E2
 from vrel.entity.Atom import Atom
-from vrel.entity.Variable import Variable
 from vrel.module.DeductionModule import DeductionModule
-
-Id = Variable("Id")
-Pred = Variable("Pred")
-Subject = Variable("Subject")
-Object = Variable("Object")
 
 
 class TestGenerator(unittest.TestCase):
@@ -27,29 +20,27 @@ class TestGenerator(unittest.TestCase):
         model = Model([inferences])
 
         raw_grammar = [
-            {"syn": "s() -> 'OK'", "if": [Atom("last_output", "ok")]},
+            {"syn": "s() -> 'OK'", "if": "last_output('ok')"},
             {
                 "syn": "s() -> 'The above sentence is impossible'",
-                "if": [Atom("last_output", "impossible")],
+                "if": "last_output('impossible')",
             },
             {
                 "syn": "s() -> np(E2) vp(E1)",
-                "if": [
-                    Atom("last_output", "declarative", E1, Pred, E2, Object),
-                ],
+                "if": "last_output('declarative', E1, Pred, E2, Object)",
             },
             {
                 "syn": "s() -> named_number(E1)",
-                "if": [Atom("last_output", "scalar", E1)],
+                "if": "last_output('scalar', E1)",
             },
-            {"syn": "vp(E1) -> verb(E1) np(E2)", "if": [Atom("last_output", "declarative", E1, Pred, Subject, E2)]},
-            {"syn": "np(E1) -> literal(E2)", "if": [Atom("resolve_name", E2, E1)]},
+            {"syn": "vp(E1) -> verb(E1) np(E2)", "if": "last_output('declarative', E1, Pred, Subject, E2)"},
+            {"syn": "np(E1) -> literal(E2)", "if": "resolve_name(E2, E1)"},
             {
                 "syn": "verb(E1) -> 'married'",
-                "if": [Atom("last_output", "declarative", E1, "marry", Subject, Object)],
+                "if": "last_output('declarative', E1, 'marry', Subject, Object)",
             },
-            {"syn": "named_number(E1) -> 'one'", "if": [Atom("equals", E1, 1)]},
-            {"syn": "named_number(E1) -> 'two'", "if": [Atom("equals", E1, 2)]},
+            {"syn": "named_number(E1) -> 'one'", "if": "equals(E1, 1)"},
+            {"syn": "named_number(E1) -> 'two'", "if": "equals(E1, 2)"},
         ]
 
         generator = BasicGenerator(model)

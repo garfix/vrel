@@ -1,6 +1,7 @@
 import unittest
 
 from vrel.dsl.SimpleGrammarRulesParser import SimpleGrammarRulesParser
+from vrel.entity.Atom import Atom
 from vrel.entity.Grammar import Grammar
 
 
@@ -24,3 +25,8 @@ class TestSimpleGrammarRulesParser(unittest.TestCase):
     def test_two_implied_subjects(self):
         with self.assertRaisesRegex(Exception, "used twice"):
             self.parse("infinitive(sub:E1, sub:E2) -> 'to' 'see'")
+
+    def test_condition_is_a_string(self):
+        grammar = [{"syn": "s() -> 'OK'", "if": [Atom("last_output", "ok")]}]
+        with self.assertRaisesRegex(Exception, "must be a string"):
+            SimpleGrammarRulesParser().parse_write_grammar(grammar, Grammar([]))
