@@ -50,7 +50,15 @@ A purpose belongs to the same actor. A cause can be the action of another actor:
     plan(comply(C1, E1, E3)) => goal(not(hurt(C2, E1))).
     give(C1, E1, E2, E3), money(E2) => plan(comply(C2, E1, E3)).
 
-The owner gives the money to comply with the threat, in order not to get hurt. This goal is caused by John's threat. A state can be a cause as well: Willa wants to eat because she is hungry.
+The owner gives the money to comply with the threat, in order not to get hurt. This goal is caused by John's threat. The cause can also be something the actor did. John left because he didn't want to get caught, and that is caused by his own threat, which is a crime:
+
+    goal(not(caught(C1, E1))) => crime(C2, E1).
+    plan(escape(C1, E1)) => goal(not(caught(C2, E1))).
+    leave(C1, E1) => plan(escape(C2, E1)).
+
+    crime(C1, E1) :- threaten(C1, E1, E2).
+
+A state can be a cause as well: Willa wants to eat because she is hungry.
 
 `explain` answers a "why" question with the second goal above the event, because the first one is usually obvious: John got a gun because he wanted to have a gun. If the first goal has a cause, that goal is the answer. A goal with a cause has no higher purpose, so the search stops there. Otherwise the owner would have given the money because John wanted to rob the store.
 
@@ -59,10 +67,20 @@ The owner gives the money to comply with the threat, in order not to get hurt. T
 Robert Wilensky, *Understanding Goal-Based Stories* (PhD thesis, Yale University, 1978):
 
 - A goal is explained by its instrumentality to a plan for another goal, or by a *theme*, such as hunger (p. 32). These are our purpose and cause.
-- Not wanting to get hurt is a *preservation goal*. It is only active when there is a threat (p. 61). The threat may come from another character (p. 200), but also from the character's own plan (p. 131): a bank robber wears a mask in order not to be arrested (p. 155).
+- Not wanting to get hurt is a *preservation goal*. It is only active when there is a threat (p. 61). The threat may come from another character (p. 200), but also from the character's own plan (p. 131): a bank robber wears a mask in order not to be arrested (p. 155). The bank robber anticipates this goal; in our rules it only arises after the crime.
 - The plan COMPLY fulfills a goal that is caused by another's plan THREATEN, by giving in to it (p. 200).
 
 The difference: Wilensky gives such a goal both a *source*, the preservation theme, and an *initiator*, the threat (p. 201). We have a single cause. For the owner it is the initiator, and the theme is implicit in the rule. For Willa it is the theme, hunger. This is simpler, but the theme behind a preservation goal can't be asked for.
+
+## Who is who
+
+When an event matches a rule and a known fact, the entities in both are stored as the same. In the story of the farmer, this is how the one who was predicted to be asked turns out to be the farmer.
+
+But this is only possible if they _can_ be the same. "The owner gave John the money" is a way to comply with John's threat; "John gave the owner the money" is not, because the one who complies is the one who was threatened, and John can't be the owner. We use the rule for [clauses](../techniques/pronouns.md#clause) from reference resolution: two participants in one clause are different entities. John told the owner something, so they are different, and the prediction is rejected. The exception is a reflexive pronoun, as in "John saw himself": these participants are already known to be the same.
+
+The participants of a clause are the ids in all atoms that have the same event as their first argument: `pull_over(C1, E1), to(C1, E2)`.
+
+In the literature this rule is about pronouns. We also use it to restrict plan analysis. It can't tell the difference between people who never occur in the same clause.
 
 ## Events
 
@@ -83,7 +101,7 @@ Definitions
 
 When an atom is named `a` in the context of a rule `A => B`, this signifies that `a` matches `A`.
 
-- If `A => B` and `current_subject` matches `a`, and `b` was already established (in nodes)
+- If `A => B` and `current_subject` matches `a`, and `b` was already established (in nodes), and their entities [can be the same](#who-is-who)
   - a link between `a` and `b` is created (see [purpose and cause](#purpose-and-cause)), and identities between `a` and `b` are created.
 - If `A => Plan(s) => B` and `current_subject` matches `a`, and `plan -> b` was already established (in nodes)
   - a link between `a` and `plan` is created

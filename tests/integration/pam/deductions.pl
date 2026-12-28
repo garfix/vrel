@@ -11,6 +11,8 @@ to(C1, E2) :- into(C1, E2).
 # a threat is not told; it is a plan that the listener recognizes
 threaten(C1, E1, E2) :- plan(threaten(C1, E1, E2)).
 
+crime(C1, E1) :- threaten(C1, E1, E2).
+
 
 # todo: add `where()`?
 tell(X, B, C, D) :- ask(Y, C, B, D).

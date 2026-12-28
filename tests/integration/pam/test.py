@@ -1,88 +1,13 @@
 import unittest
-import pathlib
 
-from vrel.core.constants import E1
-from vrel.core.Solver import Solver
-from vrel.entity.Atom import Atom
-from vrel.entity.SentenceRequest import SentenceRequest
-from vrel.entity.Variable import Variable
-from vrel.core.BasicGenerator import BasicGenerator
-from vrel.core.BasicSystem import BasicSystem
 from vrel.core.DialogTester import DialogTester
-from vrel.grammar.en_us_write import get_en_us_write_grammar
-from vrel.module.InductionModule import InductionModule
-from vrel.module.PronounModule import PronounModule
-from vrel.module.SameAsModule import SameAsModule
-from vrel.module.induction.GoalNode import GoalNode
-from vrel.processor.semantic_composer.SemanticComposer import SemanticComposer
-from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
-from vrel.core.Model import Model
-from vrel.processor.parser.BasicParser import BasicParser
-from vrel.module.DeductionModule import DeductionModule
-from .PAMModule import PAMModule
-from .read_grammar import get_read_grammar
-from .write_grammar import get_write_grammar
+from .create_system import create_system
 
 
 class TestPAM(unittest.TestCase):
     """
     A basic application that creates a test and shows how to interact with the system.
     """
-
-    def create_system(self):
-        path = pathlib.Path(__file__).parent
-
-        # define the database
-
-        facts = PAMModule()
-
-        # create a store for same_as relations
-
-        same_as = SameAsModule()
-
-        # pronoun handling
-
-        pronouns = PronounModule()
-
-        # define the intents and other inferences
-
-        inferences = DeductionModule()
-        inferences.import_rules(path / "intents.pl")
-        inferences.import_rules(path / "deductions.pl")
-
-        # add the plan analyzer
-
-        event_memory = PAMModule()
-        induction_model = Model([event_memory, inferences, same_as])
-
-        inductions = InductionModule(induction_model, event_memory)
-        inductions.import_plan_analyzer_rules(path / "plan_analysis.pl")
-
-        # define the model
-
-        model = Model([facts, inferences, inductions, same_as, pronouns])
-
-        # define the system
-
-        parser = BasicParser(sentence_categories=["decl", "question"])
-        parser.add_grammar_rules(get_read_grammar())
-
-        composer = SemanticComposer()
-        executor = AtomExecutor()
-
-        generator = BasicGenerator(model)
-        generator.add_grammar_rules(get_en_us_write_grammar())
-        generator.add_grammar_rules(get_write_grammar())
-
-        system = BasicSystem(
-            model=model,
-            parser=parser,
-            composer=composer,
-            executor=executor,
-            output_generator=generator,
-        )
-
-        return system
 
     def test_pam(self):
 
@@ -125,7 +50,8 @@ class TestPAM(unittest.TestCase):
                 # original: Because John needed to get some money.
                 ["Why did John threaten the shopkeeper?", "Because he needed to get some money."],
                 ["Why did the shopkeeper give John the money?", "Because the shopkeeper didn't want to get hurt."],
-                ["Why did John leave?", "Because John didn't want to get caught."],
+                # original: Because John didn't want to get caught.
+                ["Why did John leave?", "Because he didn't want to get caught."],
                 [
                     "What were the consequences of John getting a gun?",
                     "John had a weapon which enabled him to rob the liquor store.",
@@ -212,134 +138,7 @@ class TestPAM(unittest.TestCase):
 
         for session in tests:
 
-            system = self.create_system()
+            system = create_system()
 
             tester = DialogTester(self, session, system)
             tester.run()
-
-    def test_definite_description(self):
-        """
-        "the farmer" is the farmer that was mentioned before, although the new one has already been stored
-        """
-        system = self.create_system()
-        story = "John was lost. He pulled over to a farmer standing by the side of the road. The farmer was hungry."
-        system.enter(SentenceRequest(story))
-
-        farmers = Solver(system.model).solve([Atom("farmer", E1)])
-        first_ids = system.model.get_same_as_handler().get_same_as(farmers[0]["E1"])
-        self.assertEqual(len(farmers), 2)
-        self.assertIn(farmers[1]["E1"], first_ids)
-
-    def test_references_in_robbery(self):
-        """
-        The owner gives the money that John asked for, to John
-        """
-        system = self.create_system()
-        story = (
-            "John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. "
-            + "The owner gave John the money and John left."
-        )
-        system.enter(SentenceRequest(story))
-        self.assertEqual(system.get_output(), "OK")
-
-        event1, event2, event3 = Variable("Event1"), Variable("Event2"), Variable("Event3")
-        john, owner, money = Variable("John"), Variable("Owner"), Variable("Money")
-        results = Solver(system.model).solve(
-            [
-                Atom("tell", event1, john, owner, event2),
-                Atom("want", event2, john, money),
-                Atom("give", event3, owner, money, john),
-            ]
-        )
-        self.assertGreater(len(results), 0)
-
-    def test_events_in_one_sentence(self):
-        """
-        "He got a gun and walked into the liquor store": both events are part of the same robbery
-        """
-        session = [
-            ["John wanted money. He got a gun and walked into the liquor store.", "OK"],
-            ["Why did John get a gun?", "Because he wanted to rob the liquor store."],
-            ["How did John go to the liquor store?", "He walked to the liquor store."],
-        ]
-
-        DialogTester(self, session, self.create_system()).run()
-
-    def test_question_mentions_story_entity(self):
-        """
-        "a farmer" in a question is the farmer from the story, so it keeps him salient enough for "him"
-        """
-        why_ask = ["Why did John ask a farmer to tell him where he was?", "Because he wanted to get someplace."]
-        session = [
-            [
-                "John was lost. He pulled over to a farmer standing by the side of the road. He asked him where he was.",
-                "OK",
-            ],
-            why_ask,
-            why_ask,
-            why_ask,
-            why_ask,
-            ["What happened when John pulled over to a farmer?", "He asked him to tell him where he was."],
-        ]
-
-        DialogTester(self, session, self.create_system()).run()
-
-    def test_threat_is_expected(self):
-        """
-        Telling someone that you want money is a threat, if a robbery is expected
-        """
-        session = [
-            ["John wanted money. He got a gun. He told the owner he wanted some money.", "OK"],
-            ["Why did John threaten the owner?", "Because he needed to get some money."],
-        ]
-
-        DialogTester(self, session, self.create_system()).run()
-
-    def test_no_robbery_without_gun(self):
-        """
-        Without a gun, telling someone that you want money doesn't make it a robbery
-        """
-        system = self.create_system()
-        system.enter(SentenceRequest("John wanted money. He told the owner he wanted some money."))
-        self.assertEqual(system.get_output(), "OK")
-        self.assertEqual(self.find_goals(system, "rob"), [])
-
-    def test_goal_caused_by_other_actor(self):
-        """
-        The threat of John is the cause of the owner's goal, but the owner doesn't share John's purpose
-        """
-        story = "He told the owner he wanted some money. The owner gave John the money."
-
-        system = self.create_system()
-        system.enter(SentenceRequest("John wanted money. He got a gun. " + story))
-        goals = self.find_goals(system, "not")
-        self.assertEqual(len(goals), 1)
-        self.assertIsNone(goals[0].parent)
-        self.assertEqual(goals[0].cause.get_atom().arguments[0][0].predicate, "threaten")
-
-        # no gun, no threat, no fear
-        system = self.create_system()
-        system.enter(SentenceRequest("John wanted money. " + story))
-        self.assertEqual(self.find_goals(system, "not"), [])
-
-    def test_predicted_event_is_linked(self):
-        """
-        Being in the store is part of the robbery that was expected
-        """
-        system = self.create_system()
-        system.enter(SentenceRequest("John wanted money. He got a gun and walked into the liquor store."))
-
-        robberies = self.find_goals(system, "rob")
-        be_in = self.find_goals(system, "be_in")
-        self.assertEqual(len(robberies), 1)
-        self.assertEqual(len(be_in), 1)
-        self.assertIs(be_in[0].parent, robberies[0])
-
-    def find_goals(self, system, predicate: str) -> list:
-        goals = []
-        for module in system.model.modules:
-            if isinstance(module, InductionModule):
-                for node in module.plan_analyzer.nodes:
-                    if isinstance(node, GoalNode) and node.get_atom().arguments[0][0].predicate == predicate:
-                        goals.append(node)
-        return goals

@@ -124,6 +124,7 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2, E3) -> 'tell'", "sem": lambda: Atom("tell", C1, E1, E2, E3)},
         {"syn": "verb(C1, E1) -> 'go'", "sem": lambda: Atom("go", C1, E1)},
         {"syn": "verb(C1, E1) -> 'walked'", "sem": lambda: Atom("walk", C1, E1)},
+        {"syn": "verb(C1, E1) -> 'leave'", "sem": lambda: Atom("leave", C1, E1)},
         {"syn": "verb(C1, E1) -> 'left'", "sem": lambda: Atom("leave", C1, E1)},
         {"syn": "verb(C1, E1, E2) -> 'wanted'", "sem": lambda: Atom("want", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'get'", "sem": lambda: Atom("get", C1, E1, E2)},

@@ -1,0 +1,184 @@
+import unittest
+
+from vrel.core.constants import E1
+from vrel.core.DialogTester import DialogTester
+from vrel.core.Solver import Solver
+from vrel.entity.Atom import Atom
+from vrel.entity.Id import Id
+from vrel.entity.SentenceRequest import SentenceRequest
+from vrel.entity.Variable import Variable
+from vrel.module.InductionModule import InductionModule
+from vrel.module.induction.GoalNode import GoalNode
+from .create_system import create_system
+
+
+class TestStory(unittest.TestCase):
+    """
+    Tests a single aspect of understanding a story: references, events, goals and causes
+    """
+
+    def test_definite_description(self):
+        """
+        "the farmer" is the farmer that was mentioned before, although the new one has already been stored
+        """
+        system = create_system()
+        story = "John was lost. He pulled over to a farmer standing by the side of the road. The farmer was hungry."
+        system.enter(SentenceRequest(story))
+
+        farmers = Solver(system.model).solve([Atom("farmer", E1)])
+        first_ids = system.model.get_same_as_handler().get_same_as(farmers[0]["E1"])
+        self.assertEqual(len(farmers), 2)
+        self.assertIn(farmers[1]["E1"], first_ids)
+
+    def test_references_in_robbery(self):
+        """
+        The owner gives the money that John asked for, to John
+        """
+        system = create_system()
+        story = (
+            "John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. "
+            + "The owner gave John the money and John left."
+        )
+        system.enter(SentenceRequest(story))
+        self.assertEqual(system.get_output(), "OK")
+
+        event1, event2, event3 = Variable("Event1"), Variable("Event2"), Variable("Event3")
+        john, owner, money = Variable("John"), Variable("Owner"), Variable("Money")
+        results = Solver(system.model).solve(
+            [
+                Atom("tell", event1, john, owner, event2),
+                Atom("want", event2, john, money),
+                Atom("give", event3, owner, money, john),
+            ]
+        )
+        self.assertGreater(len(results), 0)
+
+    def test_events_in_one_sentence(self):
+        """
+        "He got a gun and walked into the liquor store": both events are part of the same robbery
+        """
+        session = [
+            ["John wanted money. He got a gun and walked into the liquor store.", "OK"],
+            ["Why did John get a gun?", "Because he wanted to rob the liquor store."],
+            ["How did John go to the liquor store?", "He walked to the liquor store."],
+        ]
+
+        DialogTester(self, session, create_system()).run()
+
+    def test_question_mentions_story_entity(self):
+        """
+        "a farmer" in a question is the farmer from the story, so it keeps him salient enough for "him"
+        """
+        why_ask = ["Why did John ask a farmer to tell him where he was?", "Because he wanted to get someplace."]
+        session = [
+            [
+                "John was lost. He pulled over to a farmer standing by the side of the road. He asked him where he was.",
+                "OK",
+            ],
+            why_ask,
+            why_ask,
+            why_ask,
+            why_ask,
+            ["What happened when John pulled over to a farmer?", "He asked him to tell him where he was."],
+        ]
+
+        DialogTester(self, session, create_system()).run()
+
+    def test_threat_is_expected(self):
+        """
+        Telling someone that you want money is a threat, if a robbery is expected
+        """
+        session = [
+            ["John wanted money. He got a gun. He told the owner he wanted some money.", "OK"],
+            ["Why did John threaten the owner?", "Because he needed to get some money."],
+        ]
+
+        DialogTester(self, session, create_system()).run()
+
+    def test_no_robbery_without_gun(self):
+        """
+        Without a gun, telling someone that you want money doesn't make it a robbery
+        """
+        system = create_system()
+        system.enter(SentenceRequest("John wanted money. He told the owner he wanted some money."))
+        self.assertEqual(system.get_output(), "OK")
+        self.assertEqual(self.find_goals(system, "rob"), [])
+
+    def test_goal_caused_by_other_actor(self):
+        """
+        The threat of John is the cause of the owner's goal, but the owner doesn't share John's purpose
+        """
+        story = "He told the owner he wanted some money. The owner gave John the money."
+
+        system = create_system()
+        system.enter(SentenceRequest("John wanted money. He got a gun. " + story))
+        goals = self.find_goals(system, "not")
+        self.assertEqual(len(goals), 1)
+        self.assertIsNone(goals[0].parent)
+        self.assertEqual(goals[0].cause.get_atom().arguments[0][0].predicate, "threaten")
+
+        # no gun, no threat, no fear
+        system = create_system()
+        system.enter(SentenceRequest("John wanted money. " + story))
+        self.assertEqual(self.find_goals(system, "not"), [])
+
+    def test_escape(self):
+        """
+        John's own threat is the cause of his escape, even if the owner doesn't give him the money
+        """
+        start = "John wanted money. He got a gun and walked into the liquor store. "
+
+        session = [
+            [start + "He told the owner he wanted some money. John left.", "OK"],
+            ["Why did John leave?", "Because he didn't want to get caught."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+        # no threat, no reason to escape
+        system = create_system()
+        system.enter(SentenceRequest(start + "John left."))
+        self.assertEqual(self.find_goals(system, "not"), [])
+
+    def test_participants_stay_different(self):
+        """
+        John told the owner something, so John and the owner can't be the same person
+        """
+        start = "John wanted money. He got a gun. He told the owner he wanted some money. "
+
+        for event in [
+            # John doesn't comply with his own threat
+            "John gave the owner the money.",
+            # the owner doesn't need to escape
+            "The owner left.",
+        ]:
+            system = create_system()
+            system.enter(SentenceRequest(start + event))
+            self.assertEqual(system.get_output(), "OK")
+            self.assertEqual(self.find_goals(system, "not"), [])
+
+            owners = Solver(system.model).solve([Atom("owner", E1)])
+            self.assertGreater(len(owners), 0)
+            for owner in owners:
+                self.assertFalse(system.model.get_same_as_handler().same_as(owner["E1"], Id("John", "person")))
+
+    def test_predicted_event_is_linked(self):
+        """
+        Being in the store is part of the robbery that was expected
+        """
+        system = create_system()
+        system.enter(SentenceRequest("John wanted money. He got a gun and walked into the liquor store."))
+
+        robberies = self.find_goals(system, "rob")
+        be_in = self.find_goals(system, "be_in")
+        self.assertEqual(len(robberies), 1)
+        self.assertEqual(len(be_in), 1)
+        self.assertIs(be_in[0].parent, robberies[0])
+
+    def find_goals(self, system, predicate: str) -> list:
+        goals = []
+        for module in system.model.modules:
+            if isinstance(module, InductionModule):
+                for node in module.plan_analyzer.nodes:
+                    if isinstance(node, GoalNode) and node.get_atom().arguments[0][0].predicate == predicate:
+                        goals.append(node)
+        return goals

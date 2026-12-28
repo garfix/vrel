@@ -14,6 +14,7 @@ from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import GoalNode
 from vrel.module.induction.Link import Link
 from vrel.module.induction.PlanNode import PlanNode
+from vrel.module.induction.clause_check import can_be_identical
 from vrel.module.induction.find_event import find_event
 from vrel.module.induction.match import match
 from vrel.module.transform.query import make_query
@@ -134,7 +135,7 @@ class PlanAnalyzer:
                     # match the consequent to the known item
                     item_binding = match(rule.consequent, make_query(item), sb, self.induction_model, self.event_memory)
 
-                    if item_binding is not None:
+                    if item_binding is not None and self.can_be_identical(subject_binding, item_binding, context):
 
                         ib = dict(filter(lambda kv: not isinstance(kv[1], Id), item_binding.items()))
 
@@ -173,6 +174,9 @@ class PlanAnalyzer:
         if plan_binding is None:
             return False
 
+        if not self.can_be_identical(subject_binding, plan_binding, context):
+            return False
+
         self.link_nodes(plan_node, bottom_node)
 
         self.store_identity(subject_binding, plan_binding, context)
@@ -193,6 +197,9 @@ class PlanAnalyzer:
         # leave out the ids, because their identity has not yet been established
         sb = dict(filter(lambda kv: not isinstance(kv[1], Id), subject_binding.items()))
         return match(rule_plan, [plan], sb, self.induction_model, self.event_memory)
+
+    def can_be_identical(self, binding1: dict, binding2: dict, context: ExecutionContext) -> bool:
+        return can_be_identical(binding1, binding2, self.dialog, context.model.get_same_as_handler())
 
     def store_identity(
         self,
@@ -296,8 +303,9 @@ class PlanAnalyzer:
                     id_bindings = id_unification([potential_plan], atoms, [])
                     if id_bindings is not None:
                         b1, b2 = self.process_id_unification_result(id_bindings)
-                        self.store_identity(b1, b2, context)
-                        return node
+                        if self.can_be_identical(b1, b2, context):
+                            self.store_identity(b1, b2, context)
+                            return node
         return None
 
     def process_id_unification_result(self, result: list[list[Atom, Atom]]):

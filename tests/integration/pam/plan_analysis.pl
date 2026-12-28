@@ -107,6 +107,13 @@ goal(not(hurt(C1, E2))) => threaten(C2, E1, E2).
 plan(comply(C1, E1, E3)) => goal(not(hurt(C2, E1))).
 give(C1, E1, E2, E3), money(E2) => plan(comply(C2, E1, E3)).
 
+# and John left.
+
+# the cause is what John did himself
+goal(not(caught(C1, E1))) => crime(C2, E1).
+plan(escape(C1, E1)) => goal(not(caught(C2, E1))).
+leave(C1, E1) => plan(escape(C2, E1)).
+
 
 
 # know_location: goal(know(C1, E1, location(C2, E1, L1)))

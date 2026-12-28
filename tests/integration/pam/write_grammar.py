@@ -109,6 +109,16 @@ def get_write_grammar():
                 )
             ],
         },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'didn\\'t' 'want' 'to' 'get' 'caught'+'.'",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Goal,
+                    [Atom("not", [Atom("caught", Event, E1)])],
+                )
+            ],
+        },
         # actions
         {
             "syn": "action(Action) -> obj:desc_object(E1) 'to' ask(E1, E2, E3)",
