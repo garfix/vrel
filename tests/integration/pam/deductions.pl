@@ -26,3 +26,10 @@ person(`person:John`).
 
 # an assumption that is necessary in this story
 male(E1) :- farmer(E1).
+
+# the effects of plans
+
+have(C1, E1, E2) :- plan(obtain(C2, E1, E2)).
+have(C1, E2, E3) :- plan(comply(C2, E1, E2, E3)).
+be_near(C1, E1, E2) :- plan(use_vehicle(C2, E1, E2)).
+be_in(C1, E1, E2) :- plan(walk_to(C2, E1, E2)).

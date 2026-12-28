@@ -111,6 +111,15 @@ def get_read_grammar():
             "syn": "vp_continuous(C1, E1) -> verb_continuous(C1, E1) pp(C1)",
             "sem": lambda verb_continuous, pp: verb_continuous.mod(pp),
         },
+        {
+            "syn": "vp_continuous(C1, E1) -> verb_continuous(C1, E1, E2) obj:np(E2)",
+            "sem": lambda verb_continuous, np: verb_continuous.mod(np),
+        },
+        {
+            # double object: giving [E3:John] [E2:the money]
+            "syn": "vp_continuous(C1, E1) -> verb_double_object_continuous(C1, E1, E2, E3) iobj:np(E3) obj:np(E2)",
+            "sem": lambda verb, np1, np2: verb.mod(np1).mod(np2),
+        },
         # verb
         {"syn": "verb(C1, E1) -> 'pulled' 'over'", "sem": lambda: Atom("pull_over", C1, E1)},
         {"syn": "verb(C1, E1) -> 'pull' 'over'", "sem": lambda: Atom("pull_over", C1, E1)},
@@ -136,6 +145,12 @@ def get_read_grammar():
         # verb continuous
         {"syn": "verb_continuous(C1, E1) -> 'standing'", "sem": lambda: Atom("stand", C1, E1)},
         {"syn": "verb_continuous(C1, E1) -> 'pulling' 'over'", "sem": lambda: Atom("pull_over", C1, E1)},
+        {"syn": "verb_continuous(C1, E1, E2) -> 'getting'", "sem": lambda: Atom("get", C1, E1, E2)},
+        {"syn": "verb_continuous(C1, E1, E2) -> 'threatening'", "sem": lambda: Atom("threaten", C1, E1, E2)},
+        {
+            "syn": "verb_double_object_continuous(C1, E1, E2, E3) -> 'giving'",
+            "sem": lambda: Atom("give", C1, E1, E2, E3),
+        },
         # adjective phrase
         {"syn": "adjp(C1, E1) -> adj(C1, E1)", "sem": lambda adj: adj},
         {"syn": "adj(C1, E1) -> 'hungry'", "sem": lambda: Atom("hungry", C1, E1)},

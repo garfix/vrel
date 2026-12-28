@@ -54,13 +54,19 @@ class TestPAM(unittest.TestCase):
                 ["Why did John leave?", "Because he didn't want to get caught."],
                 [
                     "What were the consequences of John getting a gun?",
-                    "John had a weapon which enabled him to rob the liquor store.",
+                    # original: John had a weapon which enabled him to rob the liquor store.
+                    # CHANGED: a gun enables the plan to threaten someone; robbing the store is the goal of that plan
+                    # this is the same type of answer as "This enabled him to ask him where he was"
+                    "He had a weapon which enabled him to threaten the shopkeeper.",
                 ],
                 [
                     "What were the consequences of John threatening the shopkeeper?",
-                    "The shopkeeper didn't want to get hurt so he gave John the money.",
+                    # original: The shopkeeper didn't want to get hurt so he gave John the money.
+                    # the gender of the shopkeeper is not known
+                    "The shopkeeper didn't want to get hurt so the shopkeeper gave him the money.",
                 ],
-                ["What were the consequences of the shopkeeper giving John the money?", "John had some money."],
+                # original: John had some money.
+                ["What were the consequences of the shopkeeper giving John the money?", "He had some money."],
                 # original: John walked to the liquor store.
                 ["How did John go to the liquor store?", "He walked to the liquor store."],
                 ["How did John threaten the shopkeeper?", "John got a gun and he walked to the liquor store."],

@@ -9,6 +9,7 @@ Action = Variable("Action")
 Event = Variable("Event")
 Method = Variable("Method")
 Plan = Variable("Plan")
+State = Variable("State")
 Name = Variable("Name")
 
 
@@ -20,15 +21,16 @@ def get_write_grammar():
             "if": [Atom("last_output", "understood")],
         },
         {
-            "syn": "s() -> 'Because' reason(Explanation)",
+            "syn": "s() -> 'Because' reason(Explanation)+'.'",
             "if": [Atom("last_output", "explanation", Explanation)],
         },
         {
-            "syn": "s() -> 'This enabled' action(Consequence)+'.'",
+            "syn": "s() -> consequence(Consequence)+'.'",
             "if": [Atom("last_output", "consequences", Consequence)],
+            "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
         {
-            "syn": "s() -> event(Consequence)+'.'",
+            "syn": "s() -> happened(Consequence)+'.'",
             "if": [Atom("last_output", "happened", Consequence)],
             "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
@@ -45,9 +47,52 @@ def get_write_grammar():
             "syn": "reason(Explanation) -> goal(Goal)",
             "if": [Atom(UNIFICATION, Explanation, Atom("goal", Goal))],
         },
+        # consequences
+        {
+            "syn": "consequence(Consequence) -> 'this' 'enabled' action(Action)",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Consequence,
+                    Atom("enabled", [Atom("be_near", Event, E1, E2)], Action),
+                )
+            ],
+        },
+        {
+            "syn": "consequence(Consequence) -> state(State) 'which' 'enabled' action(Action)",
+            "if": [Atom(UNIFICATION, Consequence, Atom("enabled", State, Action))],
+        },
+        {
+            "syn": "consequence(Consequence) -> state(State)",
+            "if": [Atom(UNIFICATION, Consequence, Atom("fulfilled", State))],
+        },
+        {
+            "syn": "consequence(Consequence) -> goal(Goal) 'so' event(Action)",
+            "if": [Atom(UNIFICATION, Consequence, Atom("caused", Goal, Action))],
+        },
+        {
+            "syn": "consequence(Consequence) -> goal(Goal)",
+            "if": [Atom(UNIFICATION, Consequence, Atom("caused", Goal))],
+        },
+        {
+            "syn": "happened(Consequence) -> event(Action)",
+            "if": [Atom(UNIFICATION, Consequence, Atom("enabled", State, Action))],
+        },
+        {
+            "syn": "happened(Consequence) -> consequence(Consequence)",
+        },
+        # states
+        {
+            "syn": "state(State) -> sub:desc(E1) 'had' 'a' 'weapon'",
+            "if": [Atom(UNIFICATION, State, [Atom("have", Event, E1, "gun")])],
+        },
+        {
+            "syn": "state(State) -> sub:desc(E1) 'had' 'some' 'money'",
+            "if": [Atom(UNIFICATION, State, [Atom("have", Event, E1, "money")])],
+        },
         # goals
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'the' 'distance' 'to' 'a' 'restaurant'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'the' 'distance' 'to' 'a' 'restaurant'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -57,7 +102,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' was(E1)+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' was(E1)",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -70,7 +115,7 @@ def get_write_grammar():
             "syn": "was(E1) -> sub:desc(E1) 'was'",
         },
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' 'someplace'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' 'someplace'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -80,7 +125,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'rob' obj:desc_object(E2)+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'rob' obj:desc_object(E2)",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -90,7 +135,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'needed' 'to' 'get' 'some' 'money'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'needed' 'to' 'get' 'some' 'money'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -100,7 +145,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'didn\\'t' 'want' 'to' 'get' 'hurt'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'didn\\'t' 'want' 'to' 'get' 'hurt'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -110,7 +155,7 @@ def get_write_grammar():
             ],
         },
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'didn\\'t' 'want' 'to' 'get' 'caught'+'.'",
+            "syn": "goal(Goal) -> sub:desc(E1) 'didn\\'t' 'want' 'to' 'get' 'caught'",
             "if": [
                 Atom(
                     UNIFICATION,
@@ -126,9 +171,13 @@ def get_write_grammar():
                 Atom(
                     UNIFICATION,
                     Action,
-                    Atom("ask", Event, E1, E2, E3),
+                    [Atom("ask", Event, E1, E2, E3)],
                 )
             ],
+        },
+        {
+            "syn": "action(Action) -> obj:desc_object(E1) 'to' 'threaten' obj:desc_object(E2)",
+            "if": [Atom(UNIFICATION, Action, [Atom("threaten", Event, E1, E2)])],
         },
         {
             "syn": "ask(sub:E1, E2, E3) -> 'ask' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
@@ -161,9 +210,21 @@ def get_write_grammar():
                 Atom(
                     UNIFICATION,
                     Event,
-                    Atom("ask", Action, E1, E2, E3),
+                    [Atom("ask", Action, E1, E2, E3)],
                 )
             ],
+        },
+        {
+            "syn": "event(Event) -> sub:desc(E1) 'gave' iobj:desc_object(E3) 'the' 'money'",
+            "if": [Atom(UNIFICATION, Event, [Atom("give", Action, E1, E2, E3)])],
+        },
+        {
+            "syn": "event(Event) -> sub:desc(E1) 'threatened' obj:desc_object(E2)",
+            "if": [Atom(UNIFICATION, Event, [Atom("threaten", Action, E1, E2)])],
+        },
+        {
+            "syn": "event(Event) -> sub:desc(E1) 'left'",
+            "if": [Atom(UNIFICATION, Event, [Atom("leave", Action, E1)])],
         },
         {
             "syn": "tell(sub:E1, E2, E3) -> 'tell' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
@@ -239,6 +300,10 @@ def get_write_grammar():
         {
             "syn": "desc_object(E1) -> 'the' 'liquor' 'store'",
             "if": [Atom("liquor_store", E1)],
+        },
+        {
+            "syn": "desc_object(E1) -> 'the' 'shopkeeper'",
+            "if": [Atom("owner", E1)],
         },
         {
             "syn": "desc_object(E1) -> 'them'",

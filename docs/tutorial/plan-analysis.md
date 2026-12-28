@@ -47,8 +47,8 @@ The consequent of a rule explains the antecedent, and it can do so in two ways:
 A purpose belongs to the same actor. A cause can be the action of another actor:
 
     goal(not(hurt(C1, E2))) => threaten(C2, E1, E2).
-    plan(comply(C1, E1, E3)) => goal(not(hurt(C2, E1))).
-    give(C1, E1, E2, E3), money(E2) => plan(comply(C2, E1, E3)).
+    plan(comply(C1, E1, E3, E4)) => goal(not(hurt(C2, E1))).
+    give(C1, E1, E2, E3), money(E2) => plan(comply(C2, E1, E3, 'money')).
 
 The owner gives the money to comply with the threat, in order not to get hurt. This goal is caused by John's threat. The cause can also be something the actor did. John left because he didn't want to get caught, and that is caused by his own threat, which is a crime:
 
@@ -62,15 +62,50 @@ A state can be a cause as well: Willa wants to eat because she is hungry.
 
 `explain` answers a "why" question with the second goal above the event, because the first one is usually obvious: John got a gun because he wanted to have a gun. If the first goal has a cause, that goal is the answer. A goal with a cause has no higher purpose, so the search stops there. Otherwise the owner would have given the money because John wanted to rob the store.
 
-### Literature
+### Literature on purpose and cause
 
 Robert Wilensky, *Understanding Goal-Based Stories* (PhD thesis, Yale University, 1978):
 
 - A goal is explained by its instrumentality to a plan for another goal, or by a *theme*, such as hunger (p. 32). These are our purpose and cause.
-- Not wanting to get hurt is a *preservation goal*. It is only active when there is a threat (p. 61). The threat may come from another character (p. 200), but also from the character's own plan (p. 131): a bank robber wears a mask in order not to be arrested (p. 155). The bank robber anticipates this goal; in our rules it only arises after the crime.
+- Not wanting to get hurt is a *preservation goal*. It is only active when there is a threat (p. 61). The threat may come from another character (p. 200), but also from the character's own plan (p. 131): a bank robber wears a mask in order not to be arrested (p. 155). The bank robber anticipates this goal. In our rules it only arises after the crime, as in Wilensky's robbery story: John wants to preserve his freedom "now that he has broken the law" (p. 23).
 - The plan COMPLY fulfills a goal that is caused by another's plan THREATEN, by giving in to it (p. 200).
 
 The difference: Wilensky gives such a goal both a *source*, the preservation theme, and an *initiator*, the threat (p. 201). We have a single cause. For the owner it is the initiator, and the theme is implicit in the rule. For Willa it is the theme, hunger. This is simpler, but the theme behind a preservation goal can't be asked for.
+
+## Outcome
+
+Each goal has an **outcome**. It is not known at first. When an event carries out a plan, the effects of this plan are compared to all goals, and the goals that match are _fulfilled_. The plan is stored with the outcome.
+
+The effects of a plan are deductions:
+
+    have(C1, E1, E2) :- plan(obtain(C2, E1, E2)).
+    have(C1, E2, E3) :- plan(comply(C2, E1, E2, E3)).
+    be_near(C1, E1, E2) :- plan(use_vehicle(C2, E1, E2)).
+
+Note that they are the effects of a _plan_, not of an event or an object. The same event can be part of different plans, with different effects: a newspaper that is used to start a fire is gone, a newspaper that is read is not. So an event only has effects when its plan is understood.
+
+The plan of one actor can fulfill the goal of another: John has money because the owner complied.
+
+A goal that something is _not_ the case, like not getting hurt, is never fulfilled this way. That nothing is known about being hurt, doesn't mean that the plan prevented it.
+
+## Consequences
+
+`find_consequences` tells what an event led to. It follows the links in the opposite direction of `explain`, starting from the plan that the event is a part of. The result is one of these:
+
+| Result | Meaning | Example |
+| --- | --- | --- |
+| `enabled(State, Action)` | the plan fulfilled a goal, and this enabled the plan or goal above it | John had a weapon, which enabled him to threaten the shopkeeper |
+| `fulfilled(State)` | the plan fulfilled a goal, but it didn't enable anything (yet) | John had some money |
+| `caused(Goal, Action)` | the event caused a goal, and someone acted on it | the shopkeeper didn't want to get hurt, so they gave John the money |
+| `caused(Goal)` | the event caused a goal, but no one acted on it | |
+
+A fulfilled goal comes first. If there are several results, the first one in the story is used: the threat also caused John's goal of not getting caught.
+
+### Literature on outcomes
+
+In Wilensky's thesis each goal has an outcome as well. In the robbery story, John's goal of having a gun succeeds when he gets it (p. 21), and his goal of having money succeeds when the owner complies (p. 23). At that point the owner's goal of preserving the money is abandoned (p. 23). We don't have abandoned and failed goals yet.
+
+Wilensky also stores the consequences with the plan, not with the object (p. 238). The example of the newspaper is his.
 
 ## Who is who
 

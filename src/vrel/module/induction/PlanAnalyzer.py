@@ -11,7 +11,7 @@ from vrel.interface.SomeModel import SomeModel
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.ActionNode import ActionNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
-from vrel.module.induction.GoalNode import GoalNode
+from vrel.module.induction.GoalNode import FULFILLED, GoalNode
 from vrel.module.induction.Link import Link
 from vrel.module.induction.PlanNode import PlanNode
 from vrel.module.induction.clause_check import can_be_identical
@@ -75,6 +75,7 @@ class PlanAnalyzer:
 
         if current_subject:
             self.chain_to_nodes(current_subject, chain, context)
+            self.store_outcomes(sentence)
         else:
             # a failed explanation leaves no traces
             self.nodes = self.nodes[:node_count]
@@ -84,6 +85,29 @@ class PlanAnalyzer:
         for link in reversed(chain):
             self.update_db(link.atoms, context)
         self.update_db(current_subject, context)
+
+    # the event carries out a plan: which goals, of any actor, are fulfilled by the effects of this plan?
+    def store_outcomes(self, sentence: list[Atom]):
+        event = self.find_node(sentence)
+        if event is None or not isinstance(event.parent, PlanNode):
+            return
+
+        plan = event.parent
+        for goal in self.get_goals():
+            if goal.outcome is None and self.has_effect(plan, goal.get_atom().arguments[0]):
+                goal.set_outcome(FULFILLED, plan)
+
+    # can the state be deduced from the plan?
+    def has_effect(self, plan: PlanNode, state: list[Atom]) -> bool:
+        for atom in state:
+            # that something is not known to be the case, does not mean that the plan prevented it
+            if atom.predicate == "not":
+                return False
+            if len(self.induction_model.find_relations(atom.predicate)) == 0:
+                return False
+
+        effect = match(state, make_query([plan.get_atom()]), {}, self.induction_model, self.event_memory)
+        return effect is not None
 
     # looks for a goal episode whose source is a theme, or an unknown plan
     def check_init_req(self, chain: list[Link]):
@@ -394,16 +418,47 @@ class PlanAnalyzer:
         if event is None:
             return None
 
-        # find the first plan above the event that has another action; an event is not a consequence of itself
-        node = event.parent
-        while node is not None:
-            if isinstance(node, PlanNode):
-                for action_id in node.get_actions():
-                    if action_id != event.id:
-                        return self.nodes[action_id].get_atom()
-            node = node.parent
+        # an event has consequences as part of a plan
+        plan = event if isinstance(event, PlanNode) else event.parent
+
+        for goal in self.get_goals():
+            if goal.outcome == FULFILLED and goal.outcome_plan is plan:
+                return self.describe_fulfilled_goal(goal)
+
+        for goal in self.get_goals():
+            if goal.cause is not None and (goal.cause is event or goal.cause is plan):
+                return self.describe_caused_goal(goal)
 
         return None
+
+    # enabled(State, Action): the state that was reached, and the plan or goal that it enabled
+    # fulfilled(State): the state that was reached
+    def describe_fulfilled_goal(self, goal: GoalNode) -> Atom:
+        state = goal.get_atom().arguments[0]
+        enabled = goal.parent
+
+        if enabled is None or (isinstance(enabled, PlanNode) and enabled.is_empty()):
+            return Atom("fulfilled", state)
+
+        return Atom("enabled", state, enabled.get_atom().arguments[0])
+
+    # caused(Goal, Action): what someone wanted because of the event, and what they did about it
+    # caused(Goal): what someone wanted because of the event
+    def describe_caused_goal(self, goal: GoalNode) -> Atom:
+        content = goal.get_atom().arguments[0]
+
+        for plan_id in goal.attempts:
+            for action_id in self.nodes[plan_id].get_actions():
+                return Atom("caused", content, [self.nodes[action_id].get_atom()])
+
+        return Atom("caused", content)
+
+    def get_goals(self) -> list[GoalNode]:
+        goals = []
+        for node in self.nodes:
+            if isinstance(node, GoalNode):
+                goals.append(node)
+        return goals
 
     def find_plan(self, question: list[Atom], context: ExecutionContext) -> Atom | None:
         event = self.find_event(question, context)

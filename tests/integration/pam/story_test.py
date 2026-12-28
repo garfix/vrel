@@ -8,7 +8,7 @@ from vrel.entity.Id import Id
 from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.entity.Variable import Variable
 from vrel.module.InductionModule import InductionModule
-from vrel.module.induction.GoalNode import GoalNode
+from vrel.module.induction.GoalNode import FULFILLED, GoalNode
 from .create_system import create_system
 
 
@@ -173,6 +173,56 @@ class TestStory(unittest.TestCase):
         self.assertEqual(len(robberies), 1)
         self.assertEqual(len(be_in), 1)
         self.assertIs(be_in[0].parent, robberies[0])
+
+    def test_outcome(self):
+        """
+        John's goals are fulfilled by his own plan, and by the plan of the owner
+        """
+        start = "John wanted money. He got a gun and walked into the liquor store. "
+
+        system = create_system()
+        system.enter(
+            SentenceRequest(start + "He told the owner he wanted some money. The owner gave John the money.")
+        )
+        have_gun, have_money = self.find_goals(system, "have")
+        self.assertEqual(have_gun.outcome, FULFILLED)
+        self.assertEqual(have_gun.outcome_plan.get_atom().arguments[0][0].predicate, "obtain")
+        self.assertEqual(have_money.outcome, FULFILLED)
+        self.assertEqual(have_money.outcome_plan.get_atom().arguments[0][0].predicate, "comply")
+
+        # nothing is known about the outcome of the robbery itself, and of not getting hurt
+        self.assertIsNone(self.find_goals(system, "rob")[0].outcome)
+        self.assertIsNone(self.find_goals(system, "not")[0].outcome)
+
+        # John doesn't have the money yet
+        system = create_system()
+        system.enter(SentenceRequest(start + "He told the owner he wanted some money."))
+        have_gun, have_money = self.find_goals(system, "have")
+        self.assertEqual(have_gun.outcome, FULFILLED)
+        self.assertIsNone(have_money.outcome)
+
+    def test_consequences_depend_on_story(self):
+        """
+        The consequences of an event are limited to what has happened in the story
+        """
+        start = "John wanted money. He got a gun and walked into the liquor store."
+
+        # there is no threat yet
+        session = [
+            [start, "OK"],
+            ["What were the consequences of John getting a gun?", "He had a weapon."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+        # the owner doesn't respond
+        session = [
+            [start + " He told the owner he wanted some money. John left.", "OK"],
+            [
+                "What were the consequences of John threatening the shopkeeper?",
+                "He didn't want to get caught so he left.",
+            ],
+        ]
+        DialogTester(self, session, create_system()).run()
 
     def find_goals(self, system, predicate: str) -> list:
         goals = []
