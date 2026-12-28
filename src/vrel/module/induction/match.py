@@ -4,6 +4,8 @@ from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.InferenceRule import InferenceRule
 from vrel.interface.SomeModel import SomeModel
+from vrel.module.PlainReadWriteModule import PlainReadWriteModule
+from vrel.module.induction.populate import populate
 
 
 def match(
@@ -11,13 +13,9 @@ def match(
     current_subject: list[Atom],
     binding: dict,
     induction_model: SomeModel,
+    event_memory: PlainReadWriteModule,
 ):
-    # todo should not be fixed
-    module = induction_model.modules[2]
-    module.clear()
-
-    for atom in current_subject:
-        module.add_atom(atom)
+    populate(event_memory, current_subject)
 
     solver = Solver(induction_model)
 

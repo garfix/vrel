@@ -46,9 +46,10 @@ class TestPAM(unittest.TestCase):
 
         # add the plan analyzer
 
-        induction_model = Model([PAMModule(), inferences, same_as])
+        event_memory = PAMModule()
+        induction_model = Model([event_memory, inferences, same_as])
 
-        inductions = InductionModule(induction_model)
+        inductions = InductionModule(induction_model, event_memory)
         inductions.import_plan_analyzer_rules(path / "plan_analysis.pl")
 
         # define the model

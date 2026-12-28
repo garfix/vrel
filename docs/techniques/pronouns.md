@@ -146,6 +146,7 @@ This requires that John and the farmer are known to be male.
 - They use seven factors, among which a bonus for the current sentence. We use only the syntactic function.
 - They give a bonus to candidates with the same function as the pronoun, and a penalty to candidates that follow the pronoun.
 - They remove candidates whose features are _incompatible_ with the pronoun. We require that the features are known.
+- They rank the functions for reflexive pronouns: subject > agent > object > indirect object and other complements with a preposition. The agent is the by-phrase of a passive clause. The referent must have a higher function than the pronoun. We allow any other participant, and choose the most salient one. So in "John left. Mary introduced **himself** to John" we resolve "himself" to John, while they find no referent. Such sentences are rare. This ranking is separate from their salience weights, in which the agent has no weight of its own.
 - If two candidates are equally salient, they choose the closest one. They always need an answer; we prefer no answer over a guess.
 
 They found the values of the weights to be arbitrary; it is the relation between them that counts.

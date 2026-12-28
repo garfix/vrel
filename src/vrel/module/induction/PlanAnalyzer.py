@@ -8,7 +8,7 @@ from vrel.entity.InductionRule import InductionRule
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Variable import Variable
 from vrel.interface.SomeModel import SomeModel
-from vrel.interface.SomeModule import SomeModule
+from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.ActionNode import ActionNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import GoalNode
@@ -23,7 +23,8 @@ from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGe
 # Based on MicroPAM (see https://github.com/garfix/micropam)
 class PlanAnalyzer:
 
-    induction_model: SomeModule
+    induction_model: SomeModel
+    event_memory: PlainReadWriteModule
     nodes = list[ExplanationNode]
     known_links = list
     try_check: dict
@@ -31,8 +32,9 @@ class PlanAnalyzer:
     variable_generator: VariableGenerator
     dialog: list[Atom]
 
-    def __init__(self, induction_model: SomeModel):
+    def __init__(self, induction_model: SomeModel, event_memory: PlainReadWriteModule):
         self.induction_model = induction_model
+        self.event_memory = event_memory
         self.known_facts = []
         self.try_check = {}
         self.nodes: list[ExplanationNode] = []
@@ -99,7 +101,7 @@ class PlanAnalyzer:
         for rule in induction_rules:
 
             # match the antecedent to the current subject
-            subject_binding = match(rule.antecedent, current_subject_query, {}, self.induction_model)
+            subject_binding = match(rule.antecedent, current_subject_query, {}, self.induction_model, self.event_memory)
             if subject_binding is not None:
 
                 # bind constants, but not id's, because their identity has not yet been established, so they will seem different,
@@ -109,7 +111,7 @@ class PlanAnalyzer:
                 for item in self.known_facts:
 
                     # match the consequent to the known item
-                    item_binding = match(rule.consequent, item, sb, self.induction_model)
+                    item_binding = match(rule.consequent, item, sb, self.induction_model, self.event_memory)
 
                     if item_binding is not None:
 
@@ -168,7 +170,7 @@ class PlanAnalyzer:
 
         # leave out the ids, because their identity has not yet been established
         sb = dict(filter(lambda kv: not isinstance(kv[1], Id), subject_binding.items()))
-        return match(rule_plan, [plan], sb, self.induction_model)
+        return match(rule_plan, [plan], sb, self.induction_model, self.event_memory)
 
     def store_identity(
         self,
@@ -207,7 +209,7 @@ class PlanAnalyzer:
         while len(rules) > 0:
             last_rule = rules.pop()
             cs = make_query(current_subject)
-            binding = match(last_rule.antecedent, cs, {}, self.induction_model)
+            binding = match(last_rule.antecedent, cs, {}, self.induction_model, self.event_memory)
 
             # if the combination of antecedent and binding has happened before, skip it
             hash = hash_it([last_rule.antecedent, binding])
@@ -322,7 +324,7 @@ class PlanAnalyzer:
         child.parent = parent
 
     def find_event(self, question: list[Atom], context: ExecutionContext) -> ExplanationNode | None:
-        event, binding = find_event(question, self.nodes, self.induction_model, self.dialog)
+        event, binding = find_event(question, self.nodes, self.induction_model, self.event_memory, self.dialog)
 
         # the entities in the question are the same as the matching entities in the story
         question_ids = {name: reify_variable(Variable(name)) for name in binding}

@@ -34,7 +34,8 @@ class ActionModule(PlainReadWriteModule):
 class TestPlanAnalyzer(unittest.TestCase):
 
     def setUp(self):
-        self.analyzer = PlanAnalyzer(Model([ActionModule()]))
+        event_memory = ActionModule()
+        self.analyzer = PlanAnalyzer(Model([event_memory]), event_memory)
         self.rule_plan = [Atom("walk", Variable("E1"), Variable("E2"))]
         self.result = {"E1": JOHN, "E2": STORE}
 

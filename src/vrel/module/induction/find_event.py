@@ -1,12 +1,18 @@
 from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
 from vrel.interface.SomeModel import SomeModel
+from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.ExplanationNode import ExplanationNode
+from vrel.module.induction.populate import populate
 from vrel.module.transform.query import make_query
 
 
 def find_event(
-    question: list[Atom], nodes: list[ExplanationNode], induction_model: SomeModel, dialog: list[Atom]
+    question: list[Atom],
+    nodes: list[ExplanationNode],
+    induction_model: SomeModel,
+    event_memory: PlainReadWriteModule,
+    dialog: list[Atom],
 ) -> tuple[ExplanationNode | None, dict]:
     """
     Finds the node of the event that the question is about,
@@ -15,16 +21,20 @@ def find_event(
     query = make_query(question)
 
     for node in nodes:
-        bindings = match_event(query, make_query(node.get_atom()), induction_model, dialog)
+        bindings = match_event(query, make_query(node.get_atom()), induction_model, event_memory, dialog)
         if len(bindings) > 0:
             return node, bindings[0]
 
     return None, {}
 
 
-def match_event(query: list[Atom], event: list[Atom], induction_model: SomeModel, dialog: list[Atom]) -> list[dict]:
-    # todo should not be fixed
-    module = induction_model.modules[2]
+def match_event(
+    query: list[Atom],
+    event: list[Atom],
+    induction_model: SomeModel,
+    event_memory: PlainReadWriteModule,
+    dialog: list[Atom],
+) -> list[dict]:
     solver = Solver(induction_model)
 
     bindings = [{}]
@@ -32,7 +42,7 @@ def match_event(query: list[Atom], event: list[Atom], induction_model: SomeModel
         new_bindings = []
         for binding in bindings:
             # todo: this is just absurdly inefficient
-            populate(module, event)
+            populate(event_memory, event)
             results = solver.solve_single(atom, binding)
 
             if len(results) == 0:
@@ -41,7 +51,7 @@ def match_event(query: list[Atom], event: list[Atom], induction_model: SomeModel
                     return []
 
                 # if the event yields no results, try the dialog
-                populate(module, dialog)
+                populate(event_memory, dialog)
                 results = solver.solve_single(atom, binding)
 
             new_bindings.extend(results)
@@ -49,9 +59,3 @@ def match_event(query: list[Atom], event: list[Atom], induction_model: SomeModel
         bindings = new_bindings
 
     return bindings
-
-
-def populate(module, atoms: list[Atom]):
-    module.clear()
-    for atom in atoms:
-        module.add_atom(atom)

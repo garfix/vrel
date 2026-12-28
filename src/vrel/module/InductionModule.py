@@ -8,6 +8,7 @@ from vrel.interface import SomeModel
 from vrel.interface.SomeModule import SomeModule
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser
+from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
 from vrel.module.transform.query import make_query
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
@@ -26,7 +27,11 @@ class InductionModule(SomeModule):
     variable_generator: VariableGenerator
     induction_model: SomeModel
 
-    def __init__(self, induction_model: SomeModel) -> None:
+    def __init__(self, induction_model: SomeModel, event_memory: PlainReadWriteModule) -> None:
+        """
+        event_memory: the module in the induction model that holds the event that is being analyzed.
+        Its contents are replaced for each event, so it can't be the module that stores the facts of the story.
+        """
         super().__init__()
 
         self.induction_model = induction_model
@@ -75,7 +80,7 @@ class InductionModule(SomeModule):
         self.variable_generator = VariableGenerator("ID")
 
         # the analyzer contains data that need to persist between sentences
-        self.plan_analyzer = PlanAnalyzer(induction_model)
+        self.plan_analyzer = PlanAnalyzer(induction_model, event_memory)
         self.fact_induction_rules = []
         self.plan_analyzer_rules = []
         self.deduction_rules = []
