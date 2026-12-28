@@ -80,12 +80,50 @@ Call `resolve_anaphora` in the intent, and use its result. The variables of the 
 
 ```prolog
 intent_explanation(Question, C1) :-
-    resolve_anaphora(Question, Resolved),
+    resolve_anaphora(Question, Resolved, Unresolved),
     explain(Resolved, C1, Explanation),
     out('explanation', Explanation).
 ```
 
 The referent is either a known entity, or a variable of another phrase in the same sentence.
+
+Only the variables _inside_ the first argument are replaced. If an intent also has a separate argument, like `E1` in `intent_list(E1, Sem)`, and `E1` belongs to a reference, then `E1` no longer occurs in `Resolved`.
+
+### Unresolved references
+
+The third argument, `Unresolved`, lists the references that have no candidates, or several that are equally salient. An application may ignore it. But a command with an unresolved "it" applies to _anything_, so it's better to check:
+
+```prolog
+intent_command(Sem) :-
+    resolve_anaphora(Sem, Resolved, Unresolved),
+    (
+        not_empty(Unresolved),
+        out('unresolved', Unresolved)
+    ;
+        create_query(Resolved, Query),
+        exec(Query),
+        out('done')
+    ).
+```
+
+Each element is an atom `unresolved(Phrase, Candidates)`. The phrase is a text, like "the pyramid". The write grammar takes the first one, and chooses a response:
+
+```python
+first_unresolved = [
+    Atom("last_output", "unresolved", Unresolved),
+    Atom(UNIFICATION, Unresolved, [Atom("unresolved", Phrase, Candidates)]),
+]
+
+{
+    "syn": "s() -> 'I don\\'t understand which one you mean'",
+    "if": first_unresolved + [Atom("not_empty", Candidates)],
+},
+{
+    "syn": "s() -> 'I don\\'t know what you mean by' format(Phrase)",
+    "if": first_unresolved,
+    "format": lambda phrase: f'"{phrase}"',
+},
+```
 
 ### Stories
 
@@ -96,7 +134,7 @@ intent_understand(Story) :-
     reify(Story, Reified),
     create_records(Reified, Records),
     store(Records),
-    resolve_anaphora(Reified, Resolved),
+    resolve_anaphora(Reified, Resolved, Unresolved),
     out('understood').
 ```
 
@@ -104,7 +142,7 @@ The entities in the reified sentence have ids already, so `Resolved` is the same
 
 ### How it works
 
-`resolve_anaphora` walks through the parse tree of the sentence, from top to bottom and from left to right. It adds the mentions of the entities, and resolves each pronoun and definite description it finds. If two entities are equally salient, the phrase is ambiguous and is not resolved. The result is stored as a `same_as` relation between the phrase and the entity. From then on, queries treat them as the same entity.
+`resolve_anaphora` walks through the parse tree of the sentence, from top to bottom and from left to right. It adds the mentions of the entities, and resolves each pronoun and definite description it finds. If two entities are equally salient, the phrase is not resolved. The result is stored as a `same_as` relation between the phrase and the entity. From then on, queries treat them as the same entity.
 
 ## Writing pronouns
 

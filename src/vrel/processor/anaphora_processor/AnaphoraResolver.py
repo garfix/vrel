@@ -29,13 +29,14 @@ class AnaphoraResolver:
         dialog_context: DialogContext,
         model: SomeModel,
         solver: SomeSolver,
-    ) -> list[Atom]:
+    ) -> tuple[list[Atom], list[Atom]]:
         """
-        Returns the semantics, in which the variables of the references have been replaced by their referents
+        Returns the semantics, in which the variables of the references have been replaced by their referents,
+        and the references that could not be resolved: unresolved(phrase, candidates)
         """
         same_as_relations = model.find_relations(SAME_AS)
         if len(same_as_relations) == 0:
-            return semantics
+            return semantics, []
 
         dialog_context.consolidate_entities(model)
         dialog_context.start_sentence()
@@ -46,7 +47,7 @@ class AnaphoraResolver:
         clause = self.create_clause(root, references)
         self.process_node(root, clause, references, dialog_context, model, solver)
 
-        return bind_variables(semantics, references.substitution)
+        return bind_variables(semantics, references.substitution), references.unresolved
 
     def create_clause(self, node: ParseTreeNode, references: SentenceReferences) -> Clause:
         clause = Clause()
@@ -120,21 +121,28 @@ class AnaphoraResolver:
         is_participant = id in clause.participants
         other_participants = self.get_other_participants(clause, [id], is_participant, reference.reflexive)
 
-        entity = dialog_context.find_mentioned_entity(
+        candidates = []
+        for entity in dialog_context.find_mentioned_entities(
             reference.id, description, other_participants, reference.reflexive, solver
-        )
+        ):
+            candidates.append(entity.ids[0])
 
-        referent = None
-        if entity is not None:
-            referent = entity.ids[0]
-        elif not reference.pronoun:
-            referent = self.find_known_entity(id, reference.id, description, other_participants, model, solver)
+        if len(candidates) == 0 and not reference.pronoun:
+            candidates = self.find_known_entities(id, reference.id, description, other_participants, model, solver)
 
-        if referent is not None:
-            solver.write_atom(Atom(SAME_AS, id, referent))
+        if len(candidates) == 1:
+            solver.write_atom(Atom(SAME_AS, id, candidates[0]))
             dialog_context.consolidate_entities(model)
-            ids = model.get_same_as_handler().get_same_as(referent)
-            references.substitution[reference.id.name] = self.get_substitute(id, ids, references)
+
+        same_as_handler = model.get_same_as_handler()
+        substitutes = []
+        for candidate in candidates:
+            substitutes.append(self.get_substitute(id, same_as_handler.get_same_as(candidate), references))
+
+        if len(substitutes) == 1:
+            references.substitution[reference.id.name] = substitutes[0]
+        else:
+            references.unresolved.append(Atom("unresolved", node.get_text(), substitutes))
 
     def get_substitute(self, id: Id, ids: list[Id], references: SentenceReferences) -> Id | Variable:
         """
@@ -197,7 +205,7 @@ class AnaphoraResolver:
 
         return bind_variables(description, binding)
 
-    def find_known_entity(
+    def find_known_entities(
         self,
         id: Id,
         variable: Variable,
@@ -205,28 +213,25 @@ class AnaphoraResolver:
         other_participants: list[Id],
         model: SomeModel,
         solver: SomeSolver,
-    ) -> Id | None:
+    ) -> list[Id]:
         """
-        Finds the only known entity that fits the description. It need not have been mentioned.
+        Finds the known entities that fit the description. They need not have been mentioned.
         """
         same_as_handler = model.get_same_as_handler()
 
         # the phrase itself may have been stored already, but it doesn't refer to itself
         excluded = [id] + other_participants
 
-        referent = None
+        candidates = []
         for result in solver.solve(description):
             candidate = result[variable.name]
             ids = same_as_handler.get_same_as(candidate)
 
-            if referent in ids or self.have_common_id(ids, excluded):
-                continue
-            if referent is not None:
-                # more than one entity: ambiguous
-                return None
-            referent = candidate
+            # the same entity may be found more than once
+            if not self.have_common_id(ids, excluded + candidates):
+                candidates.append(candidate)
 
-        return referent
+        return candidates
 
     def have_common_id(self, ids1: list[Id], ids2: list[Id]) -> bool:
         for id in ids1:
@@ -265,6 +270,6 @@ class AnaphoraResolver:
             dialog_context.output_clause, ids, is_participant, reflexive
         )
 
-        referent = dialog_context.find_mentioned_entity(variable, features, other_participants, reflexive, solver)
+        candidates = dialog_context.find_mentioned_entities(variable, features, other_participants, reflexive, solver)
 
-        return referent is not None and id in referent.ids
+        return len(candidates) == 1 and id in candidates[0].ids

@@ -33,6 +33,15 @@ class ParseTreeNode:
     def is_leaf_node(self) -> bool:
         return len(self.children) == 0
 
+    def get_text(self) -> str:
+        """
+        Returns the text of the phrase
+        """
+        text = self.form
+        for child in self.children:
+            text += child.get_text()
+        return text
+
     def __str__(self, indent: str = ""):
         body = ""
 

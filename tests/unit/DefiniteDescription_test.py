@@ -1,9 +1,11 @@
+import pathlib
 import unittest
 
+from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
 from vrel.core.Solver import Solver
-from vrel.core.constants import E1, E2, E3
+from vrel.core.constants import E1, E2, E3, UNIFICATION
 from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
@@ -12,6 +14,7 @@ from vrel.entity.Reference import Reference
 from vrel.entity.Relation import Parameter, Relation
 from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.entity.Variable import Variable
+from vrel.module.DeductionModule import DeductionModule
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.PronounModule import PronounModule
 from vrel.module.SameAsModule import SameAsModule
@@ -74,10 +77,20 @@ class TestDefiniteDescriptions(unittest.TestCase):
 
     def setUp(self):
         self.same_as = SameAsModule()
-        model = Model([BlocksModule(), self.same_as, PronounModule()])
+        inferences = DeductionModule()
+        inferences.import_rules(str(pathlib.Path(__file__).parent.resolve() / "definite_description" / "intents.pl"))
+        model = Model([BlocksModule(), inferences, self.same_as, PronounModule()])
 
         rules = [
-            {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", [clause], Variable("Resolved"))},
+            {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", [clause], Variable("Resolved"), Variable("Unresolved"))},
+            {
+                "syn": "s() -> 'please' 'grasp' obj:np(E1)",
+                "sem": lambda np: Atom("intent_grasp", [np]),
+            },
+            {
+                "syn": "s() -> 'please' 'grasp' obj:np(E1) 'and' command(E2)",
+                "sem": lambda np, command: Atom("intent_grasp", [np, command]),
+            },
             {"syn": "clause() -> command(E1)", "sem": lambda command: command},
             {"syn": "clause() -> command(E1) 'and' command(E1)", "sem": lambda c1, c2: c1.mod(c2)},
             # the implied subject is "you"
@@ -110,8 +123,34 @@ class TestDefiniteDescriptions(unittest.TestCase):
 
         parser = BasicParser()
         parser.add_grammar_rules(rules)
+        Unresolved = Variable("Unresolved")
+        Phrase = Variable("Phrase")
+        Candidates = Variable("Candidates")
+        first_unresolved = [
+            Atom("last_output", "unresolved", Unresolved),
+            Atom(UNIFICATION, Unresolved, [Atom("unresolved", Phrase, Candidates)]),
+        ]
+
+        generator = BasicGenerator(model)
+        generator.add_grammar_rules(
+            [
+                {"syn": "s() -> 'OK'", "if": [Atom("last_output", "grasped")]},
+                {"syn": "s() -> 'There is no such thing'", "if": [Atom("last_output", "no_such_thing")]},
+                {
+                    "syn": "s() -> 'I don\\'t understand which one you mean:' format(Candidates)",
+                    "if": first_unresolved + [Atom("not_empty", Candidates)],
+                    "format": lambda candidates: " or ".join("the " + id.id for id in candidates),
+                },
+                {
+                    "syn": "s() -> 'I don\\'t know what you mean by' format(Phrase)",
+                    "if": first_unresolved,
+                    "format": lambda phrase: f'"{phrase}"',
+                },
+            ]
+        )
+
         self.model = model
-        self.system = BasicSystem(model=model, parser=parser, composer=SemanticComposer(), executor=AtomExecutor())
+        self.system = BasicSystem(model=model, parser=parser, composer=SemanticComposer(), executor=AtomExecutor(), output_generator=generator)
 
     def read(self, *sentences: str) -> list[str | None]:
         """
@@ -130,8 +169,8 @@ class TestDefiniteDescriptions(unittest.TestCase):
         for sentence in sentences:
             result = self.system.enter(SentenceRequest(sentence))
 
-        # the only variable of the main atom is the resolved meaning
-        [resolved] = result.products[0].bindings[0].values()
+        # the variables of the main atom
+        resolved, unresolved = result.products[0].bindings[0].values()
         names = []
         for binding in Solver(self.model).solve(make_query(resolved)):
             names.append(sorted({id.id for id in binding.values()}))
@@ -214,6 +253,46 @@ class TestDefiniteDescriptions(unittest.TestCase):
 
     def test_description_refers_to_same_sentence(self):
         self.assertEqual(self.find("grasp a blue block and find the block in the big box"), [["blue-block"]])
+
+
+    # unresolved references
+
+    def ask(self, *sentences: str) -> str:
+        for sentence in sentences:
+            self.system.enter(SentenceRequest(sentence))
+            answer = self.system.get_output()
+        return answer
+
+    def test_ambiguous_reference(self):
+        self.assertEqual(
+            self.ask("please grasp the pyramid"),
+            "I don't understand which one you mean: the green-pyramid or the blue-pyramid",
+        )
+
+    def test_pronoun_without_candidate(self):
+        self.assertEqual(self.ask("please grasp it"), "I don't know what you mean by \"it\"")
+
+    def test_description_without_candidate(self):
+        self.assertEqual(self.ask("please grasp the green block"), "I don't know what you mean by \"the green block\"")
+
+    def test_resolved_reference(self):
+        self.assertEqual(self.ask("please grasp the blue pyramid"), "OK")
+        self.assertEqual(self.ask("please grasp the pyramid"), "OK")
+        self.assertEqual(self.ask("please grasp a green block"), "There is no such thing")
+
+    def test_only_the_most_salient_are_candidates(self):
+        self.assertEqual(
+            self.ask("please grasp the blue block", "please grasp the block in the small box"), "OK"
+        )
+        self.setUp()
+        self.read("grasp the blue block and grasp the small red block")
+        self.assertEqual(
+            self.ask("please grasp the block"),
+            "I don't understand which one you mean: the blue-block or the small-red-block",
+        )
+
+    def test_dependent_description_is_not_unresolved(self):
+        self.assertEqual(self.ask("please grasp a pyramid and grasp the thing that supports it"), "OK")
 
 
 if __name__ == "__main__":

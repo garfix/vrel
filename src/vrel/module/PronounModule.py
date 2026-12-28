@@ -47,17 +47,21 @@ class PronounModule(SomeModule):
         self.add_relation(
             Relation(
                 "resolve_anaphora",
-                parameters=[Parameter("in", list[Atom]), Parameter("out", list[Atom])],
+                parameters=[
+                    Parameter("in", list[Atom]),
+                    Parameter("out", list[Atom]),
+                    Parameter("unresolved", list[Atom]),
+                ],
                 query_function=self.resolve_anaphora,
             )
         )
 
-    # ('resolve_anaphora', atoms, result-variable)
+    # ('resolve_anaphora', atoms, result-variable, unresolved-variable)
     def resolve_anaphora(self, arguments: list, context: ExecutionContext) -> list[list]:
 
         request = context.model.get_current_request()
 
-        resolved = self.anaphora_resolver.resolve_anaphora(
+        resolved, unresolved = self.anaphora_resolver.resolve_anaphora(
             request.semantic_sentence.dialog_parse_tree,
             arguments[0],
             request.name_ids,
@@ -65,7 +69,7 @@ class PronounModule(SomeModule):
             context.model,
             context.solver,
         )
-        return [[None, resolved]]
+        return [[None, resolved, unresolved]]
 
     # ('check_pronoun', entity, variable, [feature-atoms])
     def check_pronoun(self, arguments: list, context: ExecutionContext) -> list[list]:

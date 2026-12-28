@@ -111,6 +111,9 @@ class CoreModule(SomeModule):
             )
         ),
         self.add_relation(
+            Relation("not_empty", parameters=[Parameter("list", list)], query_function=self.not_empty)
+        ),
+        self.add_relation(
             Relation("let", parameters=[Parameter("var", Variable), Parameter("term", any)], query_function=self.let)
         ),
         self.add_relation(
@@ -497,6 +500,16 @@ class CoreModule(SomeModule):
             return []
         else:
             return [[None]]
+
+    # ('not_empty', [element, ...])
+    def not_empty(self, arguments: list, context: ExecutionContext) -> list[list]:
+
+        elements = arguments[0]
+
+        if not isinstance(elements, list):
+            raise Exception(f"'not_empty' expects a list; given: {elements}")
+
+        return [[None]] if len(elements) > 0 else []
 
     # ('let', E1, 5)
     def let(self, arguments: list, context: ExecutionContext) -> list[list]:

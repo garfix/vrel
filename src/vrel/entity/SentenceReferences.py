@@ -1,3 +1,4 @@
+from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.Variable import Variable
 
@@ -13,8 +14,11 @@ class SentenceReferences:
     free_variables: list[str]
     # variable name => the referent: a known entity (id), or an entity in the same sentence (variable)
     substitution: dict[str, Id | Variable]
+    # unresolved(phrase, candidates): the references with no candidates, or with several
+    unresolved: list[Atom]
 
     def __init__(self, name_ids: dict[str, Id], free_variables: list[str]):
         self.name_ids = name_ids
         self.free_variables = free_variables
         self.substitution = {}
+        self.unresolved = []

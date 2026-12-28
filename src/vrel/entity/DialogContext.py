@@ -89,19 +89,20 @@ class DialogContext:
                 for mention in old_entity.mentions:
                     entity.add_mention(mention)
 
-    def find_mentioned_entity(
+    def find_mentioned_entities(
         self,
         variable: Variable,
         features: list[Atom],
         other_participants: list[Id],
         reflexive: bool,
         solver: SomeSolver,
-    ) -> DialogEntity | None:
+    ) -> list[DialogEntity]:
         """
-        Finds the single most salient entity that has the features (atoms about `variable`).
+        Finds the most salient entity that has the features (atoms about `variable`).
+        If several entities are equally salient, it returns them all.
         A reflexive pronoun refers to one of the other participants in its clause, any other phrase does not.
         """
-        referent = None
+        candidates = []
         highest_saliency = 0
 
         for entity in self.entities:
@@ -113,14 +114,12 @@ class DialogContext:
             if not self.has_features(entity, variable, features, solver):
                 continue
 
-            if saliency == highest_saliency:
-                # equally salient: ambiguous, unless an even more salient entity is found
-                referent = None
-            else:
-                referent = entity
+            if saliency > highest_saliency:
+                candidates = []
                 highest_saliency = saliency
+            candidates.append(entity)
 
-        return referent
+        return candidates
 
     def is_one_of(self, entity: DialogEntity, ids: list[Id]) -> bool:
         for id in ids:

@@ -82,7 +82,7 @@ class TestReadPronouns(unittest.TestCase):
         parser = BasicParser()
         parser.add_grammar_rules(
             [
-                {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", clause, Variable("Resolved"))},
+                {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", clause, Variable("Resolved"), Variable("Unresolved"))},
                 {"syn": "clause() -> sub:np(E1) vp()", "sem": join},
                 {"syn": "vp() -> 'was' 'lost'", "sem": join},
                 {"syn": "vp() -> 'left'", "sem": join},

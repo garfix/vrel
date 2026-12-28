@@ -13,7 +13,7 @@ The technique uses syntax, the features of entities, and the history of the dial
 1. **Saliency**. Each mention of an entity makes it more salient. This effect halves with each new sentence.
 2. **Features**. A pronoun or description can only refer to an entity that has its features. These are the meaning of the phrase itself.
 3. **Clause**. A pronoun or description can't be the same entity as another participant in its clause. A reflexive pronoun must be.
-4. **Choice**. The referent is the most salient candidate. If there is no single most salient candidate, the phrase is ambiguous and remains unresolved. A pronoun needs a candidate that was mentioned recently; a description does not.
+4. **Choice**. The referent is the most salient candidate. If there is no single most salient candidate, the phrase remains unresolved. A pronoun needs a candidate that was mentioned recently; a description does not.
 5. **Substitution**. The phrase is replaced by its referent, before the sentence is executed.
 6. **Writing**. A pronoun can be written only if a reader would resolve it to the intended entity.
 
@@ -102,6 +102,19 @@ In the second sentence, it is not known which block will be found. But it is kno
 
 **Dependent descriptions.** In "Find a block and grasp the thing that supports **it**", only "it" is replaced. "The thing that supports it" is different for each block, so it can't be resolved beforehand. Its description just becomes a part of the meaning: block(E1), support(E2, E1), grasp(E2).
 
+## Unresolved references
+
+A reference may have no candidates, or several that are equally salient. The technique then doesn't choose. It returns the meaning of the sentence, together with a list of the unresolved references and their candidates. What to do with them depends on the kind of sentence:
+
+|                     | No candidates                               | Several candidates                       |
+| ------------------- | ------------------------------------------- | ---------------------------------------- |
+| Question or command | say so: "I don't know what you mean by 'it'" | ask: "I don't understand which one you mean" |
+| Story               | a description introduces a new entity       | leave it; it may become clear later      |
+
+A question or command should not be executed as long as it has unresolved references. In "grasp **it**", the only thing that is left of "it" is that it is a thing. The command would mean: grasp anything.
+
+A dependent description, like "the thing that supports it", is not in the list.
+
 ## Clause
 
 A clause consists of a verb and its **participants**: the entities that have a syntactic function in it. If two participants in a clause are the same entity, English uses a reflexive pronoun: "John saw himself". If the pronoun is not reflexive, they are therefore different entities.
@@ -163,7 +176,7 @@ Finding the referent of a pronoun or description:
 3. Apply the clause rule:
    - If the pronoun is reflexive, keep only the other participants of the clause.
    - Otherwise, if the phrase has a syntactic function, remove the other participants of the clause.
-4. If one candidate is more salient than all others, it is the referent. Otherwise the phrase remains unresolved.
+4. If one candidate is more salient than all others, it is the referent. Otherwise, add the phrase and its candidates to the unresolved references.
 5. Replace the variable of the phrase by the referent.
 
 A description that contains a reference to another entity in the same sentence is not resolved.
@@ -228,7 +241,8 @@ They found the values of the weights to be arbitrary; it is the relation between
 ## Limitations
 
 - **Bridging** is not covered: in "John walked into the store. He asked **the owner**", the owner is not related to the store.
-- **Ambiguous or new**: both leave a description unresolved. The implementation doesn't yet tell the application which of the two it is, so it can't ask "which pyramid do you mean?".
+- **The answer to "which one?"**: the user can't answer "the green one". They must repeat the command.
+- **Nearly equal candidates**: only equally salient candidates are ambiguous. If one is just a little more salient, it is chosen without any sign of doubt.
 - **Relative clauses**: in "Is there anything which is bigger than the thing that supports **it**?", "it" is the "anything". It is not found, because an entity counts as mentioned only after its relative clause has been read.
 - **Quantifiers**: "every block" can only be the referent of a pronoun within the scope of "every". This is not checked.
 - **After the sentence**: when "a block" has been found by executing the sentence, the next sentence can't refer to it by "it".
