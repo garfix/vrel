@@ -79,9 +79,9 @@ A command has an understood subject, "you". Give it one, so that it is a clause 
 Call `resolve_anaphora` in the intent, and use its result. The variables of the pronouns and descriptions have been replaced by their referents:
 
 ```prolog
-intent_explanation(Question, C1) :-
+intent_explanation(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
-    explain(Resolved, C1, Explanation),
+    explain(Resolved, Explanation),
     out('explanation', Explanation).
 ```
 

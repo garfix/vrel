@@ -48,7 +48,6 @@ class InductionModule(SomeModule):
                 "explain",
                 parameters=[
                     Parameter("body", list[Atom]),
-                    Parameter("variable", None),
                     Parameter("explanation", list[Atom]),
                 ],
                 query_function=self.explain,
@@ -59,7 +58,6 @@ class InductionModule(SomeModule):
                 "find_consequences",
                 parameters=[
                     Parameter("body", list[Atom]),
-                    Parameter("variable", None),
                     Parameter("consequence", list[Atom]),
                 ],
                 query_function=self.find_consequences,
@@ -70,7 +68,6 @@ class InductionModule(SomeModule):
                 "find_plan",
                 parameters=[
                     Parameter("body", list[Atom]),
-                    Parameter("variable", None),
                     Parameter("plan", list[Atom]),
                 ],
                 query_function=self.find_plan,
@@ -91,7 +88,7 @@ class InductionModule(SomeModule):
             content = rule_file.read()
             rules, pos = parser.parse_induction_rules(content)
             if pos is not None:
-                raise Exception("Unable to parse {} induction on token " + str(pos) + str(" in file " / path))
+                raise Exception(f"Unable to parse induction on token {pos} in file {path}")
             for rule in rules:
                 self.fact_induction_rules.append(rule)
 
@@ -101,7 +98,7 @@ class InductionModule(SomeModule):
             content = rule_file.read()
             rules, pos = parser.parse_induction_rules(content)
             if pos is not None:
-                raise Exception("Unable to parse induction on token " + str(pos) + str(" in file " / path))
+                raise Exception(f"Unable to parse induction on token {pos} in file {path}")
             for rule in rules:
                 self.plan_analyzer_rules.append(rule)
 
@@ -111,7 +108,7 @@ class InductionModule(SomeModule):
             content = rule_file.read()
             rules, pos = parser.parse_rules(content)
             if pos is not None:
-                raise Exception("Unable to parse induction on token " + str(pos) + str(" in file " / path))
+                raise Exception(f"Unable to parse induction on token {pos} in file {path}")
             for rule in rules:
                 self.deduction_rules.append(rule)
 
@@ -158,31 +155,31 @@ class InductionModule(SomeModule):
         return [[]]
 
     def explain(self, arguments: list, context: ExecutionContext) -> list[list]:
-        question, var, _ = arguments
+        question, _ = arguments
 
         explanation = self.plan_analyzer.explain(question, context)
 
         if not explanation:
             return []
 
-        return [[None, None, [explanation]]]
+        return [[None, [explanation]]]
 
     def find_consequences(self, arguments: list, context: ExecutionContext) -> list[list]:
-        question, var, _ = arguments
+        question, _ = arguments
 
         consequence = self.plan_analyzer.find_consequences(question, context)
 
         if not consequence:
             return []
 
-        return [[None, None, [consequence]]]
+        return [[None, [consequence]]]
 
     def find_plan(self, arguments: list, context: ExecutionContext) -> list[list]:
-        question, var, _ = arguments
+        question, _ = arguments
 
         plan = self.plan_analyzer.find_plan(question, context)
 
         if not plan:
             return []
 
-        return [[None, None, [plan]]]
+        return [[None, [plan]]]

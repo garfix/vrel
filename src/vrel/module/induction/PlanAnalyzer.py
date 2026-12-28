@@ -1,7 +1,7 @@
 from vrel.core.functions.id_unification import id_unification
 from vrel.core.functions.helper import hash_it
 from vrel.core.functions.terms import bind_variables
-from vrel.core.functions.variables import generate_constants, reify_variable, variablize
+from vrel.core.functions.variables import generate_constants, reify_variable
 from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
@@ -32,7 +32,6 @@ class PlanAnalyzer:
     induction_model: SomeModel
     event_memory: PlainReadWriteModule
     nodes = list[ExplanationNode]
-    known_links = list
     try_check: dict
     variable_generator: VariableGenerator
     dialog: list[Atom]
@@ -82,17 +81,17 @@ class PlanAnalyzer:
                 break
 
         if current_subject:
-            self.chain_to_nodes(current_subject, chain, context)
+            self.chain_to_nodes(current_subject, chain)
             self.store_outcomes(sentence)
         else:
             # a failed explanation leaves no traces
             self.nodes = self.nodes[:node_count]
-            self.update_db(sentence, context)
+            self.update_db(sentence)
 
-    def chain_to_nodes(self, current_subject: list[Atom], chain: list[Link], context: ExecutionContext):
+    def chain_to_nodes(self, current_subject: list[Atom], chain: list[Link]):
         for link in reversed(chain):
-            self.update_db(link.atoms, context)
-        self.update_db(current_subject, context)
+            self.update_db(link.atoms)
+        self.update_db(current_subject)
 
     # the event carries out a plan: which goals, of any actor, are fulfilled by the effects of this plan?
     def store_outcomes(self, sentence: list[Atom]):
@@ -323,8 +322,7 @@ class PlanAnalyzer:
 
         return None
 
-    def update_db(self, sentence: list[Atom], context: ExecutionContext):
-
+    def update_db(self, sentence: list[Atom]):
         self.known_facts.append(sentence)
 
     def find_node(self, atoms: list[Atom]) -> None | ExplanationNode:

@@ -8,37 +8,37 @@ intent_understand(Story) :-
     # log_nodes(),
     out('understood').
 
-intent_explanation(Question, C1) :-
+intent_explanation(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
     (
-        explain(Resolved, C1, Explanation),
+        explain(Resolved, Explanation),
         out('explanation', Explanation)
     ;
         out('unknown')
     ).
 
-intent_consequences(Question, C1) :-
+intent_consequences(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
     (
-        find_consequences(Resolved, C1, Consequence),
+        find_consequences(Resolved, Consequence),
         out('consequences', Consequence)
     ;
         out('unknown')
     ).
 
-intent_happened(Question, C1) :-
+intent_happened(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
     (
-        find_consequences(Resolved, C1, Consequence),
+        find_consequences(Resolved, Consequence),
         out('happened', Consequence)
     ;
         out('unknown')
     ).
 
-intent_method(Question, C1) :-
+intent_method(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
     (
-        find_plan(Resolved, C1, Plan),
+        find_plan(Resolved, Plan),
         out('method', Plan)
     ;
         out('unknown')

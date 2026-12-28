@@ -1,4 +1,5 @@
 import pathlib
+import tempfile
 import unittest
 
 from vrel.core.Model import Model
@@ -8,6 +9,8 @@ from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.Variable import Variable
 from vrel.module.DeductionModule import DeductionModule
+from vrel.module.InductionModule import InductionModule
+from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser
 from vrel.entity.InferenceRule import InferenceRule
 
@@ -228,3 +231,21 @@ class TestDSL(unittest.TestCase):
             with self.subTest(text):
                 with self.assertRaisesRegex(Exception, message):
                     parser.parse_condition(text)
+
+    def test_syntax_error_in_file(self):
+        inductions = InductionModule(Model([]), PlainReadWriteModule())
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "rules.pl"
+            path.write_text("a(E1) b(E1).")
+
+            for import_rules in [
+                DeductionModule().import_rules,
+                inductions.import_fact_induction_rules,
+                inductions.import_plan_analyzer_rules,
+                inductions.import_deduction_rules,
+            ]:
+                # the path may be a string or a Path
+                for file in [path, str(path)]:
+                    with self.assertRaisesRegex(Exception, "Unable to parse .* in file .*rules.pl"):
+                        import_rules(file)

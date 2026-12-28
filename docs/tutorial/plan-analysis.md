@@ -94,12 +94,12 @@ The predicates that are used here must be relations of the event memory, or be d
 
 ## Answer questions
 
-There are three predicates. Each has the question, the variable of the event, and the result as arguments. They fail if there is no answer.
+There are three predicates. Each has two arguments: the question and the result. They fail if there is no answer.
 
-    intent_explanation(Question, C1) :-
+    intent_explanation(Question) :-
         resolve_anaphora(Question, Resolved, Unresolved),
         (
-            explain(Resolved, C1, Explanation),
+            explain(Resolved, Explanation),
             out('explanation', Explanation)
         ;
             out('unknown')

@@ -31,19 +31,19 @@ def get_read_grammar():
         # question
         {
             "syn": "question() -> 'why' 'did' sub:np(E1) pred:vp(C1, E1)",
-            "sem": lambda np, vp: Atom("intent_explanation", [vp.mod(np)], C1),
+            "sem": lambda np, vp: Atom("intent_explanation", [vp.mod(np)]),
         },
         {
             "syn": "question() -> 'what' 'were' 'the' 'consequences' 'of' s_continuous(C1)",
-            "sem": lambda s_continuous: Atom("intent_consequences", [s_continuous], C1),
+            "sem": lambda s_continuous: Atom("intent_consequences", [s_continuous]),
         },
         {
             "syn": "question() -> 'how' 'did' sub:np(E1) pred:vp(C1, E1)",
-            "sem": lambda np, vp: Atom("intent_method", [vp.mod(np)], C1),
+            "sem": lambda np, vp: Atom("intent_method", [vp.mod(np)]),
         },
         {
             "syn": "question() -> 'what' 'happened' 'when' decl_clause(C1)",
-            "sem": lambda decl_clause: Atom("intent_happened", [decl_clause], C1),
+            "sem": lambda decl_clause: Atom("intent_happened", [decl_clause]),
         },
         # continuous
         {
