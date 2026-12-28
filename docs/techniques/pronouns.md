@@ -1,17 +1,19 @@
-# Pronouns
+# Pronouns and definite descriptions
 
 > John was lost. He pulled over to a farmer. He asked him where he was.
 
 A reader has no trouble finding out who "he" and "him" are, although both could be John or the farmer. This page describes a technique that finds the **referent** of a third person pronoun: the entity that it refers to. The same technique decides when a pronoun can be written.
 
-It uses syntax, the features of entities, and the history of the dialog. It does not use knowledge of the world.
+A **definite description**, like "the farmer", works the same way. It also describes an entity that the reader can find; a pronoun just says less about it.
+
+The technique uses syntax, the features of entities, and the history of the dialog. It does not reason about what is likely to happen in the world.
 
 ## Rules
 
 1. **Saliency**. Each mention of an entity makes it more salient. This effect halves with each new sentence.
-2. **Features**. A pronoun can only refer to an entity that has the features of the pronoun.
-3. **Clause**. A pronoun can't be the same entity as another participant in its clause. A reflexive pronoun must be.
-4. **Choice**. A pronoun refers to the most salient candidate. If there is no single most salient candidate, it is ambiguous and remains unresolved.
+2. **Features**. A pronoun or description can only refer to an entity that has its features. These are the meaning of the phrase itself.
+3. **Clause**. A pronoun or description can't be the same entity as another participant in its clause. A reflexive pronoun must be.
+4. **Choice**. The referent is the most salient candidate. If there is no single most salient candidate, the phrase is ambiguous and remains unresolved. A pronoun needs a candidate that was mentioned recently; a description does not.
 5. **Writing**. A pronoun can be written only if a reader would resolve it to the intended entity.
 
 ## Saliency
@@ -35,7 +37,7 @@ The saliency is the sum over all _different_ mentions of
 
 This is the salience measure of Lappin and Leass (1994), who halve all weights at each new sentence, with simplified weights.
 
-Mentions of more than four sentences ago are forgotten.
+Mentions of more than four sentences ago are forgotten. An entity without mentions has saliency 0.
 
 - It makes no difference if the entity is mentioned by a name, a description, or a pronoun.
 - Since only different mentions count, an entity that is the subject of two clauses in the same sentence counts as a subject once. A long sentence therefore does not weigh more than a short one.
@@ -52,6 +54,29 @@ At the last sentence the saliency of John is 3/16 + 3/8 + 3/4 + 2/2 = 2.3, and t
 ## Features
 
 "He" requires a male person, "she" a female person. The candidate must be _known_ to have these features. They may be known as a fact ("John is male") or by deduction ("this farmer is male").
+
+## Definite descriptions
+
+The features of a definite description are all that the phrase says about the entity, including its modifiers:
+
+| Phrase                          | Features                                               |
+| ------------------------------- | ------------------------------------------------------ |
+| he                              | male(E1)                                               |
+| the farmer                      | farmer(E1)                                             |
+| the block in the box            | block(E1), in(E1, E2), box(E2)                         |
+
+Since this says more than a pronoun, the referent need not have been mentioned. The candidates are all _known_ entities that have the features, from the dialog and from the domain. The choice is the same as for pronouns: the most salient one. In a world with a big red block, a small red block, and two pyramids:
+
+| Sentence                                     | Candidates                       | Referent         |
+| -------------------------------------------- | -------------------------------- | ---------------- |
+| Grasp **the big red block**.                 | one, never mentioned             | that block       |
+| Grasp the blue pyramid. Grasp **the pyramid**. | two, one of them just mentioned | the blue pyramid |
+| Grasp **the pyramid**.                       | two, both with saliency 0        | none: ambiguous  |
+| John walked into **the store**.              | none                             | none: a new entity |
+
+A description may contain another reference. In "the block in **the box**", the box is resolved first. The block must be in that box.
+
+In a story, a description without a candidate introduces a new entity, just like "a store" does.
 
 ## Clause
 
@@ -103,18 +128,18 @@ Reading a sentence, for each clause, starting with the outermost one:
 
 1. Make a list of all participants, including the implied subject, if there is one.
 2. Go through the phrases of the clause from left to right.
-   - If the phrase is a pronoun, find its referent.
+   - If the phrase is a pronoun or a definite description, find its referent.
    - If the phrase has a syntactic function, add the mention to its entity.
    - If the phrase is or contains a clause, process that clause by the same algorithm.
 
-Finding the referent of a pronoun:
+Finding the referent of a pronoun or description:
 
-1. The candidates are the entities with a saliency greater than 0.
-2. Remove the candidates that don't have the required features.
+1. Resolve the references inside the phrase.
+2. The candidates are the entities that have the features of the phrase. For a pronoun, only those with a saliency greater than 0.
 3. Apply the clause rule:
    - If the pronoun is reflexive, keep only the other participants of the clause.
-   - Otherwise, if the pronoun has a syntactic function, remove the other participants of the clause.
-4. If one candidate is more salient than all others, it is the referent. Otherwise the pronoun remains unresolved.
+   - Otherwise, if the phrase has a syntactic function, remove the other participants of the clause.
+4. If one candidate is more salient than all others, it is the referent. Otherwise the phrase remains unresolved.
 
 An unresolved pronoun is not an error. Another technique, that does use knowledge of the world, may resolve it later. The system may also ask the user.
 
@@ -157,8 +182,21 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 **Hobbs (1978)** resolves pronouns without saliency, by searching the parse trees of the current and previous sentences in a fixed order.
 
+**Lewis (1979)** is the origin of the rule for definite descriptions: "the F" is not the only F, as **Russell (1905)** has it, but the most salient one. Our rule includes Russell's as a special case: if nothing is salient, there must be only one. Lewis also describes how a hearer accepts a new entity that is introduced as if it was known, and calls it accommodation.
+
+**Heim (1982)** states that a definite phrase refers to a familiar entity, and an indefinite phrase introduces a new one. We add that the known entities of the domain are familiar, even if they have not been mentioned.
+
+**Ariel (1990)** relates the form of a phrase to the accessibility of its referent: a pronoun is for an entity that is highly accessible, a description for one that is less so. We reduce this to a single difference: a pronoun requires a recent mention.
+
+**Vieira and Poesio (2000)** describe a rule-based system for definite descriptions in newspaper text. In their corpus, about half of these introduce a new entity.
+
 ## Limitations
 
+- **Bridging** is not covered: in "John walked into the store. He asked **the owner**", the owner is not related to the store.
+- **Ambiguous or new**: both leave a description unresolved. The implementation doesn't yet tell the application which of the two it is, so it can't ask "which pyramid do you mean?".
+- **References to the same sentence**: in "Is there anything bigger than the thing that supports **it**?" the referent depends on the thing that is being examined. It is only known while the question is being answered.
+- **A pronoun before a description**: in "He said that **the farmer** was lost", "he" and "the farmer" are different persons (Chomsky's Principle C). We may resolve them to the same one.
+- **Writing descriptions**: "the farmer" is written without checking that the reader will find the right one.
 - **Emphasis** is not covered: "John **himself** opened the door". Here the pronoun is not a participant, and not a part of one.
 - **Reflexive pronouns and features**: in "Kim saw **herself**" the pronoun remains unresolved if Kim is not known to be female, although Kim is the only candidate.
 - **Writing "He saw himself"** is not possible. "He" can't be used, because the entity is also another participant in the clause. The result is "John saw himself".
@@ -170,7 +208,12 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 ## References
 
+- Ariel, M. (1990). _Accessing Noun-Phrase Antecedents_. Routledge.
 - Chomsky, N. (1981). _Lectures on Government and Binding_. Foris. For an introduction, see [chapter 15](https://ling.upenn.edu/~beatrice/syntax-textbook/ch15.html) of Santorini and Kroch, _The syntax of natural language_.
 - Grosz, B., Joshi, A. and Weinstein, S. (1995). [Centering: A Framework for Modeling the Local Coherence of Discourse](https://aclanthology.org/J95-2003/). _Computational Linguistics_ 21(2), 203-225.
+- Heim, I. (1982). _The Semantics of Definite and Indefinite Noun Phrases_. PhD thesis, University of Massachusetts, Amherst.
 - Hobbs, J. (1978). Resolving Pronoun References. _Lingua_ 44, 311-338.
 - Lappin, S. and Leass, H. (1994). [An Algorithm for Pronominal Anaphora Resolution](https://aclanthology.org/J94-4002/). _Computational Linguistics_ 20(4), 535-561.
+- Lewis, D. (1979). Scorekeeping in a Language Game. _Journal of Philosophical Logic_ 8, 339-359.
+- Russell, B. (1905). On Denoting. _Mind_ 14, 479-493.
+- Vieira, R. and Poesio, M. (2000). [An Empirically Based System for Processing Definite Descriptions](https://aclanthology.org/J00-4003/). _Computational Linguistics_ 26(4), 539-593.

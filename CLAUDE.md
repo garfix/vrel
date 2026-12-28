@@ -16,6 +16,7 @@ Its primary aim is to a comprehensive yet elegant set of techniques that process
 ## Before you start
 
 - Read the latest entries (at the top) of `docs/2026-remarks.md`, the development journal, before a non-trivial design change.
+- The next project is Terry Winograd's SHDLU, which has already had an alternative implementation, and which involves getting the following dialog right: /home/patrick/Public/go/nli-go/resources/blocks/test/test1.yml
 
 ## Rules
 

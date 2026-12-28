@@ -1,6 +1,6 @@
-# Pronouns
+# Pronouns and definite descriptions
 
-This page shows how to let an application read and write pronouns. The technique behind it is described in [Pronouns: theory](../techniques/pronouns.md).
+This page shows how to let an application read and write pronouns, and read definite descriptions like "the farmer". The technique behind it is described in [Pronouns and definite descriptions: theory](../techniques/pronouns.md).
 
 ## Reading pronouns
 
@@ -30,13 +30,13 @@ Sometimes the subject of a clause is not expressed in that clause. In "John aske
 
 This makes the farmer the subject within this phrase, so "him" can be John. It does not count as a mention of the farmer. It works the same way in a write grammar.
 
-Give each pronoun a `ref`: a `Reference` with the variable of the pronoun, the variable of the candidate, and the features of the candidate.
+Give each pronoun a `ref`: a `Reference` with the variable of the pronoun. The `sem` of the rule describes the referent: "he" refers to an entity that is known to be male.
 
 ```python
 {
     "syn": "pronoun(E1) -> 'he'",
     "sem": lambda: Atom("male", E1),
-    "ref": Reference(E1, E2, [Atom("male", E2)]),
+    "ref": Reference(E1, pronoun=True),
 },
 ```
 
@@ -46,9 +46,27 @@ For a reflexive pronoun, add `reflexive=True`. It then refers to another partici
 {
     "syn": "pronoun(E1) -> 'himself'",
     "sem": lambda: Atom("male", E1),
-    "ref": Reference(E1, E2, [Atom("male", E2)], reflexive=True),
+    "ref": Reference(E1, pronoun=True, reflexive=True),
 },
 ```
+
+A definite description has a `ref` as well, without `pronoun=True`. Its referent need not have been mentioned:
+
+```python
+{
+    "syn": "np(E1) -> 'the' nbar(E1)",
+    "sem": lambda nbar: nbar,
+    "ref": Reference(E1),
+},
+```
+
+The `sem` of this rule is used to search for the referent, so it must contain the complete description. Attach modifiers to the `nbar`, not to the `np`. This way "in the box" is a part of "the block in the box":
+
+```python
+{"syn": "nbar(E1) -> nbar(E1) pp(E1)", "sem": lambda nbar, pp: nbar.mod(pp)},
+```
+
+The predicates in the description must be relations in the model.
 
 Call `resolve_anaphora` in the intent, after the sentence is stored:
 
@@ -61,7 +79,7 @@ intent_understand(Story) :-
     out('understood').
 ```
 
-This walks through the parse tree of the sentence, from top to bottom and from left to right. It adds the mentions of the entities, and resolves each pronoun it finds. If two entities are equally salient, the pronoun is ambiguous and is not resolved. The result is stored as a `same_as` relation between the pronoun and the entity. From then on, queries treat them as the same entity.
+This walks through the parse tree of the sentence, from top to bottom and from left to right. It adds the mentions of the entities, and resolves each pronoun and definite description it finds. If two entities are equally salient, the phrase is ambiguous and is not resolved. The result is stored as a `same_as` relation between the phrase and the entity. From then on, queries treat them as the same entity.
 
 ## Writing pronouns
 

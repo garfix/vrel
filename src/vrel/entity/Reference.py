@@ -1,20 +1,20 @@
-from vrel.entity.Atom import Atom
 from vrel.entity.BasicReference import BasicReference
-from vrel.entity.Variable import Variable
 
 
 class Reference(BasicReference):
+    """
+    The phrase refers to a known entity. The meaning of the phrase describes that entity.
+    """
 
-    variable: Variable
-    features: list[Atom]
+    # a pronoun only refers to an entity that was mentioned recently
+    pronoun: bool
     # must the referent be another participant in the clause? (himself, herself)
     reflexive: bool
 
-    def __init__(self, id, variable, features: list, reflexive: bool = False):
+    def __init__(self, id, pronoun: bool = False, reflexive: bool = False):
         super().__init__(id)
-        self.variable = variable
-        self.features = features
+        self.pronoun = pronoun
         self.reflexive = reflexive
 
     def __repr__(self):
-        return f"Reference({self.id} | {self.variable} | {self.features} | {self.reflexive})"
+        return f"Reference({self.id} | {self.pronoun} | {self.reflexive})"

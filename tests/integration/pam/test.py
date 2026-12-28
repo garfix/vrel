@@ -1,6 +1,10 @@
 import unittest
 import pathlib
 
+from vrel.core.constants import E1
+from vrel.core.Solver import Solver
+from vrel.entity.Atom import Atom
+from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.DialogTester import DialogTester
@@ -109,28 +113,41 @@ class TestPAM(unittest.TestCase):
                 ["How did John go over to a farmer?", "He drove over to him."],
             ],
             [
+                # Inference (1.2 PAM; 1.7 A PAM Example)
+                [
+                    "John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. The owner gave John the money and John left.",
+                    "OK",
+                ],
+                ["Why did John get a gun?", "Because John wanted to rob the liquor store."],
+                ["Why did John threaten the shopkeeper?", "Because John needed to get some money."],
+                ["Why did the shopkeeper give John the money?", "Because the shopkeeper didn't want to get hurt."],
+                ["Why did John leave?", "Because John didn't want to get caught."],
+                [
+                    "What were the consequences of John getting a gun?",
+                    "John had a weapon which enabled him to rob the liquor store.",
+                ],
+                [
+                    "What were the consequences of John threatening the shopkeeper?",
+                    "The shopkeeper didn't want to get hurt so he gave John the money.",
+                ],
+                ["What were the consequences of the shopkeeper giving John the money?", "John had some money."],
+                ["How did John go to the liquor store?", "John walked to the liquor store."],
+                ["How did John threaten the shopkeeper?", "John got a gun and he walked to the liquor store."],
+                ["How did John leave?", "John walked."],
+                [
+                    "Story from John's point of view",
+                    "I needed to get some dough. So I got myself this gun, and I walked down to the liquor store. I told the shopkeeper that if he didn't let me have the money then I would shoot him. So he handed it over. Then he left.",
+                ],
+                [
+                    "Story from the owner's point of view",
+                    "I was minding the store when a man entered . He threatened me with a gun and demanded all the cash receipts. W ell. I didn't want to get hurt, so I gave him the money. Then he escaped.",
+                ],
+            ],
+            [
                 # Inference (1.1 Introduction; 1.4 Goals)
                 # ["One day, John went through a red light and was pulled over. John had just gotten a summons for speeding by a cop the previous week, and was told that if he got another violation, his license would be taken away. Then John remembered that he had two tickets for the Giants' game on him. He told the cop that he would give them to him if he would forget the whole incident. The cop happened to be a terrific football fan. He took John's tickets and drove away.", "OK"],
                 # ["Why did John offer the cop a couple of tickets?", "Because he was afraid he was going to lose his license if he got another summons."],
             ],
-            # [
-            #     # Inference (1.2 PAM; 1.7 A PAM Example)
-            #     intro,
-            #     ["John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. The owner gave John the money and John left.", "OK"],
-            #     separator,
-            #     ["Why did John get a gun?", "Because John wanted to rob the liquor store."],
-            #     ["Why did John threaten the shopkeeper?", "Because John needed to get some money."],
-            #     ["Why did the shopkeeper give John the money?", "Because the shopkeeper didn't want to get hurt."],
-            #     ["Why did John leave?", "Because John didn't want to get caught."],
-            #     ["What were the consequences of John getting a gun?", "John had a weapon which enabled him to rob the liquor store."],
-            #     ["What were the consequences of John threatening the shopkeeper?", "The shopkeeper didn't want to get hurt so he gave John the money."],
-            #     ["What were the consequences of the shopkeeper giving John the money?", "John had some money."],
-            #     ["How did John go to the liquor store?", "John walked to the liquor store."],
-            #     ["How did John threaten the shopkeeper?", "John got a gun and he walked to the liquor store."],
-            #     ["How did John leave?", "John walked."],
-            #     ["Story from John's point of view", "I needed to get some dough. So I got myself this gun, and I walked down to the liquor store. I told the shopkeeper that if he didn't let me have the money then I would shoot him. So he handed it over. Then he left."],
-            #     ["Story from the owner's point of view", "I was minding the store when a man entered . He threatened me with a gun and demanded all the cash receipts. W ell. I didn't want to get hurt, so I gave him the money. Then he escaped."],
-            # ],
             # [
             #     # Inference (2.2 Sample story)
             #     ["John wanted Bill's bicycle. He walked over to Bill and asked him if he would give it to him. Bill refused. Bill he would give him five dollars for it, but Bill would not agree. John told Bill he would break his arm if he didn't let him have it. Bill let John have the bicycle.", "OK"],
@@ -194,6 +211,19 @@ class TestPAM(unittest.TestCase):
 
             tester = DialogTester(self, session, system)
             tester.run()
+
+    def test_definite_description(self):
+        """
+        "the farmer" is the farmer that was mentioned before, although the new one has already been stored
+        """
+        system = self.create_system()
+        story = "John was lost. He pulled over to a farmer standing by the side of the road. The farmer was hungry."
+        system.enter(SentenceRequest(story))
+
+        farmers = Solver(system.model).solve([Atom("farmer", E1)])
+        first_ids = system.model.get_same_as_handler().get_same_as(farmers[0]["E1"])
+        self.assertEqual(len(farmers), 2)
+        self.assertIn(farmers[1]["E1"], first_ids)
 
     def test_question_mentions_story_entity(self):
         """

@@ -86,7 +86,7 @@ class DialogContext:
                 for mention in old_entity.mentions:
                     entity.add_mention(mention)
 
-    def find_referent(
+    def find_mentioned_entity(
         self,
         variable: Variable,
         features: list[Atom],
@@ -95,9 +95,8 @@ class DialogContext:
         solver: SomeSolver,
     ) -> DialogEntity | None:
         """
-        Finds the entity that a pronoun refers to: the single most salient entity that has the features
-        (atoms about `variable`). A reflexive pronoun refers to one of the other participants in its clause,
-        any other pronoun does not.
+        Finds the single most salient entity that has the features (atoms about `variable`).
+        A reflexive pronoun refers to one of the other participants in its clause, any other phrase does not.
         """
         referent = None
         highest_saliency = 0

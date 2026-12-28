@@ -54,8 +54,8 @@ def join(*phrases) -> list[Atom]:
 def male_pronoun(word: str, reflexive: bool = False) -> dict:
     return {
         "syn": f"pronoun(E1) -> '{word}'",
-        "sem": lambda: [],
-        "ref": Reference(E1, E2, [Atom("male", E2)], reflexive=reflexive),
+        "sem": lambda: [Atom("male", E1)],
+        "ref": Reference(E1, pronoun=True, reflexive=reflexive),
     }
 
 

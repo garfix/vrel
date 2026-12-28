@@ -31,4 +31,4 @@ Topics
 
 - [Simple grammar](simple-grammar.md) - the notation of the read and write grammars
 - [Data sources](data-sources.md)
-- [Pronouns](pronouns.md) - how to read and write pronouns
+- [Pronouns and definite descriptions](pronouns.md) - how to read and write "he", and read "the farmer"

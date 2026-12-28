@@ -117,14 +117,10 @@ def get_read_grammar():
         {"syn": "nominal(E1, E2) -> noun_clause(E1, E2)", "sem": lambda noun_clause: noun_clause},
         # noun phrase
         {"syn": "np(E1) -> nbar(E1)", "sem": lambda nbar: nbar},
-        {"syn": "np(E1) -> np(E1) pp(E1)", "sem": lambda np, pp: np.mod(pp)},
         {"syn": "np(E1) -> pronoun(E1)", "sem": lambda pronoun: pronoun},
         {"syn": "np(E1) -> pronoun(E2) nbar(E1)", "sem": lambda pronoun, nbar: nbar.mod(pronoun)},
+        {"syn": "np(E1) -> 'the' nbar(E1)", "sem": lambda nbar: nbar, "ref": Reference(E1)},
         {"syn": "np(E1) -> det(E1) nbar(E1)", "sem": lambda det, nbar: nbar.with_determiner(det)},
-        {
-            "syn": "np(E1) -> np(E1) relative_clause(E1)",
-            "sem": lambda nbar, relative_clause: nbar.mod(relative_clause),
-        },
         # prepositional phase
         {"syn": "pp(E1) -> preposition(E1, E2) obl:np(E2)", "sem": lambda preposition, np: preposition.mod(np)},
         # preposition
@@ -133,6 +129,11 @@ def get_read_grammar():
         {"syn": "preposition(E1, E2) -> 'of'", "sem": lambda: Atom("of", E1, E2)},
         # nbar
         {"syn": "nbar(E1) -> noun(E1)", "sem": lambda noun: noun},
+        {"syn": "nbar(E1) -> nbar(E1) pp(E1)", "sem": lambda nbar, pp: nbar.mod(pp)},
+        {
+            "syn": "nbar(E1) -> nbar(E1) relative_clause(E1)",
+            "sem": lambda nbar, relative_clause: nbar.mod(relative_clause),
+        },
         # relative clause
         {"syn": "relative_clause(sub:E1) -> vp_continuous(C1, E1)", "sem": lambda vp_continuous: vp_continuous},
         # noun clause
@@ -145,7 +146,6 @@ def get_read_grammar():
             "sem": lambda vp: vp,
         },
         # determiner
-        {"syn": "det(E1) -> 'the'", "sem": lambda: None},
         {"syn": "det(E1) -> 'a'", "sem": lambda: None},
         {"syn": "det(E1) -> 'an'", "sem": lambda: None},
         # noun
@@ -159,15 +159,15 @@ def get_read_grammar():
         {
             "syn": "pronoun(E1) -> 'she'",
             "sem": lambda: Atom("female", E1),
-            "ref": Reference(E1, E2, [Atom("female", E2)]),
+            "ref": Reference(E1, pronoun=True),
         },
-        {"syn": "pronoun(E1) -> 'he'", "sem": lambda: Atom("male", E1), "ref": Reference(E1, E2, [Atom("male", E2)])},
+        {"syn": "pronoun(E1) -> 'he'", "sem": lambda: Atom("male", E1), "ref": Reference(E1, pronoun=True)},
         {
             "syn": "pronoun(E1) -> 'her'",
             "sem": lambda: Atom("female", E1),
-            "ref": Reference(E1, E2, [Atom("female", E2)]),
+            "ref": Reference(E1, pronoun=True),
         },
-        {"syn": "pronoun(E1) -> 'him'", "sem": lambda: Atom("male", E1), "ref": Reference(E1, E2, [Atom("male", E2)])},
+        {"syn": "pronoun(E1) -> 'him'", "sem": lambda: Atom("male", E1), "ref": Reference(E1, pronoun=True)},
         # proper noun
         {"syn": "proper_noun(E1) -> /\\w+/", "sem": lambda token: Atom("name", E1, token)},
     ]
