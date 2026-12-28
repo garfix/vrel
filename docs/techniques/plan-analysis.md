@@ -83,6 +83,16 @@ It may be clear that a goal enables a plan, but not which one. Being in the stor
 
 It is the same plan as any other plan for that goal. If a threat is expected, being in the store becomes a part of it. If nothing is expected yet, the plan remains unknown until another event shows which one it is. So it doesn't matter if John first gets the gun, or first walks into the store.
 
+A plan can thus be in one of three states:
+
+| State      | Which plan? | Has an event been interpreted as this plan? |
+| ---------- | ----------- | ------------------------------------------- |
+| unknown    | not known   | no                                          |
+| expected   | known       | no                                          |
+| recognized | known       | yes                                         |
+
+An event can move a plan to a later state, but it remains the same plan. An unknown or expected plan has not happened yet, so it can't be the subject of a question.
+
 ## Identity
 
 > He told **the owner** he wanted some money. **The owner** gave **John** the money.
@@ -159,7 +169,7 @@ For each event of the story, from left to right. X is the thing to be explained;
 
 1. **Prediction**. Is there a rule X ⇒ B, or X ⇒ plan ⇒ B, for which B is known, the plan can be the one that is expected for B, and the entities can be the same? Then connect X to B or to that plan. The explanation is complete.
 2. Is X a plan that was expected? Then the explanation is complete.
-3. Is X the goal of a plan that has just become expected, and is there no rule that explains X? Then the explanation is complete as well.
+3. Is X a goal for which a plan is expected, is it more than one step away from the event, and is there no rule that explains X? Then the explanation is complete as well.
 4. **Inference**. Otherwise, apply a rule X ⇒ B, or X ⇒ plan ⇒ B, and connect X to B. In the second case, the plan becomes expected. Continue with B as the new X.
 5. If there is no rule, go back to the last step that has another rule, and try that one. If there is none, the event isn't explained.
 

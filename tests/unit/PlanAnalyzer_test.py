@@ -12,7 +12,6 @@ from vrel.module.induction.PlanNode import PlanNode
 
 JOHN = Id("John", "person")
 STORE = Id("store", "place")
-EMPTY_PLAN = Atom("plan", "variable")
 
 
 class ActionModule(PlainReadWriteModule):
@@ -39,15 +38,18 @@ class TestPlanAnalyzer(unittest.TestCase):
         self.rule_plan = [Atom("walk", Variable("E1"), Variable("E2"))]
         self.result = {"E1": JOHN, "E2": STORE}
 
-    def test_plan_match_existing_plan(self):
+    def test_plan_match_recognized_plan(self):
         node = PlanNode(1, Atom("walk", JOHN, STORE))
         self.assertEqual(self.analyzer.plan_match(node, self.rule_plan, {}), self.result)
 
-    def test_plan_match_potential_plan(self):
-        node = PlanNode(1, EMPTY_PLAN)
-        node.add_potential_plan(Atom("walk", JOHN, STORE))
+    def test_plan_match_expected_plan(self):
+        node = PlanNode(1, Atom("walk", JOHN, STORE), is_expected=True)
         self.assertEqual(self.analyzer.plan_match(node, self.rule_plan, {}), self.result)
+
+    def test_plan_match_unknown_plan(self):
+        # an unknown plan can be any plan
+        node = PlanNode(1, None, is_expected=True)
+        self.assertEqual(self.analyzer.plan_match(node, self.rule_plan, {}), {})
 
     def test_plan_match_no_match(self):
         self.assertIsNone(self.analyzer.plan_match(PlanNode(1, Atom("drive", JOHN, STORE)), self.rule_plan, {}))
-        self.assertIsNone(self.analyzer.plan_match(PlanNode(1, EMPTY_PLAN), self.rule_plan, {}))

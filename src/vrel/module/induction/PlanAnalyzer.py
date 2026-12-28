@@ -13,12 +13,17 @@ from vrel.module.induction.ActionNode import ActionNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import FULFILLED, GoalNode
 from vrel.module.induction.Link import Link
-from vrel.module.induction.PlanNode import PlanNode, is_unknown_plan
+from vrel.module.induction.PlanNode import PlanNode
 from vrel.module.induction.clause_check import can_be_identical
 from vrel.module.induction.find_event import find_event
 from vrel.module.induction.match import match
 from vrel.module.transform.query import make_query
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
+
+
+# in a rule, `plan()` means: there is a plan, but it's not known which one
+def is_unknown_plan(plan: list[Atom]) -> bool:
+    return plan[0].predicate == "plan" and len(plan[0].arguments) == 0
 
 
 # Based on MicroPAM (see https://github.com/garfix/micropam)
@@ -29,7 +34,6 @@ class PlanAnalyzer:
     nodes = list[ExplanationNode]
     known_links = list
     try_check: dict
-    generator: int
     variable_generator: VariableGenerator
     dialog: list[Atom]
 
@@ -39,7 +43,6 @@ class PlanAnalyzer:
         self.known_facts = []
         self.try_check = {}
         self.nodes: list[ExplanationNode] = []
-        self.generator = 0
         self.variable_generator = VariableGenerator("PA")
         self.dialog = []
 
@@ -64,7 +67,12 @@ class PlanAnalyzer:
                 break
 
             # an expected plan is a sufficient explanation, but only if its goal can't be explained any further
-            if self.check_init_req(chain) and not self.has_explanation(current_subject, induction_rules):
+            # a single step from the event to this goal is not enough
+            if (
+                len(chain) > 1
+                and self.has_expected_plan(current_subject)
+                and not self.has_explanation(current_subject, induction_rules)
+            ):
                 break
 
             chain.append(Link(current_subject, induction_rules[:]))
@@ -109,15 +117,16 @@ class PlanAnalyzer:
         effect = match(state, make_query([plan.get_atom()]), {}, self.induction_model, self.event_memory)
         return effect is not None
 
-    # looks for a goal episode whose source is a theme, or an unknown plan
-    def check_init_req(self, chain: list[Link]):
+    # is the current subject a goal for which a plan is expected?
+    def has_expected_plan(self, current_subject: list[Atom]) -> bool:
+        goal = self.find_node(current_subject)
+        if goal is None:
+            return False
 
-        if len(chain) > 2:
-            # source is an unknown plan
-            a = chain[len(chain) - 1].atoms[0]
-            # empty check
-            if a.predicate == "plan" and a.arguments[0] == "variable":
+        for plan in self.get_children(goal, PlanNode):
+            if plan.is_expected:
                 return True
+        return False
 
     # an expected plan is already part of an explanation: it has a goal
     def is_expected_plan(self, current_subject: list[Atom]):
@@ -194,12 +203,12 @@ class PlanAnalyzer:
     def predicted_plan(self, rule_plan, bottom, subject_binding, item_binding, top: list[Atom], context):
         top_node = self.find_node(top)
         bottom_node = self.find_node(bottom)
-        plan_node_index = top_node.get_first_attempt()
+        attempts = self.get_children(top_node, PlanNode)
 
-        if plan_node_index is None:
+        if len(attempts) == 0:
             return False
 
-        plan_node = self.nodes[plan_node_index]
+        plan_node = attempts[0]
 
         plan_binding = self.plan_match(plan_node, rule_plan, subject_binding)
         if plan_binding is None:
@@ -209,11 +218,11 @@ class PlanAnalyzer:
             return False
 
         # now it is known which plan it is
-        if plan_node.is_unknown() and not is_unknown_plan(rule_plan[0]):
+        if plan_node.plan is None and not is_unknown_plan(rule_plan):
             plan = bind_variables(rule_plan[0], item_binding | subject_binding)
-            plan_node.set_potential_plan(generate_constants(plan, self.variable_generator, {}))
+            plan_node.plan = generate_constants(plan, self.variable_generator, {})
 
-        self.link_nodes(plan_node, bottom_node)
+        bottom_node.parent = plan_node
 
         self.store_identity(subject_binding, plan_binding, context)
         self.store_identity(plan_binding, item_binding, context)
@@ -224,19 +233,12 @@ class PlanAnalyzer:
     def plan_match(self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict) -> dict | None:
 
         # an unknown plan can be any plan
-        if plan_node.is_unknown() or is_unknown_plan(rule_plan[0]):
+        if plan_node.plan is None or is_unknown_plan(rule_plan):
             return {}
-
-        if not plan_node.is_empty():
-            plan = plan_node.get_atom()
-        elif len(plan_node.get_potential_plans()) > 0:
-            plan = plan_node.get_potential_plans()[0]
-        else:
-            return None
 
         # leave out the ids, because their identity has not yet been established
         sb = dict(filter(lambda kv: not isinstance(kv[1], Id), subject_binding.items()))
-        return match(rule_plan, [plan], sb, self.induction_model, self.event_memory)
+        return match(rule_plan, [plan_node.plan], sb, self.induction_model, self.event_memory)
 
     def can_be_identical(self, binding1: dict, binding2: dict, context: ExecutionContext) -> bool:
         return can_be_identical(binding1, binding2, self.dialog, context.model.get_same_as_handler())
@@ -300,23 +302,19 @@ class PlanAnalyzer:
 
             node1 = self.add_node(current_subject, context)
             node2 = self.add_node(c2, context)
-            plan_node = None
 
             if last_rule.plan:
-                self.generator += 1
-                atoms = [Atom("plan", "variable", self.generator)]
-                plan_node = self.add_node(atoms, context)
-                potential_plan = generate_constants(
-                    bind_variables(last_rule.plan[0], binding),
-                    self.variable_generator,
-                    variable_map,
-                )
-                plan_node.add_potential_plan(potential_plan)
-                chain.append(Link(atoms, rules))
+                plan = None
+                if not is_unknown_plan(last_rule.plan):
+                    plan = generate_constants(
+                        bind_variables(last_rule.plan[0], binding), self.variable_generator, variable_map
+                    )
+                plan_node = PlanNode(len(self.nodes), plan, is_expected=True)
+                self.nodes.append(plan_node)
 
-                self.link_nodes(node2, plan_node)
+                plan_node.parent = node2
                 if last_rule.create_link:
-                    self.link_nodes(plan_node, node1)
+                    node1.parent = plan_node
 
             else:
                 self.link_explanation(last_rule, node2, node1)
@@ -331,21 +329,20 @@ class PlanAnalyzer:
 
     def find_node(self, atoms: list[Atom]) -> None | ExplanationNode:
         atom = atoms[0]
-        for index, node in enumerate(self.nodes):
-            if node.get_atom() == atom:
+        for node in self.nodes:
+            if not node.is_expected and node.get_atom() == atom:
                 return node
         return None
 
-    def find_potential_node(self, atoms: list[Atom], context):
+    def find_expected_plan(self, atoms: list[Atom], context: ExecutionContext) -> PlanNode | None:
         for node in self.nodes:
-            if isinstance(node, PlanNode):
-                for potential_plan in node.get_potential_plans():
-                    id_bindings = id_unification([potential_plan], atoms, [])
-                    if id_bindings is not None:
-                        b1, b2 = self.process_id_unification_result(id_bindings)
-                        if self.can_be_identical(b1, b2, context):
-                            self.store_identity(b1, b2, context)
-                            return node
+            if node.is_expected and node.plan is not None:
+                id_bindings = id_unification([node.plan], atoms, [])
+                if id_bindings is not None:
+                    b1, b2 = self.process_id_unification_result(id_bindings)
+                    if self.can_be_identical(b1, b2, context):
+                        self.store_identity(b1, b2, context)
+                        return node
         return None
 
     def process_id_unification_result(self, result: list[list[Atom, Atom]]):
@@ -364,9 +361,9 @@ class PlanAnalyzer:
         if node is not None:
             return node
 
-        node = self.find_potential_node(atoms, context)
+        node = self.find_expected_plan(atoms, context)
         if node is not None:
-            node.set_atom(atoms[0])
+            node.recognize(atoms[0])
             return node
 
         atom = atoms[0]
@@ -384,21 +381,18 @@ class PlanAnalyzer:
     def link_explanation(self, rule: InductionRule, explanation: ExplanationNode, node: ExplanationNode):
         # a goal or plan explains the purpose of the node; an event or state explains its cause
         if rule.consequent[0].predicate in ["goal", "plan"]:
-            self.link_nodes(explanation, node)
+            node.parent = explanation
         else:
             node.cause = explanation
 
-    def link_nodes(self, parent: ExplanationNode, child: ExplanationNode):
-        if isinstance(parent, GoalNode):
-            if isinstance(child, PlanNode):
-                parent.add_attempt(child.id)
-        elif isinstance(parent, PlanNode):
-            if isinstance(child, GoalNode):
-                parent.add_subepisode(child.id)
-            elif isinstance(child, ActionNode):
-                parent.add_action(child.id)
-
-        child.parent = parent
+    # the children of a goal are the plans for it; the children of a plan are its subgoals and actions
+    # in the order of the story
+    def get_children(self, parent: ExplanationNode, node_type: type) -> list[ExplanationNode]:
+        children = []
+        for node in self.nodes:
+            if node.parent is parent and isinstance(node, node_type):
+                children.append(node)
+        return children
 
     def find_event(self, question: list[Atom], context: ExecutionContext) -> ExplanationNode | None:
         event, binding = find_event(question, self.nodes, self.induction_model, self.event_memory, self.dialog)
@@ -453,7 +447,7 @@ class PlanAnalyzer:
         state = goal.get_atom().arguments[0]
         enabled = goal.parent
 
-        if enabled is None or (isinstance(enabled, PlanNode) and enabled.is_empty()):
+        if enabled is None or enabled.is_expected:
             return Atom("fulfilled", state)
 
         return Atom("enabled", state, enabled.get_atom().arguments[0])
@@ -471,11 +465,12 @@ class PlanAnalyzer:
 
     # the first action that was performed for a goal or plan, or for one of the steps below it
     def find_first_action(self, node: GoalNode | PlanNode) -> ExplanationNode | None:
-        if isinstance(node, PlanNode) and len(node.get_actions()) > 0:
-            return self.nodes[node.get_actions()[0]]
+        actions = self.get_children(node, ActionNode)
+        if len(actions) > 0:
+            return actions[0]
 
-        for child_id in node.get_subepisodes():
-            action = self.find_first_action(self.nodes[child_id])
+        for child in self.get_children(node, ExplanationNode):
+            action = self.find_first_action(child)
             if action is not None:
                 return action
 
@@ -494,7 +489,7 @@ class PlanAnalyzer:
             return None
 
         plan = event if isinstance(event, PlanNode) else event.parent
-        if not isinstance(plan, PlanNode) or plan.is_empty():
+        if not isinstance(plan, PlanNode) or plan.is_expected:
             return None
 
         # a plan is not a way to perform itself
@@ -511,8 +506,7 @@ class PlanAnalyzer:
     # the plans that fulfilled the goals of this plan, in the order of the story: plan1, or and(plan1, and(plan2, plan3))
     def get_preparation(self, plan: PlanNode) -> Atom | None:
         preparation = None
-        for goal_id in reversed(plan.get_subepisodes()):
-            goal = self.nodes[goal_id]
+        for goal in reversed(self.get_children(plan, GoalNode)):
             if goal.outcome == FULFILLED:
                 step = goal.outcome_plan.get_atom()
                 if preparation is None:

@@ -1,6 +1,6 @@
 import unittest
 
-from vrel.core.constants import E1
+from vrel.core.constants import E1, E2, E3
 from vrel.core.DialogTester import DialogTester
 from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
@@ -9,6 +9,8 @@ from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.entity.Variable import Variable
 from vrel.module.InductionModule import InductionModule
 from vrel.module.induction.GoalNode import FULFILLED, GoalNode
+from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
+from vrel.module.induction.find_event import find_event
 from .create_system import create_system
 
 
@@ -174,6 +176,48 @@ class TestStory(unittest.TestCase):
         self.assertEqual(len(be_in), 1)
         self.assertIs(be_in[0].parent.parent, robberies[0])
 
+    def test_plan_states(self):
+        """
+        A plan can be unknown, then expected, then recognized. It remains the same plan.
+        """
+        system = create_system()
+
+        # being in the store is needed for some plan to rob it
+        system.enter(SentenceRequest("John wanted money. He walked into the liquor store."))
+        plan = self.find_goals(system, "be_in")[0].parent
+        self.assertIsNone(plan.plan)
+        self.assertTrue(plan.is_expected)
+
+        # the gun shows which plan it is
+        system.enter(SentenceRequest("He got a gun."))
+        self.assertEqual(plan.plan.arguments[0][0].predicate, "threaten")
+        self.assertTrue(plan.is_expected)
+
+        # John carries it out
+        system.enter(SentenceRequest("He told the owner he wanted some money."))
+        self.assertEqual(plan.plan.arguments[0][0].predicate, "threaten")
+        self.assertFalse(plan.is_expected)
+
+    def test_expected_plan_has_not_happened(self):
+        """
+        The threat is expected, but it can't be found as an event until John makes it
+        """
+        system = create_system()
+        analyzer = self.find_analyzer(system)
+        question = [Atom("threaten", E1, E2, E3)]
+
+        system.enter(SentenceRequest("John wanted money. He got a gun and walked into the liquor store."))
+        event, _ = find_event(
+            question, analyzer.nodes, analyzer.induction_model, analyzer.event_memory, analyzer.dialog
+        )
+        self.assertIsNone(event)
+
+        system.enter(SentenceRequest("He told the owner he wanted some money."))
+        event, _ = find_event(
+            question, analyzer.nodes, analyzer.induction_model, analyzer.event_memory, analyzer.dialog
+        )
+        self.assertIsNotNone(event)
+
     def test_outcome(self):
         """
         John's goals are fulfilled by his own plan, and by the plan of the owner
@@ -304,9 +348,12 @@ class TestStory(unittest.TestCase):
 
     def find_goals(self, system, predicate: str) -> list:
         goals = []
+        for node in self.find_analyzer(system).nodes:
+            if isinstance(node, GoalNode) and node.get_atom().arguments[0][0].predicate == predicate:
+                goals.append(node)
+        return goals
+
+    def find_analyzer(self, system) -> PlanAnalyzer:
         for module in system.model.modules:
             if isinstance(module, InductionModule):
-                for node in module.plan_analyzer.nodes:
-                    if isinstance(node, GoalNode) and node.get_atom().arguments[0][0].predicate == predicate:
-                        goals.append(node)
-        return goals
+                return module.plan_analyzer
