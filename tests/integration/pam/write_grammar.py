@@ -99,6 +99,16 @@ def get_write_grammar():
                 )
             ],
         },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'didn\\'t' 'want' 'to' 'get' 'hurt'+'.'",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Goal,
+                    [Atom("not", [Atom("hurt", Event, E1)])],
+                )
+            ],
+        },
         # actions
         {
             "syn": "action(Action) -> obj:desc_object(E1) 'to' ask(E1, E2, E3)",
@@ -178,6 +188,10 @@ def get_write_grammar():
         {
             "syn": "desc(E1) -> 'the' 'farmer'",
             "if": [Atom("farmer", E1)],
+        },
+        {
+            "syn": "desc(E1) -> 'the' 'shopkeeper'",
+            "if": [Atom("owner", E1)],
         },
         {
             "syn": "desc(E1) -> 'they'",

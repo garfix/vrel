@@ -100,6 +100,13 @@ walk(C1, E1), into(C1, E2) => plan(walk_to(C2, E1, E2)).
 
 tell(C1, E1, E2, C2), want(C2, E1, E3), money(E3) => plan(threaten(C3, E1, E2)).
 
+# The owner gave John the money
+
+# the consequent is an event, so it is the cause of the goal, not its purpose
+goal(not(hurt(C1, E2))) => threaten(C2, E1, E2).
+plan(comply(C1, E1, E3)) => goal(not(hurt(C2, E1))).
+give(C1, E1, E2, E3), money(E2) => plan(comply(C2, E1, E3)).
+
 
 
 # know_location: goal(know(C1, E1, location(C2, E1, L1)))

@@ -50,11 +50,16 @@ class PlanAnalyzer:
     ):
         chain: list[Link] = []
         current_subject = sentence
+        node_count = len(self.nodes)
 
         while True:
 
             # if current_subject is a known fact, an explanation is found
             if self.predicted(current_subject, induction_rules, context):
+                break
+
+            # if current_subject carries out an expected plan, an explanation is found as well
+            if self.is_expected_plan(current_subject):
                 break
 
             # an expected plan is a sufficient explanation, but only if its goal can't be explained any further
@@ -70,6 +75,8 @@ class PlanAnalyzer:
         if current_subject:
             self.chain_to_nodes(current_subject, chain, context)
         else:
+            # a failed explanation leaves no traces
+            self.nodes = self.nodes[:node_count]
             self.update_db(sentence, context)
 
     def chain_to_nodes(self, current_subject: list[Atom], chain: list[Link], context: ExecutionContext):
@@ -86,6 +93,11 @@ class PlanAnalyzer:
             # empty check
             if a.predicate == "plan" and a.arguments[0] == "variable":
                 return True
+
+    # an expected plan is already part of an explanation: it has a goal
+    def is_expected_plan(self, current_subject: list[Atom]):
+        node = self.find_node(current_subject)
+        return isinstance(node, PlanNode) and node.parent is not None
 
     # is there a rule that explains this subject?
     def has_explanation(self, current_subject: list[Atom], induction_rules: list[InductionRule]):
@@ -136,14 +148,14 @@ class PlanAnalyzer:
                                 return True
                         else:
                             if self.predicted_no_plan(
-                                rule.plan, current_subject, subject_binding, item_binding, item, context
+                                rule, current_subject, subject_binding, item_binding, item, context
                             ):
                                 return True
 
         return False
 
-    def predicted_no_plan(self, rule_plan, bottom, subject_binding, item_binding, top: list[Atom], context):
-        self.link_nodes(self.add_node(top, context), self.add_node(bottom, context))
+    def predicted_no_plan(self, rule: InductionRule, bottom, subject_binding, item_binding, top: list[Atom], context):
+        self.link_explanation(rule, self.add_node(top, context), self.add_node(bottom, context))
         self.store_identity(subject_binding, item_binding, context)
         return True
 
@@ -260,7 +272,7 @@ class PlanAnalyzer:
                     self.link_nodes(plan_node, node1)
 
             else:
-                self.link_nodes(node2, node1)
+                self.link_explanation(last_rule, node2, node1)
 
             return c2
 
@@ -321,6 +333,13 @@ class PlanAnalyzer:
         self.nodes.append(new_node)
         return new_node
 
+    def link_explanation(self, rule: InductionRule, explanation: ExplanationNode, node: ExplanationNode):
+        # a goal or plan explains the purpose of the node; an event or state explains its cause
+        if rule.consequent[0].predicate in ["goal", "plan"]:
+            self.link_nodes(explanation, node)
+        else:
+            node.cause = explanation
+
     def link_nodes(self, parent: ExplanationNode, child: ExplanationNode):
         if isinstance(parent, GoalNode):
             if isinstance(child, PlanNode):
@@ -350,12 +369,14 @@ class PlanAnalyzer:
         goal_count = 0
 
         # find the second goal above the event
-        # (the first goal in not very informative)
+        # (the first goal in not very informative, unless it has a cause)
+        # a goal with a cause has no higher purpose, so the explanation stays with the goals of a single actor
         while event is not None:
             if isinstance(event, GoalNode):
                 goal_count += 1
-                if goal_count == 2:
+                if goal_count == 2 or event.cause is not None:
                     cause = event.get_atom()
+                    break
             event = event.parent
 
         return cause

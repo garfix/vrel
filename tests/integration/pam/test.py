@@ -304,6 +304,24 @@ class TestPAM(unittest.TestCase):
         self.assertEqual(system.get_output(), "OK")
         self.assertEqual(self.find_goals(system, "rob"), [])
 
+    def test_goal_caused_by_other_actor(self):
+        """
+        The threat of John is the cause of the owner's goal, but the owner doesn't share John's purpose
+        """
+        story = "He told the owner he wanted some money. The owner gave John the money."
+
+        system = self.create_system()
+        system.enter(SentenceRequest("John wanted money. He got a gun. " + story))
+        goals = self.find_goals(system, "not")
+        self.assertEqual(len(goals), 1)
+        self.assertIsNone(goals[0].parent)
+        self.assertEqual(goals[0].cause.get_atom().arguments[0][0].predicate, "threaten")
+
+        # no gun, no threat, no fear
+        system = self.create_system()
+        system.enter(SentenceRequest("John wanted money. " + story))
+        self.assertEqual(self.find_goals(system, "not"), [])
+
     def test_predicted_event_is_linked(self):
         """
         Being in the store is part of the robbery that was expected

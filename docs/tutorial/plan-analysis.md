@@ -29,11 +29,40 @@ The second one tells how the event can be interpreted:
 
     tell(C1, E1, E2, C2), want(C2, E1, E3), money(E3) => plan(threaten(C3, E1, E2)).
 
-When the threat is expected, the event becomes an action of that plan, and the owner turns out to be the one who is threatened. Leave out the rule `plan(threaten(...)) => goal(rob(...))`: with it, John would be robbing the store even if he didn't have a gun.
+When the threat is expected, the event becomes an action of that plan, the chain ends there, and the owner turns out to be the one who is threatened. Leave out the rule `plan(threaten(...)) => goal(rob(...))`: with it, John would be robbing the store even if he didn't have a gun.
 
 The story doesn't use the word "threaten". To ask questions about it, deduce it from the plan:
 
     threaten(C1, E1, E2) :- plan(threaten(C1, E1, E2)).
+
+## Purpose and cause
+
+The consequent of a rule explains the antecedent, and it can do so in two ways:
+
+| Consequent | Explains | Example |
+| --- | --- | --- |
+| a `goal` or `plan` | the **purpose** (in order to) | John got a gun in order to rob the store |
+| an event or state | the **cause** (because of) | the owner didn't want to get hurt, because John threatened them |
+
+A purpose belongs to the same actor. A cause can be the action of another actor:
+
+    goal(not(hurt(C1, E2))) => threaten(C2, E1, E2).
+    plan(comply(C1, E1, E3)) => goal(not(hurt(C2, E1))).
+    give(C1, E1, E2, E3), money(E2) => plan(comply(C2, E1, E3)).
+
+The owner gives the money to comply with the threat, in order not to get hurt. This goal is caused by John's threat. A state can be a cause as well: Willa wants to eat because she is hungry.
+
+`explain` answers a "why" question with the second goal above the event, because the first one is usually obvious: John got a gun because he wanted to have a gun. If the first goal has a cause, that goal is the answer. A goal with a cause has no higher purpose, so the search stops there. Otherwise the owner would have given the money because John wanted to rob the store.
+
+### Literature
+
+Robert Wilensky, *Understanding Goal-Based Stories* (PhD thesis, Yale University, 1978):
+
+- A goal is explained by its instrumentality to a plan for another goal, or by a *theme*, such as hunger (p. 32). These are our purpose and cause.
+- Not wanting to get hurt is a *preservation goal*. It is only active when there is a threat (p. 61). The threat may come from another character (p. 200), but also from the character's own plan (p. 131): a bank robber wears a mask in order not to be arrested (p. 155).
+- The plan COMPLY fulfills a goal that is caused by another's plan THREATEN, by giving in to it (p. 200).
+
+The difference: Wilensky gives such a goal both a *source*, the preservation theme, and an *initiator*, the threat (p. 201). We have a single cause. For the owner it is the initiator, and the theme is implicit in the rule. For Willa it is the theme, hunger. This is simpler, but the theme behind a preservation goal can't be asked for.
 
 ## Events
 
@@ -55,7 +84,7 @@ Definitions
 When an atom is named `a` in the context of a rule `A => B`, this signifies that `a` matches `A`.
 
 - If `A => B` and `current_subject` matches `a`, and `b` was already established (in nodes)
-  - a link between `a` and `b` is created, and identities between `a` and `b` are created.
+  - a link between `a` and `b` is created (see [purpose and cause](#purpose-and-cause)), and identities between `a` and `b` are created.
 - If `A => Plan(s) => B` and `current_subject` matches `a`, and `plan -> b` was already established (in nodes)
   - a link between `a` and `plan` is created
   - identities between `a` and `b` and `plan` are created.
@@ -72,6 +101,8 @@ In an inference step a `current_subject` is an atom being processed, and matched
 
 ## Adding nodes
 
-Nodes are only added in the inference phase.
+Nodes are added in the inference phase. The prediction phase only adds the two nodes that it links, if they don't exist yet: "John wanted money" becomes a node when the robbery is explained by it.
+
+If no explanation is found, the nodes that were added for the event are removed again.
 
 Whenever a node `n` is added, the system first checks if a node with the same atom already exists. If it does, the existing node is used. For plans, the extra match with each of the **potential plans** is attempted. In the latter case, ids don't need to match, and if a match is made, the ids are marked as **same**.

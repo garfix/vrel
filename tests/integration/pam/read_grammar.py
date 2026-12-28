@@ -130,6 +130,7 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2) -> 'threaten'", "sem": lambda: Atom("threaten", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'got'", "sem": lambda: Atom("get", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2, E3) -> 'told'", "sem": lambda: Atom("tell", C1, E1, E2, E3)},
+        {"syn": "verb_double_object(C1, E1, E2, E3) -> 'give'", "sem": lambda: Atom("give", C1, E1, E2, E3)},
         {"syn": "verb_double_object(C1, E1, E2, E3) -> 'gave'", "sem": lambda: Atom("give", C1, E1, E2, E3)},
         # verb continuous
         {"syn": "verb_continuous(C1, E1) -> 'standing'", "sem": lambda: Atom("stand", C1, E1)},
