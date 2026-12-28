@@ -126,7 +126,7 @@ def get_read_grammar():
             "sem": lambda nbar, relative_clause: nbar.mod(relative_clause),
         },
         # prepositional phase
-        {"syn": "pp(E1) -> preposition(E1, E2) obj:np(E2)", "sem": lambda preposition, np: preposition.mod(np)},
+        {"syn": "pp(E1) -> preposition(E1, E2) obl:np(E2)", "sem": lambda preposition, np: preposition.mod(np)},
         # preposition
         {"syn": "preposition(E1, E2) -> 'to'", "sem": lambda: Atom("to", E1, E2)},
         {"syn": "preposition(E1, E2) -> 'by'", "sem": lambda: Atom("by", E1, E2)},

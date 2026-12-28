@@ -10,7 +10,7 @@ Add the `SameAsModule` and the `PronounModule` to the model.
 model = Model([facts, inferences, SameAsModule(), PronounModule()])
 ```
 
-In the read grammar, add the syntactic functions `sub`, `obj` and `iobj` to the categories that fulfill them:
+In the read grammar, add the syntactic functions `sub`, `obj`, `iobj` and `obl` to the categories that fulfill them:
 
 ```python
 {

@@ -23,10 +23,17 @@ Saliency tells how prominent an entity is at this point in the dialog. It is cal
 | subject                | 3      |
 | object                 | 2      |
 | indirect object        | 1      |
+| oblique                | 1      |
+
+An **oblique** is a participant that is introduced by a preposition: "John pulled over **to a farmer**".
+
+These are _syntactic_ functions: they follow the form of the sentence, not its meaning. In the passive sentence "John was seen **by Bill**", John is the subject, although it is Bill who sees. Bill is an oblique. So if the next sentence starts with "he", it is John.
 
 The saliency is the sum over all _different_ mentions of
 
     weight / 2 ^ (number of sentences since the mention)
+
+This is the salience measure of Lappin and Leass (1994), who halve all weights at each new sentence, with simplified weights.
 
 Mentions of more than four sentences ago are forgotten.
 
@@ -126,9 +133,9 @@ Reading and writing thus share one technique. An improvement of the reader autom
 | Pronoun      | Candidates, with their saliency | Removed                            | Referent   |
 | ------------ | ------------------------------- | ---------------------------------- | ---------- |
 | **He** pulled over | John 1.5                  |                                    | John       |
-| **He** asked | John 2.25, the farmer 1         |                                    | John       |
-| asked **him** | John 5.25, the farmer 1        | John: participant of "asked"       | the farmer |
-| **he** was   | John 5.25, the farmer 3         |                                    | John       |
+| **He** asked | John 2.25, the farmer 0.5       |                                    | John       |
+| asked **him** | John 5.25, the farmer 0.5      | John: participant of "asked"       | the farmer |
+| **he** was   | John 5.25, the farmer 2.5       |                                    | John       |
 
 This requires that John and the farmer are known to be male.
 

@@ -1,9 +1,19 @@
-from vrel.core.constants import SYN_FUNCTION_INDIRECT_OBJECT, SYN_FUNCTION_OBJECT, SYN_FUNCTION_SUBJECT
+from vrel.core.constants import (
+    SYN_FUNCTION_INDIRECT_OBJECT,
+    SYN_FUNCTION_OBJECT,
+    SYN_FUNCTION_OBLIQUE,
+    SYN_FUNCTION_SUBJECT,
+)
 from vrel.entity.Id import Id
 from vrel.entity.Mention import Mention
 
 # how much a mention with this function adds to the saliency of the entity
-WEIGHTS = {SYN_FUNCTION_SUBJECT: 3, SYN_FUNCTION_OBJECT: 2, SYN_FUNCTION_INDIRECT_OBJECT: 1}
+WEIGHTS = {
+    SYN_FUNCTION_SUBJECT: 3,
+    SYN_FUNCTION_OBJECT: 2,
+    SYN_FUNCTION_INDIRECT_OBJECT: 1,
+    SYN_FUNCTION_OBLIQUE: 1,
+}
 
 # older mentions are forgotten
 MAX_SENTENCES_AGO = 4

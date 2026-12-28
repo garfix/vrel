@@ -49,14 +49,14 @@ A `?` makes a part optional.
 
 ## Syntactic functions
 
-A label tells which function an entity has in the clause: subject (`sub`), object (`obj`), indirect object (`iobj`), or predicate (`pred`). They are used to resolve [pronouns](pronouns.md), and can be left out if you don't need that.
+A label tells which function an entity has in the clause: subject (`sub`), object (`obj`), indirect object (`iobj`), oblique (`obl`: a participant with a preposition), or predicate (`pred`). They are used to resolve [pronouns](pronouns.md), and can be left out if you don't need that.
 
 These are syntactic functions: they follow the form of the sentence, not its meaning. In a passive sentence, the subject is not the one who performs the action:
 
 ```python
 {
     # The farmer was asked by John
-    "syn": "s(C1) -> sub:np(E2) 'was' 'asked' 'by' obj:np(E1)",
+    "syn": "s(C1) -> sub:np(E2) 'was' 'asked' 'by' obl:np(E1)",
     "sem": lambda np1, np2: Atom("ask", C1, E1, E2).mod(np1).mod(np2),
 },
 ```

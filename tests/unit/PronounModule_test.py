@@ -77,14 +77,15 @@ class TestReadPronouns(unittest.TestCase):
                 {"syn": "vp() -> 'left'", "sem": join},
                 {"syn": "vp() -> 'saw' obj:np(E1)", "sem": join},
                 {"syn": "vp() -> 'called' obj:np(E1)", "sem": join},
-                {"syn": "vp() -> 'was' 'seen' 'by' obj:np(E1)", "sem": join},
+                {"syn": "vp() -> 'was' 'seen' 'by' obl:np(E1)", "sem": join},
+                {"syn": "vp() -> 'was' 'shown' obj:np(E1) 'by' obl:np(E2)", "sem": join},
                 {"syn": "vp() -> 'introduced' obj:np(E1) 'to' iobj:np(E2)", "sem": join},
                 {"syn": "vp() -> 'said' 'that' clause()", "sem": join},
                 {"syn": "vp() -> 'said' 'that' clause() 'to' iobj:np(E1)", "sem": join},
                 {"syn": "vp() -> 'asked' obj:np(E1) infinitive(E1)", "sem": join},
                 {"syn": "vp() -> 'expected' obj:np(E1) infinitive(E1)", "sem": join},
                 {"syn": "clause() -> sub:np(E1) 'promised' obj:np(E2) infinitive(E1)", "sem": join},
-                {"syn": "vp() -> 'pulled' 'over' 'to' obj:np(E1)", "sem": join},
+                {"syn": "vp() -> 'pulled' 'over' 'to' obl:np(E1)", "sem": join},
                 {"syn": "vp() -> 'asked' obj:np(E1) 'where' clause()", "sem": join},
                 {"syn": "vp() -> 'was'", "sem": join},
                 {"syn": "infinitive(sub:E1) -> 'to' 'win'", "sem": join},
@@ -131,6 +132,12 @@ class TestReadPronouns(unittest.TestCase):
 
     def test_subject_is_more_salient_than_object(self):
         self.assertEqual(self.read("John saw Bill", "he left"), ["John"])
+
+    def test_passive_subject_is_most_salient(self):
+        self.assertEqual(self.read("John was seen by Bill", "he left"), ["John"])
+
+    def test_object_is_more_salient_than_oblique(self):
+        self.assertEqual(self.read("Mary was shown John by Bill", "he left"), ["John"])
 
     def test_topic_remains_salient(self):
         self.assertEqual(self.read("John was lost", "he was lost", "he was lost", "Bill saw him", "he left"), ["John"])
