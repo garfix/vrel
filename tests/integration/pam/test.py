@@ -13,6 +13,7 @@ from vrel.grammar.en_us_write import get_en_us_write_grammar
 from vrel.module.InductionModule import InductionModule
 from vrel.module.PronounModule import PronounModule
 from vrel.module.SameAsModule import SameAsModule
+from vrel.module.induction.GoalNode import GoalNode
 from vrel.processor.semantic_composer.SemanticComposer import SemanticComposer
 from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
 from vrel.core.Model import Model
@@ -121,7 +122,8 @@ class TestPAM(unittest.TestCase):
                 ],
                 # original: Because John wanted to rob the liquor store.
                 ["Why did John get a gun?", "Because he wanted to rob the liquor store."],
-                ["Why did John threaten the shopkeeper?", "Because John needed to get some money."],
+                # original: Because John needed to get some money.
+                ["Why did John threaten the shopkeeper?", "Because he needed to get some money."],
                 ["Why did the shopkeeper give John the money?", "Because the shopkeeper didn't want to get hurt."],
                 ["Why did John leave?", "Because John didn't want to get caught."],
                 [
@@ -281,3 +283,45 @@ class TestPAM(unittest.TestCase):
         ]
 
         DialogTester(self, session, self.create_system()).run()
+
+    def test_threat_is_expected(self):
+        """
+        Telling someone that you want money is a threat, if a robbery is expected
+        """
+        session = [
+            ["John wanted money. He got a gun. He told the owner he wanted some money.", "OK"],
+            ["Why did John threaten the owner?", "Because he needed to get some money."],
+        ]
+
+        DialogTester(self, session, self.create_system()).run()
+
+    def test_no_robbery_without_gun(self):
+        """
+        Without a gun, telling someone that you want money doesn't make it a robbery
+        """
+        system = self.create_system()
+        system.enter(SentenceRequest("John wanted money. He told the owner he wanted some money."))
+        self.assertEqual(system.get_output(), "OK")
+        self.assertEqual(self.find_goals(system, "rob"), [])
+
+    def test_predicted_event_is_linked(self):
+        """
+        Being in the store is part of the robbery that was expected
+        """
+        system = self.create_system()
+        system.enter(SentenceRequest("John wanted money. He got a gun and walked into the liquor store."))
+
+        robberies = self.find_goals(system, "rob")
+        be_in = self.find_goals(system, "be_in")
+        self.assertEqual(len(robberies), 1)
+        self.assertEqual(len(be_in), 1)
+        self.assertIs(be_in[0].parent, robberies[0])
+
+    def find_goals(self, system, predicate: str) -> list:
+        goals = []
+        for module in system.model.modules:
+            if isinstance(module, InductionModule):
+                for node in module.plan_analyzer.nodes:
+                    if isinstance(node, GoalNode) and node.get_atom().arguments[0][0].predicate == predicate:
+                        goals.append(node)
+        return goals

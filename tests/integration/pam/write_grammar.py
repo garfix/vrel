@@ -89,6 +89,16 @@ def get_write_grammar():
                 )
             ],
         },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'needed' 'to' 'get' 'some' 'money'+'.'",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Goal,
+                    [Atom("have", Event, E1, "money")],
+                )
+            ],
+        },
         # actions
         {
             "syn": "action(Action) -> obj:desc_object(E1) 'to' ask(E1, E2, E3)",

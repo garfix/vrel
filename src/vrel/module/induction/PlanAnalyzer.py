@@ -57,7 +57,8 @@ class PlanAnalyzer:
             if self.predicted(current_subject, induction_rules, context):
                 break
 
-            if self.check_init_req(chain):
+            # an expected plan is a sufficient explanation, but only if its goal can't be explained any further
+            if self.check_init_req(chain) and not self.has_explanation(current_subject, induction_rules):
                 break
 
             chain.append(Link(current_subject, induction_rules[:]))
@@ -85,6 +86,14 @@ class PlanAnalyzer:
             # empty check
             if a.predicate == "plan" and a.arguments[0] == "variable":
                 return True
+
+    # is there a rule that explains this subject?
+    def has_explanation(self, current_subject: list[Atom], induction_rules: list[InductionRule]):
+        query = make_query(current_subject)
+        for rule in induction_rules:
+            if match(rule.antecedent, query, {}, self.induction_model, self.event_memory) is not None:
+                return True
+        return False
 
     def predicted(
         self,
@@ -134,6 +143,7 @@ class PlanAnalyzer:
         return False
 
     def predicted_no_plan(self, rule_plan, bottom, subject_binding, item_binding, top: list[Atom], context):
+        self.link_nodes(self.add_node(top, context), self.add_node(bottom, context))
         self.store_identity(subject_binding, item_binding, context)
         return True
 

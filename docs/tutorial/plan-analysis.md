@@ -17,6 +17,24 @@ A chain of rules should end in something that is known. "John wanted money" is n
 
 Only then are the goals and plans in the chain remembered, so that the next event can be linked to them. In "He got a gun and walked into the liquor store", the walking is part of the same robbery as the gun.
 
+If a chain reaches a plan that is expected but not yet executed, it may end at the goal of that plan. It only does so if no rule explains this goal; otherwise the chain continues.
+
+## Expected plans
+
+Some events only have a meaning because something is expected. "He told the owner he wanted some money" is a threat when the speaker is about to rob the store, and just a remark when they are not. Two rules express this. The first one creates the expectation: a gun makes it possible to threaten someone, in order to rob a place.
+
+    goal(have(C1, E1, 'gun')) => plan(threaten(C2, E1, E3)) => goal(rob(C4, E1, E2)).
+
+The second one tells how the event can be interpreted:
+
+    tell(C1, E1, E2, C2), want(C2, E1, E3), money(E3) => plan(threaten(C3, E1, E2)).
+
+When the threat is expected, the event becomes an action of that plan, and the owner turns out to be the one who is threatened. Leave out the rule `plan(threaten(...)) => goal(rob(...))`: with it, John would be robbing the store even if he didn't have a gun.
+
+The story doesn't use the word "threaten". To ask questions about it, deduce it from the plan:
+
+    threaten(C1, E1, E2) :- plan(threaten(C1, E1, E2)).
+
 ## Events
 
 A sentence may describe several events: "He got a gun **and** walked into the liquor store". `analyze_plans` receives a list of events, and analyzes them one by one, from left to right.

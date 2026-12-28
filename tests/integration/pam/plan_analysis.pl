@@ -87,13 +87,18 @@ goal(rob(C1, E1, E2)) => goal(have(C2, E1, 'money')).
 
 # He got a gun and walked into the liquor store.
 
-goal(have(C1, E1, 'gun')) => goal(rob(C2, E1, E2)).
+# a gun makes it possible to threaten someone
+goal(have(C1, E1, 'gun')) => plan(threaten(C2, E1, E3)) => goal(rob(C4, E1, E2)).
 plan(obtain(C1, E1, 'gun')) => goal(have(C2, E1, 'gun')).
 get(C1, E1, E2), gun(E2) => plan(obtain(C2, E1, 'gun')).
 
 goal(be_in(C1, E1, E2)) => goal(rob(C2, E1, E2)).
 plan(walk_to(C1, E1, E2)) => goal(be_in(C2, E1, E2)).
 walk(C1, E1), into(C1, E2) => plan(walk_to(C2, E1, E2)).
+
+# He told the owner he wanted some money.
+
+tell(C1, E1, E2, C2), want(C2, E1, E3), money(E3) => plan(threaten(C3, E1, E2)).
 
 
 
