@@ -121,4 +121,14 @@ This holds for the read grammar as well.
 
 Add a rule below it that uses a name or a description, for when the pronoun can't be used.
 
-The mentions in a written sentence count only while that sentence is being written. Afterwards, the saliency of the entities is the same as before.
+The mentions in a written sentence count just like those of the user. After the answer "Yes, John", the user can ask "Did he leave?". This only works if the phrase has a syntactic function. In a short answer, use the function that it has in the full sentence:
+
+```python
+{
+    # John [left]
+    "syn": "s() -> 'Yes,' sub:desc(E1)",
+    "if": [Atom("last_output", "yes", E1)],
+},
+```
+
+A sentence without mentions, like "OK", has no effect on the saliency of the entities.

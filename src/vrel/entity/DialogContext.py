@@ -28,25 +28,23 @@ class DialogContext:
         self.output_participant = None
 
     def start_sentence(self):
-        self.sentence_number += 1
+        """
+        Starts a sentence of the user or the system. A sentence without mentions ("OK") doesn't count
+        """
+        if self.has_mentions(self.sentence_number):
+            self.sentence_number += 1
+
+    def has_mentions(self, sentence_number: int) -> bool:
+        for entity in self.entities:
+            for mention in entity.mentions:
+                if mention.sentence_number == sentence_number:
+                    return True
+        return False
 
     def start_output_sentence(self):
         self.start_sentence()
         self.output_clause = Clause()
         self.output_participant = None
-
-    def end_output_sentence(self):
-        """
-        The mentions in an output sentence count only while that sentence is being generated
-        """
-        entities = []
-        for entity in self.entities:
-            entity.remove_mentions(self.sentence_number)
-            if len(entity.mentions) > 0:
-                entities.append(entity)
-
-        self.entities = entities
-        self.sentence_number -= 1
 
     def add_mention(self, id: Id, syntactic_function: str):
         entity = self.find_entity(id)

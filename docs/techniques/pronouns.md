@@ -40,6 +40,8 @@ This is the salience measure of Lappin and Leass (1994), who halve all weights a
 Mentions of more than four sentences ago are forgotten. An entity without mentions has saliency 0.
 
 - It makes no difference if the entity is mentioned by a name, a description, or a pronoun.
+- It makes no difference who mentions the entity. The sentences of the system count like those of the user.
+- A sentence without mentions, like "OK", doesn't count as a sentence. It does not make entities less salient.
 - Since only different mentions count, an entity that is the subject of two clauses in the same sentence counts as a subject once. A long sentence therefore does not weigh more than a short one.
 - When two entities turn out to be the same, their mentions are combined. The saliency follows from that.
 
@@ -50,6 +52,12 @@ An entity that is mentioned in many sentences becomes more salient than one that
 > John was lost. He was hungry. He was tired. Bill saw him. **He** ...
 
 At the last sentence the saliency of John is 3/16 + 3/8 + 3/4 + 2/2 = 2.3, and that of Bill is 3/2 = 1.5. "He" is John, even though Bill was the last subject.
+
+An answer is a sentence of its own. So what is mentioned in the answer is more recent than what is mentioned in the question:
+
+> Is a block narrower than the green one? - Yes, the red cube. - Is **it** supported?
+
+A short answer leaves out most of the sentence, but its phrases still have a syntactic function: the one they have in the full sentence. "The red cube" is the subject of "the red cube is narrower than the green one".
 
 ## Features
 
@@ -178,6 +186,10 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 **Centering Theory** (Grosz, Joshi and Weinstein, 1995) describes how the focus of attention moves through a text. It ranks entities in the same order: subject, object, others. It looks only at the previous sentence, while saliency looks further back. Their Rule 1 says that if anything in a sentence is written as a pronoun, the center of attention must be as well. Our writing rule does not guarantee this.
 
+**Grosz and Sidner (1986)** describe the attentional state of a discourse, which records what is salient at each point. It belongs to the discourse, not to one of the speakers. In the same way, we keep a single history of mentions for the user and the system.
+
+**Merchant (2004)** analyzes a short answer as a full sentence, of which the rest is not pronounced. This is why its phrases have a syntactic function.
+
 **Binding theory** (Chomsky, 1981) is the origin of the clause rule. Principle B states that a pronoun must be free in its governing category, which is roughly its clause. Principle A states the opposite for reflexive pronouns: they must be bound in that category. Our clause rule combines both. The implied subject is known there as PRO, and the theory that determines who it is as control theory.
 
 **Hobbs (1978)** resolves pronouns without saliency, by searching the parse trees of the current and previous sentences in a fixed order.
@@ -204,16 +216,18 @@ They found the values of the weights to be arbitrary; it is the relation between
 - **Prepositions of place** are an exception to the clause rule: in "John saw a snake near **him**", "him" can be John.
 - **Plurals** and **"it"** are not covered. "It" does not always refer to an entity: "it is raining".
 - **Knowledge of the world** is not used. In "John hit Bill. He fell.", "he" is resolved to John.
-- **The system's own sentences** don't count as mentions once they are finished.
+- **Several answers**: after "What does the box contain? - The blue pyramid and the red pyramid", both are equally salient, and "the pyramid" is ambiguous.
 
 ## References
 
 - Ariel, M. (1990). _Accessing Noun-Phrase Antecedents_. Routledge.
 - Chomsky, N. (1981). _Lectures on Government and Binding_. Foris. For an introduction, see [chapter 15](https://ling.upenn.edu/~beatrice/syntax-textbook/ch15.html) of Santorini and Kroch, _The syntax of natural language_.
 - Grosz, B., Joshi, A. and Weinstein, S. (1995). [Centering: A Framework for Modeling the Local Coherence of Discourse](https://aclanthology.org/J95-2003/). _Computational Linguistics_ 21(2), 203-225.
+- Grosz, B. and Sidner, C. (1986). [Attention, Intentions, and the Structure of Discourse](https://aclanthology.org/J86-3001/). _Computational Linguistics_ 12(3), 175-204.
 - Heim, I. (1982). _The Semantics of Definite and Indefinite Noun Phrases_. PhD thesis, University of Massachusetts, Amherst.
 - Hobbs, J. (1978). Resolving Pronoun References. _Lingua_ 44, 311-338.
 - Lappin, S. and Leass, H. (1994). [An Algorithm for Pronominal Anaphora Resolution](https://aclanthology.org/J94-4002/). _Computational Linguistics_ 20(4), 535-561.
 - Lewis, D. (1979). Scorekeeping in a Language Game. _Journal of Philosophical Logic_ 8, 339-359.
+- Merchant, J. (2004). Fragments and ellipsis. _Linguistics and Philosophy_ 27, 661-738.
 - Russell, B. (1905). On Denoting. _Mind_ 14, 479-493.
 - Vieira, R. and Poesio, M. (2000). [An Empirically Based System for Processing Definite Descriptions](https://aclanthology.org/J00-4003/). _Computational Linguistics_ 26(4), 539-593.

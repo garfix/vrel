@@ -36,13 +36,6 @@ class DialogEntity:
         if mention not in self.mentions:
             self.mentions.append(mention)
 
-    def remove_mentions(self, sentence_number: int):
-        remaining = []
-        for mention in self.mentions:
-            if mention.sentence_number != sentence_number:
-                remaining.append(mention)
-        self.mentions = remaining
-
     def get_saliency(self, sentence_number: int) -> float:
         saliency = 0
         for mention in self.mentions:

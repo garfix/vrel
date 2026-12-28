@@ -30,12 +30,8 @@ class BasicGenerator(SomeGenerator):
         SimpleGrammarRulesParser().parse_write_grammar(rules, self.grammar)
 
     def generate_output(self):
-        dialog_context = self.model.get_dialog_context()
-        dialog_context.start_output_sentence()
-        try:
-            output = self.generate_node([], "s", [], False)
-        finally:
-            dialog_context.end_output_sentence()
+        self.model.get_dialog_context().start_output_sentence()
+        output = self.generate_node([], "s", [], False)
 
         # remove the last output
         self.solver.solve([Atom("clear_output")])

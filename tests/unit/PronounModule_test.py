@@ -67,6 +67,16 @@ class TestReadPronouns(unittest.TestCase):
     def setUp(self):
         self.same_as = SameAsModule()
         model = Model([PersonModule(), self.same_as, PronounModule()])
+        self.model = model
+
+        generator = BasicGenerator(model)
+        generator.add_grammar_rules(
+            [
+                {"syn": "s() -> 'OK'", "if": [Atom("last_output", "ok")]},
+                {"syn": "s() -> 'Yes,' sub:name(E1)", "if": [Atom("last_output", "yes", E1)]},
+                {"syn": "name(E1) -> format(E1)", "format": lambda id: id.id},
+            ]
+        )
 
         parser = BasicParser()
         parser.add_grammar_rules(
@@ -101,7 +111,17 @@ class TestReadPronouns(unittest.TestCase):
             ]
         )
 
-        self.system = BasicSystem(model=model, parser=parser, composer=SemanticComposer(), executor=AtomExecutor())
+        self.system = BasicSystem(
+            model=model,
+            parser=parser,
+            composer=SemanticComposer(),
+            executor=AtomExecutor(),
+            output_generator=generator,
+        )
+
+    def answer(self, *output) -> str:
+        Solver(self.model).solve([Atom("out", *output)])
+        return self.system.get_output()
 
     def read(self, *sentences: str) -> list[str | None]:
         """
@@ -151,6 +171,30 @@ class TestReadPronouns(unittest.TestCase):
         self.assertEqual(
             self.read("John left", "Mary left", "Mary left", "Mary left", "Mary left", "he left"), [None]
         )
+
+    # the sentences of the system
+
+    def test_answer_counts_as_mention(self):
+        self.assertEqual(self.read("Mary left"), [])
+        self.assertEqual(self.answer("yes", BILL), "Yes, Bill")
+        self.assertEqual(self.read("he left"), ["Bill"])
+
+    def test_answer_is_more_recent_than_question(self):
+        self.read("John left")
+        self.answer("yes", BILL)
+        self.assertEqual(self.read("he left"), ["Bill"])
+
+    def test_answer_makes_older_mentions_fade(self):
+        self.read("John left")
+        for _ in range(4):
+            self.answer("yes", MARY)
+        self.assertEqual(self.read("he left"), [None])
+
+    def test_sentence_without_mentions_does_not_count(self):
+        self.read("John left")
+        for _ in range(10):
+            self.assertEqual(self.answer("ok"), "OK")
+        self.assertEqual(self.read("he left"), ["John"])
 
     # clause
 
@@ -303,7 +347,14 @@ class TestWritePronouns(unittest.TestCase):
         self.dialog_context.add_mention(JOHN, "sub")
         self.dialog_context.add_mention(BILL, "obj")
         self.assertEqual(self.write("saw", JOHN, BILL), "John saw him")
+
+    def test_most_salient_object(self):
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.dialog_context.add_mention(BILL, "obj")
         self.assertEqual(self.write("saw", MARY, BILL), "Mary saw Bill")
+        self.setUp()
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.dialog_context.add_mention(BILL, "obj")
         self.assertEqual(self.write("saw", MARY, JOHN), "Mary saw him")
 
     def test_same_participant_twice(self):
@@ -318,16 +369,16 @@ class TestWritePronouns(unittest.TestCase):
     def test_reflexive_part_of_a_participant(self):
         picture = Id("p1", "picture")
         self.assertEqual(self.write("saw_picture", JOHN, JOHN, picture), "John saw a picture of himself")
+        self.setUp()
         self.assertEqual(self.write("saw_picture", MARY, JOHN, picture), "Mary saw a picture of John")
 
     def test_reflexive_most_salient_participant(self):
         self.assertEqual(self.write("introduced", JOHN, BILL, JOHN), "John introduced Bill to himself")
         self.assertEqual(self.write("introduced", JOHN, BILL, BILL), "John introduced Bill to Bill")
 
-    def test_output_does_not_count_afterwards(self):
-        self.write("saw", JOHN, BILL)
-        self.assertEqual(self.dialog_context.entities, [])
-        self.assertEqual(self.write("left", JOHN), "John left")
+    def test_output_counts_afterwards(self):
+        self.assertEqual(self.write("saw", JOHN, BILL), "John saw Bill")
+        self.assertEqual(self.write("left", JOHN), "he left")
 
     def test_nested_clause(self):
         self.dialog_context.add_mention(JOHN, "sub")
