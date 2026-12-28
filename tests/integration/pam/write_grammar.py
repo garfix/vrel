@@ -10,6 +10,8 @@ Event = Variable("Event")
 Method = Variable("Method")
 Plan = Variable("Plan")
 State = Variable("State")
+Step = Variable("Step")
+NextSteps = Variable("NextSteps")
 Name = Variable("Name")
 
 
@@ -35,8 +37,8 @@ def get_write_grammar():
             "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
         {
-            "syn": "s() -> plan(Plan)+'.'",
-            "if": [Atom("last_output", "method", Method), Atom(UNIFICATION, Method, Atom("plan", Plan))],
+            "syn": "s() -> method(Method)+'.'",
+            "if": [Atom("last_output", "method", Method)],
             "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
         {
@@ -182,7 +184,36 @@ def get_write_grammar():
         {
             "syn": "ask(sub:E1, E2, E3) -> 'ask' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
         },
+        # methods
+        {
+            "syn": "method(Method) -> method(Step) 'and' method(NextSteps)",
+            "if": [Atom(UNIFICATION, Method, Atom("and", Step, NextSteps))],
+        },
+        {
+            "syn": "method(Method) -> plan(Plan)",
+            "if": [Atom(UNIFICATION, Method, Atom("plan", Plan))],
+        },
         # plans
+        {
+            "syn": "plan(Plan) -> sub:desc(E1) 'walked'",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Plan,
+                    [Atom("walk_away", Event, E1)],
+                )
+            ],
+        },
+        {
+            "syn": "plan(Plan) -> sub:desc(E1) 'got' 'a' 'gun'",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Plan,
+                    [Atom("obtain", Event, E1, "gun")],
+                )
+            ],
+        },
         {
             "syn": "plan(Plan) -> sub:desc(E1) 'drove' 'over' 'to' obj:desc_object(E2)",
             "if": [

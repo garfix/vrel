@@ -10,13 +10,21 @@ intent_understand(Story) :-
 
 intent_explanation(Question, C1) :-
     resolve_anaphora(Question, Resolved, Unresolved),
-    explain(Resolved, C1, Explanation),
-    out('explanation', Explanation).
+    (
+        explain(Resolved, C1, Explanation),
+        out('explanation', Explanation)
+    ;
+        out('unknown')
+    ).
 
 intent_consequences(Question, C1) :-
     resolve_anaphora(Question, Resolved, Unresolved),
-    find_consequences(Resolved, C1, Consequence),
-    out('consequences', Consequence).
+    (
+        find_consequences(Resolved, C1, Consequence),
+        out('consequences', Consequence)
+    ;
+        out('unknown')
+    ).
 
 intent_happened(Question, C1) :-
     resolve_anaphora(Question, Resolved, Unresolved),

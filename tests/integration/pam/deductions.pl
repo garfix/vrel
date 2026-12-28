@@ -33,3 +33,10 @@ have(C1, E1, E2) :- plan(obtain(C2, E1, E2)).
 have(C1, E2, E3) :- plan(comply(C2, E1, E2, E3)).
 be_near(C1, E1, E2) :- plan(use_vehicle(C2, E1, E2)).
 be_in(C1, E1, E2) :- plan(walk_to(C2, E1, E2)).
+be_away(C1, E1) :- plan(walk_away(C2, E1)).
+
+# ways to perform an action
+
+go(C1, E1) :- plan(walk_to(C2, E1, E2)).
+go_over(C1, E1) :- plan(use_vehicle(C2, E1, E2)).
+leave(C1, E1) :- plan(walk_away(C2, E1)).

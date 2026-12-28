@@ -1,0 +1,231 @@
+# Plan analysis
+
+> John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. The owner gave John the money and John left.
+
+The story doesn't say that this is a robbery. It doesn't mention a threat, and it doesn't tell why the owner gave the money. Yet a reader knows all of this. This page describes a technique that finds the **explanation** of the events in a story: the plans and goals of the people in it.
+
+The technique uses general knowledge about what people want, and what they do to get it. It follows the work of Robert Wilensky (1978) on the program PAM, from which the story is taken.
+
+## Rules
+
+1. **Explanation**. An event is explained by a plan, a plan by a goal, and a goal by a purpose or a cause.
+2. **Prediction before inference**. First try to connect an event to what is already known. Only if that fails, infer something new.
+3. **Expectation**. A goal may create the expectation of a plan. An event that fits an expected plan is interpreted as that plan.
+4. **Identity**. When an event is connected to what is known, the entities in both are the same. The connection is only possible if they can be the same.
+5. **Outcome**. A plan has effects. A goal is fulfilled if it is an effect of a plan that was carried out.
+
+## Explanation
+
+There are three kinds of elements:
+
+- An **event** or **state**: what the story tells. "John got a gun", "Willa was hungry".
+- A **plan**: a method to reach a goal. To threaten someone.
+- A **goal**: a state that someone wants to bring about. To have money.
+
+A rule tells how one element explains another. "A ⇒ B" means: A can be explained by B.
+
+| Rule                                  | Meaning                                                  |
+| ------------------------------------- | -------------------------------------------------------- |
+| get a gun ⇒ plan: obtain a gun        | someone may get a gun because they plan to obtain one    |
+| plan: obtain a gun ⇒ goal: have a gun | someone may plan to obtain a gun because they want one   |
+| goal: rob ⇒ goal: have money          | someone may want to rob a place because they want money  |
+
+An explanation is a chain of such steps. It is complete when it reaches something that is already known: something the story has told, or a part of an earlier explanation.
+
+    John got a gun
+      ⇒ plan: obtain a gun
+        ⇒ goal: have a gun
+          ⇒ plan: threaten someone
+            ⇒ goal: rob a place
+              ⇒ goal: have money
+                ⇒ John wanted money (known)
+
+All goals and plans in the chain are now known as well, and can explain the next event. That is why the store is part of the same robbery as the gun.
+
+If the chain does not reach anything known, the event is not explained, and the chain is dropped. "John got a gun" by itself does not make him a robber.
+
+## Purpose and cause
+
+A goal can be explained in two ways:
+
+| Explained by        | Kind                          | Example                                                        |
+| ------------------- | ----------------------------- | -------------------------------------------------------------- |
+| a goal or a plan    | **purpose** (in order to)     | John wanted a gun in order to threaten someone                 |
+| an event or a state | **cause** (because of)        | the owner didn't want to get hurt, because John threatened them |
+
+The kind follows from the form of the rule: from what is on its right-hand side.
+
+A purpose belongs to the same person. A cause needn't:
+
+- It can be the act of **someone else**. The threat causes the owner's goal of not getting hurt.
+- It can be the person's **own act**. The threat is a crime, and causes John's goal of not getting caught.
+- It can be a **state**. Willa wants to eat, because she is hungry.
+
+A goal with a cause has no further purpose. The distinction keeps the goals of different people apart. If the cause were a purpose, the owner would give the money in order to rob the store.
+
+## Expectation
+
+Some events can only be understood because something is expected. "He told the owner he wanted some money" is a threat if the speaker is about to rob the store. Otherwise it's just a remark.
+
+A goal can enable a plan. If the goal is known, the plan is **expected**:
+
+    goal: have a gun ⇒ expected plan: threaten someone ⇒ goal: rob a place
+
+Another rule tells which events can be interpreted as this plan:
+
+    tell someone that you want money ⇒ plan: threaten them
+
+If the threat is expected, the event carries it out. If it isn't, this rule leads nowhere, and there is no threat.
+
+It may be clear that a goal enables a plan, but not which one. Being in the store is needed for any plan to rob it. This is an **unknown plan**:
+
+    goal: be in a place ⇒ some plan ⇒ goal: rob that place
+
+It is the same plan as any other plan for that goal. If a threat is expected, being in the store becomes a part of it. If nothing is expected yet, the plan remains unknown until another event shows which one it is. So it doesn't matter if John first gets the gun, or first walks into the store.
+
+## Identity
+
+> He told **the owner** he wanted some money. **The owner** gave **John** the money.
+
+An expected plan doesn't say who will be threatened. When the event is interpreted as the threat, it turns out to be the owner. In the same way, the one who gives the money must be the one who was threatened. So plan analysis also resolves references, with knowledge that [reference resolution](pronouns.md) doesn't have.
+
+But a connection may be impossible. Suppose the story had continued with "**John** gave **the owner** the money". To see this as giving in to the threat, John would have to be the owner. This is excluded by the [clause rule](pronouns.md#clause): two participants in one clause are different entities. John told the owner something, so John isn't the owner. The connection is rejected.
+
+## Outcome
+
+A plan has **effects**: the states it brings about. If a plan is carried out, each goal that matches one of its effects is **fulfilled**. It doesn't matter whose goal it is: John has the money because the owner complied.
+
+| Plan           | Effect                                        |
+| -------------- | --------------------------------------------- |
+| obtain a thing | the person has the thing                      |
+| walk to a place | the person is in that place                  |
+| comply         | the person who threatened has what they wanted |
+
+Effects belong to plans, not to events or objects. A newspaper that is used to start a fire is gone; a newspaper that is read is not. So the effects of an event are only known if its plan is known.
+
+A goal that something is _not_ the case, like not getting hurt, is not fulfilled this way. That a plan doesn't mention a state, doesn't mean that it prevents it.
+
+## Default plans
+
+The story doesn't tell how John left. In the absence of other information, a reader assumes that he walked:
+
+    leave ⇒ plan: walk away
+    leave in a car ⇒ plan: drive away
+
+A specific rule takes precedence over a general one. The general rule thus describes the default.
+
+## Answering questions
+
+The explanations form a structure of events, plans and goals. This is the complete structure for the story:
+
+    John wanted money
+      caused   goal (John): have money                  fulfilled by: comply
+        goal (John): rob the store
+          plan: threaten the owner                      he told the owner he wanted some money
+            goal: have a gun                            fulfilled by: obtain
+              plan: obtain a gun                        he got a gun
+            goal: be in the store                       fulfilled by: walk
+              plan: walk to the store                   he walked into the store
+
+    plan: threaten the owner
+      caused   goal (owner): not get hurt
+        plan: comply                                    the owner gave John the money
+      caused   goal (John): not get caught
+        plan: escape
+          goal: be away                                 fulfilled by: walk away
+            plan: walk away                             John left
+
+Three types of questions are answered by following its links in different directions.
+
+**Why?** Go up from the event. The first goal is usually obvious: John got a gun because he wanted to have a gun. So the answer is the second goal. But if the first goal has a cause, that goal is the answer: the owner gave the money because they didn't want to get hurt.
+
+**What were the consequences?** Take the plan that the event is a part of.
+
+- If it fulfilled a goal, the answer is the state that was reached, and the plan that this enabled: John had a weapon, which enabled him to threaten the owner.
+- Otherwise, if it caused a goal, the answer is this goal, and what was done about it: the owner didn't want to get hurt, so they gave John the money.
+
+If there are several, the first one in the story is the answer.
+
+**How?** There are two types of answers.
+
+- The **way** it was done: a plan is a way to perform an action, if the action can be deduced from it. If you walk to a place, you go there. So "how did John go to the store?" is answered by: he walked. But not every plan is a way. Someone who escapes may also hide, so escaping doesn't tell how John left. And to obtain a gun is just another name for getting one. Which actions can be deduced from a plan is part of the knowledge about that plan.
+- The **preparation**: the plans that fulfilled the goals below the plan. "How did John threaten the owner?" He got a gun and he walked to the store.
+
+The preparation is given if the plan is not a way to perform the action. If there is no preparation either, the answer isn't known. The story doesn't tell how John got the gun.
+
+## The algorithm
+
+For each event of the story, from left to right. X is the thing to be explained; it starts as the event.
+
+1. **Prediction**. Is there a rule X ⇒ B, or X ⇒ plan ⇒ B, for which B is known, the plan can be the one that is expected for B, and the entities can be the same? Then connect X to B or to that plan. The explanation is complete.
+2. Is X a plan that was expected? Then the explanation is complete.
+3. Is X the goal of a plan that has just become expected, and is there no rule that explains X? Then the explanation is complete as well.
+4. **Inference**. Otherwise, apply a rule X ⇒ B, or X ⇒ plan ⇒ B, and connect X to B. In the second case, the plan becomes expected. Continue with B as the new X.
+5. If there is no rule, go back to the last step that has another rule, and try that one. If there is none, the event isn't explained.
+
+If the event is explained, everything in the chain becomes known. If the event carries out a plan, the outcomes of the goals are determined. If the event isn't explained, only the event itself becomes known.
+
+A rule for an event doesn't apply to a plan, even if the event can be deduced from that plan. Otherwise "leave ⇒ plan: walk away" would apply to its own result.
+
+## Example
+
+| Event                                  | Chain                                                                          | Ends in                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- |
+| John wanted money.                     | -                                                                              | not explained, but known from now on      |
+| He got a gun                           | obtain a gun, have a gun, (expected: threaten), rob, have money                 | "John wanted money"                       |
+| and walked into the liquor store.      | walk to the store, be in the store                                             | the expected threat                       |
+| He told the owner he wanted some money. | threaten the owner                                                             | the expected threat, now carried out      |
+| The owner gave John the money          | comply, not get hurt                                                           | cause: the threat                         |
+| and John left.                         | walk away, be away, escape, not get caught                                     | cause: the threat, which is a crime       |
+
+## Relation to other work
+
+**Wilensky (1978)** is the source of this technique. In _Understanding Goal-Based Stories_, his PhD thesis, an event is explained by a plan, a plan by a goal, and a goal by a plan it is instrumental to, or by a _theme_ (p. 33). The algorithm first tries to connect the event to what is known, and otherwise infers a plan and a goal, until something known is reached (p. 31). Other similarities:
+
+- Two kinds of reasons: a goal can be instrumental to a plan, or arise from a theme like hunger (p. 32).
+- A goal may be instrumental to an unknown plan, that is filled in later (p. 38-39).
+- A gun predicts a threat, and this prediction is why a polite request is understood as one (p. 21-22).
+- A _preservation goal_ like not getting hurt only becomes active when there is a threat (p. 61). It can be caused by someone else (p. 200), or by one's own plan (p. 131). In the robbery, John wants to preserve his freedom now that he has broken the law (p. 23).
+- COMPLY is the plan of giving in to a threat (p. 200).
+- Each goal has an outcome (p. 21-23), and consequences belong to plans (p. 238). The newspaper is his example.
+- PAM assumes that John walked when he left (p. 23).
+
+Differences:
+
+- **Cause.** Wilensky gives a goal that is caused by a threat both a _source_, the preservation theme, and an _initiator_, the threat (p. 201). We have a single cause. For the owner it is the initiator, for Willa it is the theme. This is simpler, but the theme behind the owner's goal can't be asked for.
+- **Outcome.** In the thesis goals can also be abandoned: the owner gives up the goal of keeping the money (p. 23). We only have fulfilled goals.
+- **Defaults.** A default plan can be stored with a goal: buying is the default for getting an object (p. 115). We store it with the event, because the analysis starts there.
+- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We don't cover these yet.
+- **Questions.** The questions and most of the answers are from the thesis (p. 24-25), but it doesn't explain how the answers are found. Our method is an interpretation. One answer is different: in the thesis, the gun enables John to rob the store; here, to threaten the owner. The gun is needed for the threat, and the threat for the robbery.
+- **Identity.** The use of the clause rule to reject an explanation is our addition.
+
+**Schank and Abelson (1977)** introduced the plans, goals and themes that Wilensky uses, including plans like ASK and THREATEN.
+
+**Schank and Riesbeck (1981)** contains Micro PAM, a small version of PAM. Our prediction and inference are based on it.
+
+**Fikes and Nilsson (1971)** describe an action by its preconditions and effects, in their planner STRIPS. The goals below a plan are like its preconditions. A planner searches for actions that lead to a goal; plan analysis searches for a goal that led to the actions.
+
+**Kautz and Allen (1986)** treat plan recognition as the search for a minimal explanation: a minimal set of plans that covers the events. We don't compare explanations. By connecting an event to what is known, before inferring something new, we also avoid unnecessary plans, but without a guarantee that the explanation is minimal.
+
+**Hobbs, Stickel, Appelt and Martin (1993)** interpret a text by finding the best explanation of why it would be true. This is _abduction_: reasoning from an observation to its explanation. Our inference is abductive as well, since a rule tells what _can_ explain an event, not what must. Their method also resolves references as a by-product, and weighs alternative explanations by their cost, which we don't.
+
+## Limitations
+
+- **The first explanation is chosen.** Alternatives are only tried if a chain leads nowhere. An explanation is not withdrawn if a later event contradicts it.
+- **Weak evidence.** If John wants money and enters a store, this is enough to infer a robbery, even without a gun.
+- **Failure.** Goals can't fail or be abandoned. A refusal has no meaning yet.
+- **Preventing something** has no outcome. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized.
+- **A single explanation.** A goal has one purpose or cause, and there is one expected plan for each goal.
+- **Identity.** People who never occur in the same clause can be mistaken for each other. If a customer had left the store, they could be taken for John.
+- **Assumptions** are not marked. The answer is "he walked", not "he probably walked".
+- **Time** plays no role, except for the order of the events. If John leaves days later, it is still an escape.
+- **Unexplained events** have no effects. If the owner gives John money without a threat, his goal of having money is not fulfilled.
+
+## References
+
+- Fikes, R. and Nilsson, N. (1971). [STRIPS: A New Approach to the Application of Theorem Proving to Problem Solving](https://ijcai.org/proceedings/1971/63). _Artificial Intelligence_ 2, 189-208.
+- Hobbs, J., Stickel, M., Appelt, D. and Martin, P. (1993). [Interpretation as Abduction](https://www.sri.com/publication/speech-natural-language-pubs/interpretation-as-abduction/). _Artificial Intelligence_ 63, 69-142.
+- Kautz, H. and Allen, J. (1986). [Generalized Plan Recognition](https://mlanthology.org/aaai/1986/kautz1986aaai-generalized). _Proceedings of AAAI-86_, 32-37.
+- Schank, R. and Abelson, R. (1977). _Scripts, Plans, Goals, and Understanding_. Lawrence Erlbaum.
+- Schank, R. and Riesbeck, C. (1981). _Inside Computer Understanding: Five Programs Plus Miniatures_. Lawrence Erlbaum.
+- Wilensky, R. (1978). _Understanding Goal-Based Stories_. PhD thesis, Yale University. Research Report 140.

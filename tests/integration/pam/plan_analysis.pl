@@ -92,7 +92,8 @@ goal(have(C1, E1, 'gun')) => plan(threaten(C2, E1, E3)) => goal(rob(C4, E1, E2))
 plan(obtain(C1, E1, 'gun')) => goal(have(C2, E1, 'gun')).
 get(C1, E1, E2), gun(E2) => plan(obtain(C2, E1, 'gun')).
 
-goal(be_in(C1, E1, E2)) => goal(rob(C2, E1, E2)).
+# being in the store is needed for some plan to rob it
+goal(be_in(C1, E1, E2)) => plan() => goal(rob(C2, E1, E2)).
 plan(walk_to(C1, E1, E2)) => goal(be_in(C2, E1, E2)).
 walk(C1, E1), into(C1, E2) => plan(walk_to(C2, E1, E2)).
 
@@ -112,7 +113,10 @@ give(C1, E1, E2, E3), money(E2) => plan(comply(C2, E1, E3, 'money')).
 # the cause is what John did himself
 goal(not(caught(C1, E1))) => crime(C2, E1).
 plan(escape(C1, E1)) => goal(not(caught(C2, E1))).
-leave(C1, E1) => plan(escape(C2, E1)).
+goal(be_away(C1, E1)) => plan(escape(C2, E1)).
+# walking is the default; place rules for more specific ways to leave below this one
+plan(walk_away(C1, E1)) => goal(be_away(C2, E1)).
+leave(C1, E1) => plan(walk_away(C2, E1)).
 
 
 

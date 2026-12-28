@@ -9,6 +9,10 @@ if TYPE_CHECKING:
     from vrel.module.induction.PlanNode import PlanNode
 
 
+def is_unknown_plan(plan: Atom) -> bool:
+    return plan.predicate == "plan" and len(plan.arguments) == 0
+
+
 class PlanNode(ExplanationNode):
     plan: Atom
     subepisodes: list["GoalNode"]
@@ -36,6 +40,13 @@ class PlanNode(ExplanationNode):
 
     def add_potential_plan(self, plan: Atom):
         self.potential_plans.append(plan)
+
+    def set_potential_plan(self, plan: Atom):
+        self.potential_plans = [plan]
+
+    # is it known that there is a plan, but not which one? a rule expresses this as `plan()`
+    def is_unknown(self):
+        return self.is_empty() and len(self.potential_plans) > 0 and is_unknown_plan(self.potential_plans[0])
 
     def is_empty(self):
         return self.plan.predicate == "plan" and self.plan.arguments[0] == "variable"

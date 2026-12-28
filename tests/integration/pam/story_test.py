@@ -163,7 +163,7 @@ class TestStory(unittest.TestCase):
 
     def test_predicted_event_is_linked(self):
         """
-        Being in the store is part of the robbery that was expected
+        Being in the store is part of the plan that was expected for the robbery
         """
         system = create_system()
         system.enter(SentenceRequest("John wanted money. He got a gun and walked into the liquor store."))
@@ -172,7 +172,7 @@ class TestStory(unittest.TestCase):
         be_in = self.find_goals(system, "be_in")
         self.assertEqual(len(robberies), 1)
         self.assertEqual(len(be_in), 1)
-        self.assertIs(be_in[0].parent, robberies[0])
+        self.assertIs(be_in[0].parent.parent, robberies[0])
 
     def test_outcome(self):
         """
@@ -221,6 +221,84 @@ class TestStory(unittest.TestCase):
                 "What were the consequences of John threatening the shopkeeper?",
                 "He didn't want to get caught so he left.",
             ],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_preparation(self):
+        """
+        A plan is made possible by the goals that were fulfilled for it, in the order of the story
+        """
+        threat = " He told the owner he wanted some money."
+        question = "How did John threaten the owner?"
+
+        session = [
+            ["John wanted money. He got a gun and walked into the liquor store." + threat, "OK"],
+            [question, "He got a gun and he walked to the liquor store."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+        # the plan is still unknown when John walks into the store
+        system = create_system()
+        session = [
+            ["John wanted money. He walked into the liquor store. He got a gun." + threat, "OK"],
+            [question, "He walked to the liquor store and he got a gun."],
+        ]
+        DialogTester(self, session, system).run()
+        self.assertEqual(len(self.find_goals(system, "rob")), 1)
+
+        session = [
+            [
+                "John was lost. He pulled over to a farmer standing by the side of the road. He asked him where he was.",
+                "OK",
+            ],
+            ["How did John ask a farmer to tell him where he was?", "He drove over to him."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_no_threat_without_gun(self):
+        """
+        Being in the store is not enough to make it a threat
+        """
+        session = [
+            [
+                "John wanted money. He walked into the liquor store. He told the owner he wanted some money.",
+                "OK",
+            ],
+            ["Why did John threaten the owner?", "I don't know."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_method(self):
+        """
+        A plan only tells how something was done, if the action can be deduced from the plan
+        """
+        story = (
+            "John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. "
+            + "The owner gave John the money and John left."
+        )
+        session = [
+            [story, "OK"],
+            # the default
+            ["How did John leave?", "He walked."],
+            ["How did John go to the liquor store?", "He walked to the liquor store."],
+            # these plans tell why it was done
+            ["How did John get a gun?", "I don't know."],
+            ["How did the shopkeeper give John the money?", "I don't know."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_unknown(self):
+        """
+        The story doesn't tell why the owner left, or what came of it
+        """
+        session = [
+            [
+                "John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. The owner left.",
+                "OK",
+            ],
+            ["Why did the owner leave?", "I don't know."],
+            ["What were the consequences of John threatening the owner?", "I don't know."],
+            ["How did the owner leave?", "I don't know."],
         ]
         DialogTester(self, session, create_system()).run()
 

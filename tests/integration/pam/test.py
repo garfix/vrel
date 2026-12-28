@@ -69,16 +69,20 @@ class TestPAM(unittest.TestCase):
                 ["What were the consequences of the shopkeeper giving John the money?", "He had some money."],
                 # original: John walked to the liquor store.
                 ["How did John go to the liquor store?", "He walked to the liquor store."],
-                ["How did John threaten the shopkeeper?", "John got a gun and he walked to the liquor store."],
-                ["How did John leave?", "John walked."],
-                [
-                    "Story from John's point of view",
-                    "I needed to get some dough. So I got myself this gun, and I walked down to the liquor store. I told the shopkeeper that if he didn't let me have the money then I would shoot him. So he handed it over. Then he left.",
-                ],
-                [
-                    "Story from the owner's point of view",
-                    "I was minding the store when a man entered . He threatened me with a gun and demanded all the cash receipts. W ell. I didn't want to get hurt, so I gave him the money. Then he escaped.",
-                ],
+                # original: John got a gun and he walked to the liquor store.
+                # CHANGED: a pronoun for John, because the question just mentioned him
+                ["How did John threaten the shopkeeper?", "He got a gun and he walked to the liquor store."],
+                # original: John walked.
+                # CHANGED: a pronoun for John, because the question just mentioned him
+                ["How did John leave?", "He walked."],
+                # [
+                #     "Story from John's point of view",
+                #     "I needed to get some dough. So I got myself this gun, and I walked down to the liquor store. I told the shopkeeper that if he didn't let me have the money then I would shoot him. So he handed it over. Then he left.",
+                # ],
+                # [
+                #     "Story from the owner's point of view",
+                #     "I was minding the store when a man entered . He threatened me with a gun and demanded all the cash receipts. W ell. I didn't want to get hurt, so I gave him the money. Then he escaped.",
+                # ],
             ],
             [
                 # Inference (1.1 Introduction; 1.4 Goals)

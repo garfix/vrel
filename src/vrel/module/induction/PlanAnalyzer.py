@@ -13,7 +13,7 @@ from vrel.module.induction.ActionNode import ActionNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import FULFILLED, GoalNode
 from vrel.module.induction.Link import Link
-from vrel.module.induction.PlanNode import PlanNode
+from vrel.module.induction.PlanNode import PlanNode, is_unknown_plan
 from vrel.module.induction.clause_check import can_be_identical
 from vrel.module.induction.find_event import find_event
 from vrel.module.induction.match import match
@@ -124,11 +124,18 @@ class PlanAnalyzer:
         node = self.find_node(current_subject)
         return isinstance(node, PlanNode) and node.parent is not None
 
+    def match_antecedent(self, rule: InductionRule, subject: list[Atom]) -> dict | None:
+        # a rule for an event doesn't apply to a goal or plan, even if the event can be deduced from it
+        if subject[0].predicate in ["goal", "plan"] and rule.antecedent[0].predicate not in ["goal", "plan"]:
+            return None
+
+        return match(rule.antecedent, subject, {}, self.induction_model, self.event_memory)
+
     # is there a rule that explains this subject?
     def has_explanation(self, current_subject: list[Atom], induction_rules: list[InductionRule]):
         query = make_query(current_subject)
         for rule in induction_rules:
-            if match(rule.antecedent, query, {}, self.induction_model, self.event_memory) is not None:
+            if self.match_antecedent(rule, query) is not None:
                 return True
         return False
 
@@ -147,7 +154,7 @@ class PlanAnalyzer:
         for rule in induction_rules:
 
             # match the antecedent to the current subject
-            subject_binding = match(rule.antecedent, current_subject_query, {}, self.induction_model, self.event_memory)
+            subject_binding = self.match_antecedent(rule, current_subject_query)
             if subject_binding is not None:
 
                 # bind constants, but not id's, because their identity has not yet been established, so they will seem different,
@@ -201,6 +208,11 @@ class PlanAnalyzer:
         if not self.can_be_identical(subject_binding, plan_binding, context):
             return False
 
+        # now it is known which plan it is
+        if plan_node.is_unknown() and not is_unknown_plan(rule_plan[0]):
+            plan = bind_variables(rule_plan[0], item_binding | subject_binding)
+            plan_node.set_potential_plan(generate_constants(plan, self.variable_generator, {}))
+
         self.link_nodes(plan_node, bottom_node)
 
         self.store_identity(subject_binding, plan_binding, context)
@@ -210,6 +222,10 @@ class PlanAnalyzer:
         return True
 
     def plan_match(self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict) -> dict | None:
+
+        # an unknown plan can be any plan
+        if plan_node.is_unknown() or is_unknown_plan(rule_plan[0]):
+            return {}
 
         if not plan_node.is_empty():
             plan = plan_node.get_atom()
@@ -262,7 +278,7 @@ class PlanAnalyzer:
         while len(rules) > 0:
             last_rule = rules.pop()
             cs = make_query(current_subject)
-            binding = match(last_rule.antecedent, cs, {}, self.induction_model, self.event_memory)
+            binding = self.match_antecedent(last_rule, cs)
 
             # if the combination of antecedent and binding has happened before, skip it
             hash = hash_it([last_rule.antecedent, binding])
@@ -447,11 +463,23 @@ class PlanAnalyzer:
     def describe_caused_goal(self, goal: GoalNode) -> Atom:
         content = goal.get_atom().arguments[0]
 
-        for plan_id in goal.attempts:
-            for action_id in self.nodes[plan_id].get_actions():
-                return Atom("caused", content, [self.nodes[action_id].get_atom()])
+        action = self.find_first_action(goal)
+        if action is None:
+            return Atom("caused", content)
 
-        return Atom("caused", content)
+        return Atom("caused", content, [action.get_atom()])
+
+    # the first action that was performed for a goal or plan, or for one of the steps below it
+    def find_first_action(self, node: GoalNode | PlanNode) -> ExplanationNode | None:
+        if isinstance(node, PlanNode) and len(node.get_actions()) > 0:
+            return self.nodes[node.get_actions()[0]]
+
+        for child_id in node.get_subepisodes():
+            action = self.find_first_action(self.nodes[child_id])
+            if action is not None:
+                return action
+
+        return None
 
     def get_goals(self) -> list[GoalNode]:
         goals = []
@@ -465,15 +493,30 @@ class PlanAnalyzer:
         if event is None:
             return None
 
-        # the plan that the event is a part of
-        plan = event.parent
+        plan = event if isinstance(event, PlanNode) else event.parent
         if not isinstance(plan, PlanNode) or plan.is_empty():
             return None
 
-        # an action that is a plan by itself doesn't tell how it was done
-        action = event.get_atom()
-        for step in plan.get_atom().arguments[0]:
-            if step.predicate == action.predicate and step.arguments == action.arguments:
-                return None
+        # a plan is not a way to perform itself
+        if event is not plan and self.is_way_to(plan, question[0]):
+            return plan.get_atom()
 
-        return plan.get_atom()
+        # the plan doesn't tell how it was done; tell what was done to make it possible
+        return self.get_preparation(plan)
+
+    # a plan is a way to perform an action if the action can be deduced from it: who walks to a place, goes there
+    def is_way_to(self, plan: PlanNode, action: Atom) -> bool:
+        return self.has_effect(plan, [Atom(action.predicate, *action.arguments)])
+
+    # the plans that fulfilled the goals of this plan, in the order of the story: plan1, or and(plan1, and(plan2, plan3))
+    def get_preparation(self, plan: PlanNode) -> Atom | None:
+        preparation = None
+        for goal_id in reversed(plan.get_subepisodes()):
+            goal = self.nodes[goal_id]
+            if goal.outcome == FULFILLED:
+                step = goal.outcome_plan.get_atom()
+                if preparation is None:
+                    preparation = step
+                else:
+                    preparation = Atom("and", step, preparation)
+        return preparation
