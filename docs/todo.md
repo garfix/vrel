@@ -1,5 +1,7 @@
 ## todo
 
+Create an interactive React application that shows the inner workings.
+
 Zelfs al zeg ik dat farmers altijd male zijn, dan staat farmer(..) nog niet in de database om te checken.
 Kan "him" nu niet meer resolven, omdat er niet bekend is dat the farmer een man is
 

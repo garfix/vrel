@@ -79,6 +79,16 @@ def get_write_grammar():
                 )
             ],
         },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'rob' obj:desc_object(E2)+'.'",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Goal,
+                    [Atom("rob", Event, E1, E2)],
+                )
+            ],
+        },
         # actions
         {
             "syn": "action(Action) -> obj:desc_object(E1) 'to' ask(E1, E2, E3)",
@@ -101,6 +111,16 @@ def get_write_grammar():
                     UNIFICATION,
                     Plan,
                     [Atom("use_vehicle", Event, E1, E2)],
+                )
+            ],
+        },
+        {
+            "syn": "plan(Plan) -> sub:desc(E1) 'walked' 'to' obl:desc_object(E2)",
+            "if": [
+                Atom(
+                    UNIFICATION,
+                    Plan,
+                    [Atom("walk_to", Event, E1, E2)],
                 )
             ],
         },
@@ -181,6 +201,10 @@ def get_write_grammar():
         {
             "syn": "desc_object(E1) -> 'the' 'farmer'",
             "if": [Atom("farmer", E1)],
+        },
+        {
+            "syn": "desc_object(E1) -> 'the' 'liquor' 'store'",
+            "if": [Atom("liquor_store", E1)],
         },
         {
             "syn": "desc_object(E1) -> 'them'",

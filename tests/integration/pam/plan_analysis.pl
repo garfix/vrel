@@ -80,6 +80,22 @@ plan(ask(C1, E1, E2, F1)) => goal(know(C2, E1, F1)).
 ask(C1, E1, E2, F1) => plan(ask(C1, E1, E2, F1)).
 
 
+# John wanted money.
+
+goal(have(C1, E1, 'money')) => want(C2, E1, E2), money(E2).
+goal(rob(C1, E1, E2)) => goal(have(C2, E1, 'money')).
+
+# He got a gun and walked into the liquor store.
+
+goal(have(C1, E1, 'gun')) => goal(rob(C2, E1, E2)).
+plan(obtain(C1, E1, 'gun')) => goal(have(C2, E1, 'gun')).
+get(C1, E1, E2), gun(E2) => plan(obtain(C2, E1, 'gun')).
+
+goal(be_in(C1, E1, E2)) => goal(rob(C2, E1, E2)).
+plan(walk_to(C1, E1, E2)) => goal(be_in(C2, E1, E2)).
+walk(C1, E1), into(C1, E2) => plan(walk_to(C2, E1, E2)).
+
+
 
 # know_location: goal(know(C1, E1, location(C2, E1, L1)))
 # at_location: goal(be_at(C1, E1, L2))

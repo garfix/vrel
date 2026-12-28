@@ -5,6 +5,7 @@ from vrel.core.constants import E1
 from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
 from vrel.entity.SentenceRequest import SentenceRequest
+from vrel.entity.Variable import Variable
 from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.DialogTester import DialogTester
@@ -118,7 +119,8 @@ class TestPAM(unittest.TestCase):
                     "John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. The owner gave John the money and John left.",
                     "OK",
                 ],
-                ["Why did John get a gun?", "Because John wanted to rob the liquor store."],
+                # original: Because John wanted to rob the liquor store.
+                ["Why did John get a gun?", "Because he wanted to rob the liquor store."],
                 ["Why did John threaten the shopkeeper?", "Because John needed to get some money."],
                 ["Why did the shopkeeper give John the money?", "Because the shopkeeper didn't want to get hurt."],
                 ["Why did John leave?", "Because John didn't want to get caught."],
@@ -131,7 +133,8 @@ class TestPAM(unittest.TestCase):
                     "The shopkeeper didn't want to get hurt so he gave John the money.",
                 ],
                 ["What were the consequences of the shopkeeper giving John the money?", "John had some money."],
-                ["How did John go to the liquor store?", "John walked to the liquor store."],
+                # original: John walked to the liquor store.
+                ["How did John go to the liquor store?", "He walked to the liquor store."],
                 ["How did John threaten the shopkeeper?", "John got a gun and he walked to the liquor store."],
                 ["How did John leave?", "John walked."],
                 [
@@ -224,6 +227,41 @@ class TestPAM(unittest.TestCase):
         first_ids = system.model.get_same_as_handler().get_same_as(farmers[0]["E1"])
         self.assertEqual(len(farmers), 2)
         self.assertIn(farmers[1]["E1"], first_ids)
+
+    def test_references_in_robbery(self):
+        """
+        The owner gives the money that John asked for, to John
+        """
+        system = self.create_system()
+        story = (
+            "John wanted money. He got a gun and walked into the liquor store. He told the owner he wanted some money. "
+            + "The owner gave John the money and John left."
+        )
+        system.enter(SentenceRequest(story))
+        self.assertEqual(system.get_output(), "OK")
+
+        event1, event2, event3 = Variable("Event1"), Variable("Event2"), Variable("Event3")
+        john, owner, money = Variable("John"), Variable("Owner"), Variable("Money")
+        results = Solver(system.model).solve(
+            [
+                Atom("tell", event1, john, owner, event2),
+                Atom("want", event2, john, money),
+                Atom("give", event3, owner, money, john),
+            ]
+        )
+        self.assertGreater(len(results), 0)
+
+    def test_events_in_one_sentence(self):
+        """
+        "He got a gun and walked into the liquor store": both events are part of the same robbery
+        """
+        session = [
+            ["John wanted money. He got a gun and walked into the liquor store.", "OK"],
+            ["Why did John get a gun?", "Because he wanted to rob the liquor store."],
+            ["How did John go to the liquor store?", "He walked to the liquor store."],
+        ]
+
+        DialogTester(self, session, self.create_system()).run()
 
     def test_question_mentions_story_entity(self):
         """

@@ -4,6 +4,10 @@ restaurant_guide(E1) :- michelin_guide(E1).
 
 go_over(C1, E1) :- pull_over(C1, E1).
 
+go(C1, E1) :- walk(C1, E1).
+
+to(C1, E2) :- into(C1, E2).
+
 
 # todo: add `where()`?
 tell(X, B, C, D) :- ask(Y, C, B, D).

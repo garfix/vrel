@@ -61,6 +61,21 @@ def get_read_grammar():
             "sem": lambda np, vp: Atom("intent_understand", [vp.mod(np)]),
         },
         {
+            # He got a gun and walked into the liquor store.
+            "syn": "decl(C1) -> sub:np(E1) pred:vp(C1, E1) and_vp(C2, E1)+'.'",
+            "sem": lambda np, vp, and_vp: Atom("intent_understand", [vp.mod(np), and_vp]),
+        },
+        {
+            # The owner gave John the money and John left.
+            "syn": "decl(C1) -> decl_clause(C1) 'and' decl_clause(C2)+'.'",
+            "sem": lambda clause1, clause2: Atom("intent_understand", [clause1, clause2]),
+        },
+        {
+            # a clause of its own, with the same subject
+            "syn": "and_vp(C1, sub:E1) -> 'and' vp(C1, E1)",
+            "sem": lambda vp: vp,
+        },
+        {
             "syn": "decl_clause(C1) -> sub:nominal(E1) pred:vp(C1, E1)",
             "sem": lambda np, vp: vp.mod(np),
         },
@@ -102,6 +117,15 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2, E3) -> 'ask'", "sem": lambda: Atom("ask", C1, E1, E2, E3)},
         {"syn": "verb(C1, E1, E2, E3) -> 'asked'", "sem": lambda: Atom("ask", C1, E1, E2, E3)},
         {"syn": "verb(C1, E1, E2, E3) -> 'tell'", "sem": lambda: Atom("tell", C1, E1, E2, E3)},
+        {"syn": "verb(C1, E1) -> 'go'", "sem": lambda: Atom("go", C1, E1)},
+        {"syn": "verb(C1, E1) -> 'walked'", "sem": lambda: Atom("walk", C1, E1)},
+        {"syn": "verb(C1, E1) -> 'left'", "sem": lambda: Atom("leave", C1, E1)},
+        {"syn": "verb(C1, E1, E2) -> 'wanted'", "sem": lambda: Atom("want", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'get'", "sem": lambda: Atom("get", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'got'", "sem": lambda: Atom("get", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2, E3) -> 'told'", "sem": lambda: Atom("tell", C1, E1, E2, E3)},
+        # gave [E2:John] [E3:the money]: the receiver comes first
+        {"syn": "verb(C1, E1, E2, E3) -> 'gave'", "sem": lambda: Atom("give", C1, E1, E3, E2)},
         # verb continuous
         {"syn": "verb_continuous(C1, E1) -> 'standing'", "sem": lambda: Atom("stand", C1, E1)},
         {"syn": "verb_continuous(C1, E1) -> 'pulling' 'over'", "sem": lambda: Atom("pull_over", C1, E1)},
@@ -125,6 +149,7 @@ def get_read_grammar():
         {"syn": "pp(E1) -> preposition(E1, E2) obl:np(E2)", "sem": lambda preposition, np: preposition.mod(np)},
         # preposition
         {"syn": "preposition(E1, E2) -> 'to'", "sem": lambda: Atom("to", E1, E2)},
+        {"syn": "preposition(E1, E2) -> 'into'", "sem": lambda: Atom("into", E1, E2)},
         {"syn": "preposition(E1, E2) -> 'by'", "sem": lambda: Atom("by", E1, E2)},
         {"syn": "preposition(E1, E2) -> 'of'", "sem": lambda: Atom("of", E1, E2)},
         # nbar
@@ -145,9 +170,15 @@ def get_read_grammar():
             "syn": "noun_clause(C1, sub:E1) -> 'to' vp(C1, E1)",
             "sem": lambda vp: vp,
         },
+        {
+            # he told the owner [he wanted some money]
+            "syn": "noun_clause(C1) -> decl_clause(C1)",
+            "sem": lambda decl_clause: decl_clause,
+        },
         # determiner
         {"syn": "det(E1) -> 'a'", "sem": lambda: None},
         {"syn": "det(E1) -> 'an'", "sem": lambda: None},
+        {"syn": "det(E1) -> 'some'", "sem": lambda: None},
         # noun
         {"syn": "noun(E1) -> proper_noun(E1)", "sem": lambda proper_noun: proper_noun},
         {"syn": "noun(E1) -> 'michelin' 'guide'", "sem": lambda: Atom("michelin_guide", E1)},
@@ -155,6 +186,10 @@ def get_read_grammar():
         {"syn": "noun(E1) -> 'farmer'", "sem": lambda: Atom("farmer", E1)},
         {"syn": "noun(E1) -> 'side'", "sem": lambda: Atom("side", E1)},
         {"syn": "noun(E1) -> 'road'", "sem": lambda: Atom("road", E1)},
+        {"syn": "noun(E1) -> 'money'", "sem": lambda: Atom("money", E1)},
+        {"syn": "noun(E1) -> 'gun'", "sem": lambda: Atom("gun", E1)},
+        {"syn": "noun(E1) -> 'liquor' 'store'", "sem": lambda: Atom("liquor_store", E1)},
+        {"syn": "noun(E1) -> 'owner'", "sem": lambda: Atom("owner", E1)},
         # pronoun
         {
             "syn": "pronoun(E1) -> 'she'",

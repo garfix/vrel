@@ -142,7 +142,9 @@ class InductionModule(SomeModule):
         query = make_query(atoms)
         self.plan_analyzer.dialog.extend(query)
 
-        self.plan_analyzer.justify(atoms, self.plan_analyzer_rules, context)
+        # a sentence may describe several events
+        for atom in atoms:
+            self.plan_analyzer.justify([atom], self.plan_analyzer_rules, context)
 
         return [[None]]
 

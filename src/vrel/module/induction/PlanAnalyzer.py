@@ -111,7 +111,7 @@ class PlanAnalyzer:
                 for item in self.known_facts:
 
                     # match the consequent to the known item
-                    item_binding = match(rule.consequent, item, sb, self.induction_model, self.event_memory)
+                    item_binding = match(rule.consequent, make_query(item), sb, self.induction_model, self.event_memory)
 
                     if item_binding is not None:
 

@@ -11,6 +11,16 @@ The first ones have an antecedent and consequent, the latter has an antecedent, 
 
 The plan is potential, and will later be formed into a list of multiple plans.
 
+A chain of rules should end in something that is known. "John wanted money" is not explained by anything else; it is what the robbery is explained by. So it is the consequent of a rule, not the antecedent:
+
+    goal(have(C1, E1, 'money')) => want(C2, E1, E2), money(E2).
+
+Only then are the goals and plans in the chain remembered, so that the next event can be linked to them. In "He got a gun and walked into the liquor store", the walking is part of the same robbery as the gun.
+
+## Events
+
+A sentence may describe several events: "He got a gun **and** walked into the liquor store". `analyze_plans` receives a list of events, and analyzes them one by one, from left to right.
+
 ## Two phases
 
 For each new `current_subject` 2 ways are tried to create new connections: prediction and inference. Prediction is tried first, and when it succeeds, the plan analysis succeeds. If not, inference is tried.
