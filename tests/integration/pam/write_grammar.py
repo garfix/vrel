@@ -1,3 +1,6 @@
+from vrel.entity.Variable import Variable
+
+
 def get_write_grammar():
     return [
         # sentences
@@ -20,8 +23,8 @@ def get_write_grammar():
             "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
         {
-            "syn": "s() -> method(Method)+'.'",
-            "if": "last_output('method', Method)",
+            "syn": "s() -> method(Steps)+'.'",
+            "if": "last_output('method', Steps)",
             "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
         {
@@ -115,12 +118,9 @@ def get_write_grammar():
         },
         # methods
         {
-            "syn": "method(Method) -> method(Step) 'and' method(NextSteps)",
-            "if": "Method = and(Step, NextSteps)",
-        },
-        {
-            "syn": "method(Method) -> plan(Plan)",
-            "if": "Method = plan(Plan)",
+            "syn": "method(Steps) -> plan(Steps)",
+            "list_element": Variable("Steps"),
+            "list_combine": lambda plans: " and ".join(plans),
         },
         # plans
         {

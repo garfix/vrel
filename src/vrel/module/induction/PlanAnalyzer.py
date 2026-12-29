@@ -481,18 +481,19 @@ class PlanAnalyzer:
                 goals.append(node)
         return goals
 
-    def find_plan(self, question: list[Atom], context: ExecutionContext) -> Atom | None:
+    # the steps that tell how it was done; each step is the content of a plan. No steps: not known
+    def find_plan(self, question: list[Atom], context: ExecutionContext) -> list[list[Atom]]:
         event = self.find_event(question, context)
         if event is None:
-            return None
+            return []
 
         plan = event if isinstance(event, PlanNode) else event.parent
         if not isinstance(plan, PlanNode) or plan.is_expected:
-            return None
+            return []
 
         # a plan is not a way to perform itself
         if event is not plan and self.is_way_to(plan, question[0]):
-            return plan.get_atom()
+            return [plan.get_atom().arguments[0]]
 
         # the plan doesn't tell how it was done; tell what was done to make it possible
         return self.get_preparation(plan)
@@ -501,14 +502,10 @@ class PlanAnalyzer:
     def is_way_to(self, plan: PlanNode, action: Atom) -> bool:
         return self.has_effect(plan, [Atom(action.predicate, *action.arguments)])
 
-    # the plans that fulfilled the goals of this plan, in the order of the story: plan1, or and(plan1, and(plan2, plan3))
-    def get_preparation(self, plan: PlanNode) -> Atom | None:
-        preparation = None
-        for goal in reversed(self.get_children(plan, GoalNode)):
+    # the plans that fulfilled the goals of this plan, in the order of the story
+    def get_preparation(self, plan: PlanNode) -> list[list[Atom]]:
+        steps = []
+        for goal in self.get_children(plan, GoalNode):
             if goal.outcome == FULFILLED:
-                step = goal.outcome_plan.get_atom()
-                if preparation is None:
-                    preparation = step
-                else:
-                    preparation = Atom("and", [step], [preparation])
-        return preparation
+                steps.append(goal.outcome_plan.get_atom().arguments[0])
+        return steps

@@ -109,7 +109,7 @@ There are three predicates. Each has two arguments: the question and the result.
 | ------------------- | --------------------------- | ----------------------------------------------- |
 | `explain`           | why?                        | `goal([...])`                                   |
 | `find_consequences` | what were the consequences? | one of the four below                           |
-| `find_plan`         | how?                        | `plan([...])`, or `and(plan([...]), ...)`       |
+| `find_plan`         | how?                        | a list of steps, like `[[walk_to(...)]]`        |
 
 The results of `find_consequences`:
 
@@ -131,15 +131,16 @@ In the write grammar, use `=` (unification) to select a rule by the form of the 
 },
 ```
 
-If there are several steps in the answer to "how?", they are nested: `and(plan1, and(plan2, plan3))`. A rule that uses itself can write them all:
+The answer to "how?" is a list of one or more steps, in the order of the story. Use `list_element` to write each step with the `plan` rules, and `list_combine` to connect them:
 
 ```python
 {
-    "syn": "method(Method) -> method(Step) 'and' method(NextSteps)",
-    "if": "Method = and(Step, NextSteps)",
+    "syn": "method(Steps) -> plan(Steps)",
+    "list_element": Variable("Steps"),
+    "list_combine": lambda plans: " and ".join(plans),
 },
 {
-    "syn": "method(Method) -> plan(Plan)",
-    "if": "Method = plan(Plan)",
+    "syn": "plan(Plan) -> sub:desc(E1) 'got' 'a' 'gun'",
+    "if": "Plan = obtain(Event, E1, 'gun')",
 },
 ```

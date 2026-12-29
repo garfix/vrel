@@ -31,33 +31,27 @@ class BasicGenerator(SomeGenerator):
 
     def generate_output(self):
         self.model.get_dialog_context().start_output_sentence()
-        output = self.generate_node([], "s", [], False)
+        output = self.generate_node("s", [], False)
 
         # remove the last output
         self.solver.solve([Atom("clear_output")])
 
         return output
 
-    def generate_node(
-        self, used_rules: list[int], antecedent_cat: str, antecedent_arguments: list[any], optional: bool
-    ) -> list[str]:
+    def generate_node(self, antecedent_cat: str, antecedent_arguments: list[any], optional: bool) -> list[str]:
 
-        rule, binding, found = self.find_rule(used_rules, antecedent_cat, antecedent_arguments)
+        rule, binding = self.find_rule(antecedent_cat, antecedent_arguments)
 
-        if found:
-
-            hash = rule.hash
-            # a rule is needed twice in PAM
-            # used_rules.append(hash)
+        if rule is not None:
 
             if rule.list_element == None:
-                result = self.rewrite(rule, used_rules, binding)
+                result = self.rewrite(rule, binding)
             else:
                 result = []
                 elements = binding[rule.list_element.name]
                 for element in elements:
                     element_binding = binding | {rule.list_element.name: element}
-                    result.append(self.rewrite(rule, used_rules, element_binding))
+                    result.append(self.rewrite(rule, element_binding))
 
                 if rule.list_combine:
                     result = rule.list_combine(result)
@@ -75,7 +69,7 @@ class BasicGenerator(SomeGenerator):
                         )
                     )
 
-    def rewrite(self, rule: GrammarRule, used_rules: list[int], binding: dict):
+    def rewrite(self, rule: GrammarRule, binding: dict):
         dialog_context = self.model.get_dialog_context()
         outer_clause = dialog_context.output_clause
         outer_participant = dialog_context.output_participant
@@ -95,7 +89,6 @@ class BasicGenerator(SomeGenerator):
 
             consequent_result = self.generate_single_consequent(
                 rule,
-                used_rules,
                 consequent.predicate,
                 consequent_vals,
                 rule.consequents[i].position_type,
@@ -154,61 +147,34 @@ class BasicGenerator(SomeGenerator):
 
         return consequent_values
 
-    def find_rule(self, used_rules: list, antecedent_cat: str, antecedent_arguments: list[any]):
+    # the first rule whose condition succeeds, and its binding
+    def find_rule(self, antecedent_cat: str, antecedent_arguments: list[any]) -> tuple[GrammarRule | None, dict]:
 
-        found = False
-        result_rule = None
-        binding = {}
-
-        rules = self.grammar.find_rules(antecedent_cat, len(antecedent_arguments))
-
-        for rule in rules:
+        for rule in self.grammar.find_rules(antecedent_cat, len(antecedent_arguments)):
 
             # example rule:
             # syn: s(E1) -> np(E2) vp(E1)
-            # if: [('last_output', 'declarative', E1, E2)]
+            # if: last_output('declarative', E1, E2)
 
-            # rule_antecedent_variable = rule.antecedent.arguments[0]
+            # start the binding with the antecedent variables (in the example: E1)
             binding = {}
-            for rule_antecedent_variable, antecedent_value in zip(rule.antecedent.arguments, antecedent_arguments):
-                binding[rule_antecedent_variable] = antecedent_value
+            for variable, value in zip(rule.antecedent.arguments, antecedent_arguments):
+                binding[variable] = value
 
-            # start the binding with the antecedent variable (in the example: E1)
-            # if antecedent_values is not None:
-            #     binding[rule_antecedent_variable] = antecedent_values
-
+            # no condition
             if not rule.sem:
-                # no condition
-                result_rule = rule
-                found = True
+                return rule, binding
 
-            else:
+            # match the condition; this binds the E2 in the example
+            match_bindings = self.solver.solve(bind_variables(rule.sem, binding))
+            if len(match_bindings) > 0:
+                return rule, binding | match_bindings[0]
 
-                # print("rule.sem", rule.sem)
-                # print("bound", bind_variables(rule.sem, binding))
-
-                # match the condition
-                # will bind the E2 in the example ([('last_output', 'declarative', E1, E2)])
-                match_bindings = self.solver.solve(bind_variables(rule.sem, binding))
-
-                # print("match_bindings", match_bindings)
-
-                if len(match_bindings) > 0:
-                    binding = binding | match_bindings[0]
-                    result_rule = rule
-                    found = True
-
-            if found:
-                # make sure the same rule is not executed again and again
-                if rule.hash not in used_rules:
-                    break
-
-        return result_rule, binding, found
+        return None, {}
 
     def generate_single_consequent(
         self,
         rule: GrammarRule,
-        used_rules: list[str],
         category: str,
         arguments: list[any],
         position_type: str,
@@ -224,6 +190,6 @@ class BasicGenerator(SomeGenerator):
         elif category == CATEGORY_FORMAT:
             result = rule.format(*arguments)
         else:
-            result = self.generate_node(used_rules, category, arguments, optional)
+            result = self.generate_node(category, arguments, optional)
 
         return result

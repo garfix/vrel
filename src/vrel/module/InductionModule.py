@@ -68,7 +68,7 @@ class InductionModule(SomeModule):
                 "find_plan",
                 parameters=[
                     Parameter("body", list[Atom]),
-                    Parameter("plan", list[Atom]),
+                    Parameter("steps", list[list[Atom]]),
                 ],
                 query_function=self.find_plan,
             )
@@ -171,9 +171,9 @@ class InductionModule(SomeModule):
     def find_plan(self, arguments: list, context: ExecutionContext) -> list[list]:
         question, _ = arguments
 
-        plan = self.plan_analyzer.find_plan(question, context)
+        steps = self.plan_analyzer.find_plan(question, context)
 
-        if not plan:
+        if len(steps) == 0:
             return []
 
-        return [[None, [plan]]]
+        return [[None, steps]]

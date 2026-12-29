@@ -38,8 +38,8 @@ intent_happened(Question) :-
 intent_method(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
     (
-        find_plan(Resolved, Plan),
-        out('method', Plan)
+        find_plan(Resolved, Steps),
+        out('method', Steps)
     ;
         out('unknown')
     ).
