@@ -56,5 +56,5 @@ class TestInductionModule(unittest.TestCase):
 
         for test in tests:
             question, answer = test
-            induction_rules, _ = parser.parse_induction_rules(question)
+            induction_rules = parser.parse_induction_rules(question)
             self.assertEqual(answer, induction_rules)

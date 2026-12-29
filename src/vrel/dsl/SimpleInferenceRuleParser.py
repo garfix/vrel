@@ -14,7 +14,11 @@ class SimpleInferenceRuleParser:
     re_identifier: re.Pattern
     re_variable: re.Pattern
 
-    def __init__(self) -> None:
+    # the file that contains the rules; used in error messages
+    path: str | None
+
+    def __init__(self, path: str | None = None) -> None:
+        self.path = path
         self.re_token = re.compile(
             "|".join(
                 [
@@ -44,36 +48,48 @@ class SimpleInferenceRuleParser:
         self.re_float = re.compile("^\\d+\\.\\d+$")
         self.re_int = re.compile("^\\d+$")
 
-    def tokenize(self, text: str) -> list[str]:
+    def tokenize(self, text: str) -> tuple[list[str], list[int]]:
+        """
+        Returns the tokens, and the line number of each token. Leaves out whitespace and comments.
+        """
         tokens = []
+        lines = []
         pos = 0
+        line = 1
 
         while pos < len(text):
             match = self.re_token.match(text, pos)
             if not match:
-                raise Exception(f"Unexpected character '{text[pos]}' at: {text[pos:pos + 40]}")
+                rest_of_line = text[pos:].split("\n")[0]
+                raise Exception(f"Unexpected character '{text[pos]}' {self.location(line)}: {rest_of_line}")
             pos = match.end()
             token = match.group()
-            if not token.isspace():
+            if not token.isspace() and token[0] != "#":
                 tokens.append(token)
+                lines.append(line)
+            line += token.count("\n")
 
-        return tokens
+        return tokens, lines
+
+    def location(self, line: int) -> str:
+        if self.path is None:
+            return f"on line {line}"
+        return f"on line {line} of {self.path}"
 
     # last_output('list', E1), not_empty(E1)
     def parse_condition(self, text: str) -> list[Atom]:
-        tokens = self.tokenize(text)
+        tokens, _ = self.tokenize(text)
         atoms, pos = self.parse_atoms(tokens, 0)
-        pos = self.eat_trailing_comments(tokens, pos)
 
         if atoms is None or pos != len(tokens):
             raise Exception(f"Could not parse condition: {text}")
 
         return atoms
 
-    def parse_rules(self, text: str):
+    def parse_rules(self, text: str) -> list[InferenceRule]:
 
         rules = []
-        tokens = self.tokenize(text)
+        tokens, lines = self.tokenize(text)
         pos = 0
 
         while True:
@@ -84,17 +100,16 @@ class SimpleInferenceRuleParser:
             else:
                 break
 
-        pos = self.eat_trailing_comments(tokens, pos)
-
+        # the place where the parser stops may be past the error, but the start of the rule is certain
         if pos != len(tokens):
-            return None, new_pos
+            raise Exception(f"Syntax error in the rule that starts {self.location(lines[pos])}")
 
-        return rules, None
+        return rules
 
-    def parse_induction_rules(self, text: str):
+    def parse_induction_rules(self, text: str) -> list[InductionRule]:
 
         rules = []
-        tokens = self.tokenize(text)
+        tokens, lines = self.tokenize(text)
         pos = 0
 
         while True:
@@ -110,12 +125,11 @@ class SimpleInferenceRuleParser:
                 else:
                     break
 
-        pos = self.eat_trailing_comments(tokens, pos)
-
+        # the place where the parser stops may be past the error, but the start of the rule is certain
         if pos != len(tokens):
-            return None, new_pos
+            raise Exception(f"Syntax error in the rule that starts {self.location(lines[pos])}")
 
-        return rules, None
+        return rules
 
     # father(X, Y) :- parent(X, Y), male(X).
     def parse_rule(self, tokens: list[str], pos: int):
@@ -439,16 +453,4 @@ class SimpleInferenceRuleParser:
         if pos >= len(tokens):
             return None, pos
 
-        # skip comment
-        token = tokens[pos]
-        if token[0] == "#":
-            return self.parse_token(tokens, pos + 1)
-
         return tokens[pos], pos + 1
-
-    def eat_trailing_comments(self, tokens: list[str], pos: int):
-        token, new_pos = self.parse_token(tokens, pos)
-        if token == None:
-            pos = new_pos
-
-        return pos

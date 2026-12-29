@@ -184,7 +184,7 @@ class TestDSL(unittest.TestCase):
 
         for test in tests:
             question, answer = test
-            rules, _ = parser.parse_rules(question)
+            rules = parser.parse_rules(question)
             self.assertEqual(answer, rules)
 
     def test_condition(self):
@@ -232,12 +232,33 @@ class TestDSL(unittest.TestCase):
                 with self.assertRaisesRegex(Exception, message):
                     parser.parse_condition(text)
 
-    def test_syntax_error_in_file(self):
+    def test_error_location(self):
+        parser = SimpleInferenceRuleParser()
+
+        tests = [
+            # missing period
+            ["a(1).\nb(2)\nc(3).", "rule that starts on line 2"],
+            # missing parenthesis; comments and empty lines count
+            ["a(1).\n# remark\n\nb(E1) :-\n    c(E1),\n    d(E1.\n", "rule that starts on line 4"],
+            # a string of two lines
+            ["a('one\ntwo').\nb(1", "rule that starts on line 3"],
+            # unknown character
+            ["a(1).\nb(E1) :-\n    c(-1).\nd(1).", "Unexpected character '-' on line 3: -1\\)\\.$"],
+        ]
+
+        for text, message in tests:
+            with self.subTest(text):
+                with self.assertRaisesRegex(Exception, message):
+                    parser.parse_rules(text)
+
+        with self.assertRaisesRegex(Exception, "rule that starts on line 2"):
+            parser.parse_induction_rules("a(1) => b(1).\na(2) => .")
+
+    def test_error_in_file(self):
         inductions = InductionModule(Model([]), PlainReadWriteModule())
 
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "rules.pl"
-            path.write_text("a(E1) b(E1).")
 
             for import_rules in [
                 DeductionModule().import_rules,
@@ -245,7 +266,9 @@ class TestDSL(unittest.TestCase):
                 inductions.import_plan_analyzer_rules,
                 inductions.import_deduction_rules,
             ]:
-                # the path may be a string or a Path
-                for file in [path, str(path)]:
-                    with self.assertRaisesRegex(Exception, "Unable to parse .* in file .*rules.pl"):
-                        import_rules(file)
+                for text in ["\na(E1) b(E1).", "\na(-1)."]:
+                    path.write_text(text)
+                    # the path may be a string or a Path
+                    for file in [path, str(path)]:
+                        with self.assertRaisesRegex(Exception, "on line 2 of .*rules.pl"):
+                            import_rules(file)

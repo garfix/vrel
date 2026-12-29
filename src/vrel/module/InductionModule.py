@@ -83,32 +83,26 @@ class InductionModule(SomeModule):
         self.deduction_rules = []
 
     def import_fact_induction_rules(self, path: str):
-        parser = SimpleInferenceRuleParser()
+        parser = SimpleInferenceRuleParser(path)
         with open(path) as rule_file:
             content = rule_file.read()
-            rules, pos = parser.parse_induction_rules(content)
-            if pos is not None:
-                raise Exception(f"Unable to parse induction on token {pos} in file {path}")
+            rules = parser.parse_induction_rules(content)
             for rule in rules:
                 self.fact_induction_rules.append(rule)
 
     def import_plan_analyzer_rules(self, path: str):
-        parser = SimpleInferenceRuleParser()
+        parser = SimpleInferenceRuleParser(path)
         with open(path) as rule_file:
             content = rule_file.read()
-            rules, pos = parser.parse_induction_rules(content)
-            if pos is not None:
-                raise Exception(f"Unable to parse induction on token {pos} in file {path}")
+            rules = parser.parse_induction_rules(content)
             for rule in rules:
                 self.plan_analyzer_rules.append(rule)
 
     def import_deduction_rules(self, path: str):
-        parser = SimpleInferenceRuleParser()
+        parser = SimpleInferenceRuleParser(path)
         with open(path) as rule_file:
             content = rule_file.read()
-            rules, pos = parser.parse_rules(content)
-            if pos is not None:
-                raise Exception(f"Unable to parse induction on token {pos} in file {path}")
+            rules = parser.parse_rules(content)
             for rule in rules:
                 self.deduction_rules.append(rule)
 
