@@ -31,6 +31,10 @@ class ExplanationNode:
         self.outcome = None
         self.outcome_plan = None
 
+    # the state of goal(Holder, State), or the action of plan(Action)
+    def get_content(self) -> list[Atom]:
+        return self.atom.arguments[-1]
+
     def set_outcome(self, outcome: str, plan: ExplanationNode):
         self.outcome = outcome
         self.outcome_plan = plan

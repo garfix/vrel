@@ -37,8 +37,13 @@ def get_write_grammar():
             "if": "last_output('unknown')",
         },
         {
+            # someone else's action
+            "syn": "reason(Explanation) -> sub:desc(E1) 'was' 'trying' 'to' 'prevent' obj:desc_object(E2) 'from' 'racing'",
+            "if": "Explanation = goal(E1, Goal), Goal = not(race(Event, E2, E3))",
+        },
+        {
             "syn": "reason(Explanation) -> goal(Goal)",
-            "if": "Explanation = goal(Goal)",
+            "if": "Explanation = goal(Holder, Goal)",
         },
         {
             "syn": "reason(Explanation) -> sub:desc(E1) 'failed' 'to' 'hand' 'in' 'an' 'assignment'",
@@ -55,16 +60,20 @@ def get_write_grammar():
         },
         {
             "syn": "reason(Explanation) -> sub:desc(E1) 'didn\\'t' 'have' 'enough' literal(R1) 'to' aim(G1) 'and' aim(G2)",
-            "if": "Explanation = conflict(R1, E1, G1, G2)",
+            "if": "Explanation = conflict(R1, E1, E2, G1, E3, G2)",
         },
         # goals that could have been reached
         {
             "syn": "possible(Goal) -> sub:desc(E1) 'would' 'have' 'been' 'able' 'to' 'watch' 'the' literal(Noun)",
-            "if": "Goal = goal(State), State = see(Event, E1, E2), resolve_noun(E2, Noun)",
+            "if": "Goal = goal(Holder, State), State = see(Event, E1, E2), resolve_noun(E2, Noun)",
         },
         {
             "syn": "possible(Goal) -> sub:desc(E1) 'might' 'have' 'passed' literal(Noun)",
-            "if": "Goal = goal(State), State = pass(Event, E1, E2), resolve_noun(E2, Noun)",
+            "if": "Goal = goal(Holder, State), State = pass(Event, E1, E2), resolve_noun(E2, Noun)",
+        },
+        {
+            "syn": "possible(Goal) -> sub:desc(E1) 'might' 'have' 'won' 'the' 'race'",
+            "if": "Goal = goal(Holder, State), State = win(Event, E1, E2)",
         },
         # aims: goals without a subject
         {

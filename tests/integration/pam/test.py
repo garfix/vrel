@@ -166,11 +166,14 @@ class TestPAM(unittest.TestCase):
                     "John would have been able to watch the football game.",
                 ],
             ],
-            # [
-            #     # Anti-planning  9.3.2.1 A computer example
-            #     ["John wanted to win the stockcar race. Bill also want to win the stockcar race. Before the race John cut Bill's ignition wire.", "OK"],
-            #     ["Why did John break an ignition wire?", "Because he was trying to prevent Bill from racing."],
-            # ],
+            [
+                # Anti-planning (9.3.2.1 Computer example)
+                [
+                    "John wanted to win the stockcar race. Bill also wanted to win the stockcar race. Before the race John cut Bill's ignition wire.",
+                    "OK",
+                ],
+                ["Why did John break an ignition wire?", "Because he was trying to prevent Bill from racing."],
+            ],
             # [
             #     # Anti-planning  9.3.3.2.1 A Computer example
             #     ["John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure quietly.", "OK"],

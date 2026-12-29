@@ -235,7 +235,7 @@ class TestStory(unittest.TestCase):
         Finds the goal to prevent `predicate`
         """
         for goal in self.find_goals(system, "not"):
-            if goal.atom.arguments[0][0].arguments[0][0].predicate == predicate:
+            if goal.get_content()[0].arguments[0][0].predicate == predicate:
                 return goal
         self.fail(f"There is no goal to prevent {predicate}")
 
@@ -243,7 +243,7 @@ class TestStory(unittest.TestCase):
         plans = []
         for node in self.find_analyzer(system).nodes:
             if isinstance(node, PlanNode) and node.atom is not None:
-                if node.atom.arguments[0][0].predicate == predicate:
+                if node.get_content()[0].predicate == predicate:
                     plans.append(node)
         return plans
 
@@ -427,7 +427,7 @@ class TestStory(unittest.TestCase):
             self.assertEqual(len(conflicts), 1)
             atom = conflicts[0].atom
             self.assertEqual(atom.arguments[:2], [resource, Id("John", "person")])
-            self.assertEqual([atom.arguments[2][0].predicate, atom.arguments[3][0].predicate], goals)
+            self.assertEqual([atom.arguments[3][0].predicate, atom.arguments[5][0].predicate], goals)
 
         for story in [
             "John wanted to watch the football game.",
@@ -541,6 +541,53 @@ class TestStory(unittest.TestCase):
             ),
         ]:
             with self.subTest(story + " " + question):
+                DialogTester(self, [[story, "OK"], [question, answer]], create_system()).run()
+
+    race = "John wanted to win the stockcar race. Bill also wanted to win the stockcar race."
+
+    def test_prevent_plan(self):
+        """
+        That Bill doesn't race is John's goal, because only one of them can win
+        """
+        system = create_system()
+        system.enter(SentenceRequest(self.race + " Before the race John cut Bill's ignition wire."))
+
+        john, bill = Id("John", "person"), Id("Bill", "person")
+        goals = self.find_goals(system, "not")
+        self.assertEqual(len(goals), 1)
+        self.assertEqual(goals[0].atom.arguments[0], john)
+        self.assertEqual(goals[0].get_content()[0].arguments[0][0].arguments[1], bill)
+        self.assertIs(goals[0].cause, self.find_analyzer(system).get_conflicts()[0])
+
+        # it succeeds, because Bill's plan fails
+        self.assertEqual(goals[0].outcome, FULFILLED)
+        for plan in self.find_plans(system, "race"):
+            is_bill = plan.get_content()[0].arguments[1] == bill
+            self.assertEqual(plan.outcome, FAILED if is_bill else None)
+
+    def test_opponents(self):
+        """
+        Only opponents have a reason to prevent each other's plans
+        """
+        only_john = "John wanted to win the stockcar race."
+
+        for story, question, answer in [
+            (
+                self.race + " Bill cut John's ignition wire.",
+                "Why did Bill break an ignition wire?",
+                "Because he was trying to prevent John from racing.",
+            ),
+            (
+                self.race + " John cut Bill's ignition wire.",
+                "What would have happened if John hadn't cut Bill's ignition wire?",
+                "Bill might have won the race.",
+            ),
+            (self.race + " Mary cut Bill's ignition wire.", "Why did Mary break an ignition wire?", "I don't know."),
+            (self.race + " John cut Mary's ignition wire.", "Why did John break an ignition wire?", "I don't know."),
+            (self.race + " John cut Bill's arm.", "Why did John cut Bill's arm?", "I don't know."),
+            (only_john + " John cut Bill's ignition wire.", "Why did John break an ignition wire?", "I don't know."),
+        ]:
+            with self.subTest(story):
                 DialogTester(self, [[story, "OK"], [question, answer]], create_system()).run()
 
     def test_choice(self):
@@ -768,7 +815,7 @@ class TestStory(unittest.TestCase):
     def find_goals(self, system, predicate: str) -> list:
         goals = []
         for node in self.find_analyzer(system).nodes:
-            if isinstance(node, GoalNode) and node.atom.arguments[0][0].predicate == predicate:
+            if isinstance(node, GoalNode) and node.get_content()[0].predicate == predicate:
                 goals.append(node)
         return goals
 

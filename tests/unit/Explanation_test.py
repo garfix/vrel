@@ -19,10 +19,13 @@ JOHN = Id("John", "person")
 class EventModule(PlainReadWriteModule):
     def __init__(self) -> None:
         super().__init__()
-        for predicate in ["shout", "wave", "promise", "argue", "goal", "plan"]:
-            self.add_relation(
-                Relation(predicate, parameters=[Parameter("argument", None)], query_function=self.common_query)
-            )
+        for predicate in ["shout", "wave", "promise", "argue", "plan"]:
+            self.add_event(predicate, 1)
+        self.add_event("goal", 2)
+
+    def add_event(self, predicate: str, argument_count: int):
+        parameters = [Parameter(f"argument{i}", None) for i in range(argument_count)]
+        self.add_relation(Relation(predicate, parameters=parameters, query_function=self.common_query))
 
     def common_query(self, arguments: list, context: ExecutionContext) -> list[list]:
         return self.query(context.relation, arguments)
@@ -64,7 +67,7 @@ class TestExplanation(unittest.TestCase):
         node = analyzer.find_node([Atom(event, JOHN)])
         while node is not None and node.parent is not None:
             node = node.parent
-            path.append(node.atom.arguments[0][0].predicate)
+            path.append(node.get_content()[0].predicate)
         return path
 
     def test_try_next_rule(self):
@@ -73,11 +76,11 @@ class TestExplanation(unittest.TestCase):
         """
         analyzer = self.explain(
             """
-            goal(get_attention(E1)) => wave(E1).
-            plan(call(E1)) => goal(get_attention(E1)).
+            goal(E1, get_attention(E1)) => wave(E1).
+            plan(call(E1)) => goal(E1, get_attention(E1)).
             shout(E1) => plan(call(E1)).
             shout(E1) => plan(sing(E1)).
-            plan(sing(E1)) => goal(entertain(E1)).
+            plan(sing(E1)) => goal(E1, entertain(E1)).
             """,
             ["wave", "shout"],
         )
@@ -90,8 +93,8 @@ class TestExplanation(unittest.TestCase):
         Who promises to shout, has not shouted yet
         """
         rules = """
-            goal(get_attention(E1)) => wave(E1).
-            plan(call(E1)) => goal(get_attention(E1)).
+            goal(E1, get_attention(E1)) => wave(E1).
+            plan(call(E1)) => goal(E1, get_attention(E1)).
             shout(E1) => plan(call(E1)).
             """
         promise = Atom("promise", JOHN).mod(Atom("shout", JOHN))
@@ -105,21 +108,21 @@ class TestExplanation(unittest.TestCase):
 
     # John shouts to be heard, and he wants to be heard for a debate
     DEBATE = """
-        goal(win(E1)) => wave(E1).
-        plan(debate(E1)) => goal(win(E1)).
-        goal(be_heard(E1)) => plan(debate(E1)).
-        plan(call(E1)) => goal(be_heard(E1)).
+        goal(E1, win(E1)) => wave(E1).
+        plan(debate(E1)) => goal(E1, win(E1)).
+        goal(E1, be_heard(E1)) => plan(debate(E1)).
+        plan(call(E1)) => goal(E1, be_heard(E1)).
         shout(E1) => plan(call(E1)).
         argue(E1) => plan(debate(E1)).
 
-        goal(make_peace(E1)) => quarrel(E1).
-        promise(E1) => goal(make_peace(E1)).
+        goal(E1, make_peace(E1)) => quarrel(E1).
+        promise(E1) => goal(E1, make_peace(E1)).
     """
 
     def find_plan(self, analyzer: PlanAnalyzer, predicate: str) -> PlanNode:
         plans = []
         for node in analyzer.nodes:
-            if isinstance(node, PlanNode) and node.atom.arguments[0][0].predicate == predicate:
+            if isinstance(node, PlanNode) and node.get_content()[0].predicate == predicate:
                 plans.append(node)
         self.assertEqual(len(plans), 1)
         return plans[0]
@@ -152,7 +155,7 @@ class TestExplanation(unittest.TestCase):
         analyzer = self.explain(
             """
             shout(E1) => plan(sing(E1)).
-            plan(sing(E1)) => goal(entertain(E1)).
+            plan(sing(E1)) => goal(E1, entertain(E1)).
             """,
             ["shout"],
         )
@@ -166,9 +169,9 @@ class TestExplanation(unittest.TestCase):
         """
         analyzer = self.explain(
             """
-            shout(E1) => goal(have(C1, E1)).
-            goal(have(C1, E1)) => goal(get(C2, E1)).
-            goal(get(C1, E1)) => goal(have(C2, E1)).
+            shout(E1) => goal(E1, have(C1, E1)).
+            goal(E1, have(C1, E1)) => goal(E1, get(C2, E1)).
+            goal(E1, get(C1, E1)) => goal(E1, have(C2, E1)).
             """,
             ["shout"],
         )
@@ -178,7 +181,7 @@ class TestExplanation(unittest.TestCase):
         """
         A theme is a goal that needs no explanation
         """
-        rules = "shout(E1) => plan(call(E1)) => goal(get_attention(E1))."
+        rules = "shout(E1) => plan(call(E1)) => goal(E1, get_attention(E1))."
         theme = "theme(get_attention(E1))."
 
         # the explanation leads to a goal, but not to something that is known
@@ -189,10 +192,10 @@ class TestExplanation(unittest.TestCase):
         self.assertEqual(self.get_path(analyzer, "shout"), ["call", "get_attention"])
 
         # an extra rule that leads nowhere makes no difference
-        analyzer = self.explain(rules + "goal(get_attention(E1)) => goal(be_famous(E1)).", ["shout"], theme)
+        analyzer = self.explain(rules + "goal(E1, get_attention(E1)) => goal(E1, be_famous(E1)).", ["shout"], theme)
         self.assertEqual(self.get_path(analyzer, "shout"), ["call", "get_attention"])
 
         # a theme can be explained, if there is a reason for it in the story
-        analyzer = self.explain(rules + "goal(get_attention(E1)) => wave(E1).", ["wave", "shout"], theme)
+        analyzer = self.explain(rules + "goal(E1, get_attention(E1)) => wave(E1).", ["wave", "shout"], theme)
         goal = analyzer.get_goals()[0]
         self.assertEqual(goal.cause.atom, Atom("wave", JOHN))

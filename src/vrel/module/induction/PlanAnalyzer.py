@@ -18,7 +18,7 @@ from vrel.module.induction.PlanNode import FAILED, PlanNode
 from vrel.module.induction.Prediction import Prediction
 from vrel.module.induction.clause_check import can_be_identical
 from vrel.module.induction.find_event import find_event
-from vrel.module.induction.match import match
+from vrel.module.induction.match import match, match_all
 from vrel.module.induction.populate import populate
 from vrel.module.transform.query import make_query
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
@@ -176,9 +176,10 @@ class PlanAnalyzer:
         constants = self.without_ids(subject_binding)
         consequent = rule.consequent
         if is_failure(rule):
-            consequent = [Atom("goal", *consequent[0].arguments)]
-        fact_binding = match(consequent, make_query(fact), constants, self.induction_model, self.event_memory)
-        if fact_binding is None or not self.can_be_identical(subject_binding, fact_binding, context):
+            consequent = [Atom("goal", Variable("Holder"), *consequent[0].arguments)]
+        fact_bindings = match_all(consequent, make_query(fact), constants, self.induction_model, self.event_memory)
+        fact_binding = self.find_identical(subject_binding, fact_bindings, context)
+        if fact_binding is None:
             return None
 
         node = self.find_node(fact)
@@ -309,18 +310,18 @@ class PlanAnalyzer:
 
         plan = event.parent
         for goal in self.get_goals():
-            if goal.outcome is None and self.has_effect(plan, goal.atom.arguments[0]):
+            if goal.outcome is None and self.has_effect(plan, goal.get_content()):
                 goal.set_outcome(FULFILLED, plan)
 
         for failed_plan in self.find_failed_plans(plan, context):
-            failed_plan.set_outcome(FAILED, plan)
+            self.fail_plan(failed_plan, plan, context)
 
         # the resource that both plans need, has been used
         for conflict in self.get_conflicts():
             if conflict.plan1 is plan and self.is_open(conflict.plan2):
-                conflict.plan2.set_outcome(FAILED, plan)
+                self.fail_plan(conflict.plan2, plan, context)
             if conflict.plan2 is plan and self.is_open(conflict.plan1):
-                conflict.plan1.set_outcome(FAILED, plan)
+                self.fail_plan(conflict.plan1, plan, context)
 
     # two goals conflict if their plans need the same resource for different uses, and there is not enough of it
     # a conflict is a fact, so it can be the cause of a new goal
@@ -339,9 +340,9 @@ class PlanAnalyzer:
                             self.store_conflict(resource1, owner1, plan1, plan2)
 
     def store_conflict(self, resource: any, owner: any, plan1: PlanNode, plan2: PlanNode):
-        goal1 = plan1.parent.atom.arguments[0]
-        goal2 = plan2.parent.atom.arguments[0]
-        atom = Atom("conflict", resource, owner, goal1, goal2)
+        # the person and the state of both goals
+        goal1, goal2 = plan1.parent.atom, plan2.parent.atom
+        atom = Atom("conflict", resource, owner, *goal1.arguments, *goal2.arguments)
         self.nodes.append(ConflictNode(len(self.nodes), atom, plan1, plan2))
         self.known_facts.append([atom])
 
@@ -355,7 +356,7 @@ class PlanAnalyzer:
         populate(self.event_memory, self.dialog)
         resource, owner, use = Variable("Resource"), Variable("Owner"), Variable("Use")
         bindings = Solver(self.induction_model).solve(
-            [Atom("needs", plan.atom.arguments[0], resource, owner, use), Atom("short", resource, owner)]
+            [Atom("needs", plan.get_content(), resource, owner, use), Atom("short", resource, owner)]
         )
         return [[binding["Resource"], binding["Owner"], binding["Use"]] for binding in bindings]
 
@@ -380,6 +381,23 @@ class PlanAnalyzer:
             if conflict.plan1 is plan1 and conflict.plan2 is plan2:
                 return True
         return False
+
+    # a plan fails because of another plan; if someone wanted to prevent it, that goal is fulfilled
+    def fail_plan(self, failed_plan: PlanNode, plan: PlanNode, context: ExecutionContext):
+        failed_plan.set_outcome(FAILED, plan)
+
+        for goal in self.get_goals():
+            state = goal.get_content()[0]
+            if goal.outcome is None and state.predicate == "not":
+                if self.is_same_plan(state.arguments[0], failed_plan.get_content(), context):
+                    goal.set_outcome(FULFILLED, plan)
+
+    def is_same_plan(self, action1: list[Atom], action2: list[Atom], context: ExecutionContext) -> bool:
+        id_bindings = id_unification(action1, action2, [])
+        if id_bindings is None:
+            return False
+        binding1, binding2 = self.process_id_unification_result(id_bindings)
+        return self.can_be_identical(binding1, binding2, context)
 
     # has a plan failed, for this goal or for a goal below it?
     def has_failure(self, node: ExplanationNode) -> bool:
@@ -411,7 +429,7 @@ class PlanAnalyzer:
         for node in self.nodes:
             if isinstance(node, PlanNode) and node.atom is not None and self.is_open(node):
                 for binding in bindings:
-                    if self.is_same_action(binding["Plan"][0], node.atom.arguments[0][0], context):
+                    if self.is_same_action(binding["Plan"][0], node.get_content()[0], context):
                         failed_plans.append(node)
                         break
         return failed_plans
@@ -434,7 +452,7 @@ class PlanAnalyzer:
         if subject[0].predicate != "goal" or not self.has_relation("theme"):
             return False
 
-        theme = Atom("theme", subject[0].arguments[0])
+        theme = Atom("theme", subject[0].arguments[1])
         known = make_query(subject) + self.dialog
         return match([theme], known, {}, self.induction_model, self.event_memory) is not None
 
@@ -488,6 +506,13 @@ class PlanAnalyzer:
 
     def can_be_identical(self, binding1: dict, binding2: dict, context: ExecutionContext) -> bool:
         return can_be_identical(binding1, binding2, self.dialog, context.model)
+
+    # a fact can fit in several ways: in a conflict, each person is the opponent of the other
+    def find_identical(self, binding: dict, others: list[dict], context: ExecutionContext) -> dict | None:
+        for other in others:
+            if self.can_be_identical(binding, other, context):
+                return other
+        return None
 
     def store_identity(
         self,
@@ -601,7 +626,7 @@ class PlanAnalyzer:
         if event is not None and event.cause is not None and event.cause.outcome == FAILED:
             for goal in self.get_children(event.cause, GoalNode):
                 if goal.outcome == FAILED:
-                    return Atom("fail", goal.atom.arguments[0])
+                    return Atom("fail", goal.get_content())
 
         cause = None
         goal_count = 0
@@ -612,9 +637,9 @@ class PlanAnalyzer:
         while event is not None:
             if isinstance(event, GoalNode):
                 # that someone wants more of something is obvious; tell why there is not enough of it
-                if isinstance(event.cause, ConflictNode):
-                    return event.cause.atom
                 goal_count += 1
+                if goal_count == 1 and isinstance(event.cause, ConflictNode):
+                    return event.cause.atom
                 if goal_count == 2 or event.cause is not None:
                     cause = event.atom
                     break
@@ -634,7 +659,7 @@ class PlanAnalyzer:
         if failed_plan is None:
             return self.explain(question, context)
 
-        return Atom("fail", failed_plan.atom.arguments[0], failed_plan.outcome_plan.atom.arguments[0])
+        return Atom("fail", failed_plan.get_content(), failed_plan.outcome_plan.get_content())
 
     # the latest plan for the same goal that had failed when this one was made
     def find_replaced_plan(self, plan: ExplanationNode | None) -> PlanNode | None:
@@ -710,19 +735,19 @@ class PlanAnalyzer:
     # enabled(State, Action): the state that was reached, and the plan or goal that it enabled
     # fulfilled(State): the state that was reached
     def describe_fulfilled_goal(self, goal: GoalNode) -> Atom:
-        state = goal.atom.arguments[0]
+        state = goal.get_content()
         enabled = goal.parent
 
         # it is enabled even if it has not been carried out
         if enabled is None or enabled.atom is None:
             return Atom("fulfilled", state)
 
-        return Atom("enabled", state, enabled.atom.arguments[0])
+        return Atom("enabled", state, enabled.get_content())
 
     # caused(Goal, Action): what someone wanted because of the event, and what they did about it
     # caused(Goal): what someone wanted because of the event
     def describe_caused_goal(self, goal: GoalNode) -> Atom:
-        content = goal.atom.arguments[0]
+        content = goal.get_content()
 
         action = self.find_first_action(goal)
         if action is None:
@@ -762,7 +787,7 @@ class PlanAnalyzer:
 
         # a plan is not a way to perform itself
         if event is not plan and self.is_way_to(plan, question[0]):
-            return [plan.atom.arguments[0]]
+            return [plan.get_content()]
 
         # the plan doesn't tell how it was done; tell what was done to make it possible
         return self.get_preparation(plan)
@@ -776,5 +801,5 @@ class PlanAnalyzer:
         steps = []
         for goal in self.get_children(plan, GoalNode):
             if goal.outcome == FULFILLED:
-                steps.append(goal.outcome_plan.atom.arguments[0])
+                steps.append(goal.outcome_plan.get_content())
         return steps

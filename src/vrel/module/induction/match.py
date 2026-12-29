@@ -13,12 +13,22 @@ def match(
     induction_model: SomeModel,
     event_memory: PlainReadWriteModule,
 ):
-    populate(event_memory, current_subject)
-
-    solver = Solver(induction_model)
-
-    bound = bind_variables(pattern, binding)
-
-    results = solver.solve(bound)
-
+    """
+    Returns the first binding for which the pattern matches; None: there isn't any
+    """
+    results = match_all(pattern, current_subject, binding, induction_model, event_memory)
     return results[0] if len(results) > 0 else None
+
+
+def match_all(
+    pattern: list[Atom],
+    current_subject: list[Atom],
+    binding: dict,
+    induction_model: SomeModel,
+    event_memory: PlainReadWriteModule,
+) -> list[dict]:
+    """
+    Returns all bindings for which the pattern matches
+    """
+    populate(event_memory, current_subject)
+    return Solver(induction_model).solve(bind_variables(pattern, binding))

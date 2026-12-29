@@ -33,20 +33,20 @@ Call `log_nodes()` after it to see the resulting events, plans and goals.
 
 ## Write the rules
 
-The rules are in `plan_analysis.pl`. `A => B` means that `A` can be explained by `B`. Wrap plans in `plan()` and goals in `goal()`; anything else is an event or a state.
+The rules are in `plan_analysis.pl`. `A => B` means that `A` can be explained by `B`. Wrap plans in `plan()` and goals in `goal()`; anything else is an event or a state. A goal has two arguments: the person whose goal it is, and what this person wants.
 
     # event => plan
     get(C1, E1, E2), gun(E2) => plan(obtain(C2, E1, 'gun')).
 
     # plan => goal
-    plan(obtain(C1, E1, 'gun')) => goal(have(C2, E1, 'gun')).
+    plan(obtain(C1, E1, 'gun')) => goal(E1, have(C2, E1, 'gun')).
 
     # goal => purpose: another goal or plan
-    goal(rob(C1, E1, E2)) => goal(have(C2, E1, 'money')).
+    goal(E1, rob(C1, E1, E2)) => goal(E1, have(C2, E1, 'money')).
 
     # goal => cause: an event or state
-    goal(have(C1, E1, 'money')) => want(C2, E1, E2), money(E2).
-    goal(not(hurt(C1, E2))) => threaten(C2, E1, E2).
+    goal(E1, have(C1, E1, 'money')) => want(C2, E1, E2), money(E2).
+    goal(E2, not(hurt(C1, E2))) => threaten(C2, E1, E2).
 
 Some things to keep in mind:
 
@@ -56,7 +56,7 @@ Some things to keep in mind:
 The first atom on the left-hand side is the event, plan or goal itself. The other atoms are conditions. They hold if they are told anywhere in the story, or can be deduced:
 
     # the guide was mentioned when Willa picked it up
-    plan(read(C1, E1, E2)), restaurant_guide(E2) => goal(know(C2, E1, location('restaurant'))).
+    plan(read(C1, E1, E2)), restaurant_guide(E2) => goal(E1, know(C2, E1, location('restaurant'))).
 
 A condition inside `plan()` or `goal()` is an error.
 
@@ -69,23 +69,23 @@ Use the same variable for the same person, so that the rule fits only one readin
 
 ### Conflicts
 
-If the plans for two goals need the same resource for a different use, and there is not enough of it, the analyzer adds a fact: `conflict(Resource, Owner, Goal1, Goal2)`. Which resources are needed and short is told by [deductions](#write-the-deductions). When one of the plans is carried out, the other one fails.
+If the plans for two goals need the same resource for a different use, and there is not enough of it, the analyzer adds a fact: `conflict(Resource, Owner, Person1, State1, Person2, State2)`. Which resources are needed and short is told by [deductions](#write-the-deductions). When one of the plans is carried out, the other one fails.
 
 Use the conflict on the right-hand side, as the cause of a goal:
 
-    goal(have_more(C1, R1, E1)) => conflict(R1, E1, G1, G2).
-    plan(extend_deadline(C1, E1)) => goal(have_more(C2, 'time', E1)).
+    goal(E1, have_more(C1, R1, E1)) => conflict(R1, E1, E2, G1, E3, G2).
+    plan(extend_deadline(C1, E1)) => goal(E1, have_more(C2, 'time', E1)).
     ask_for(C1, E1, E2), extension(E2) => plan(extend_deadline(C2, E1)).
 
-The event memory must have a relation `conflict` with four parameters. A conflict is only noticed if there is an expected plan for both goals, so tell which plan is expected for a goal in the story:
+The event memory must have a relation `conflict` with six parameters. A conflict is only noticed if there is an expected plan for both goals, so tell which plan is expected for a goal in the story:
 
-    want(C1, E1, C2), watch(C2, E1, E2) -> plan(watch(C3, E1, E2)) => goal(see(C4, E1, E2)).
+    want(C1, E1, C2), watch(C2, E1, E2) -> plan(watch(C3, E1, E2)) => goal(E1, see(C4, E1, E2)).
 
 ### Kinds of things
 
 If it doesn't matter which thing it is, use the noun and not the thing itself. This says that John bought a television because he wanted to have one:
 
-    plan(buy(C1, E1, N1)) => goal(have(C2, E1, N1)).
+    plan(buy(C1, E1, N1)) => goal(E1, have(C2, E1, N1)).
     buy(C1, E1, E2), resolve_noun(E2, N1) => plan(buy(C2, E1, N1)).
 
 ### Preventing something
@@ -93,13 +93,22 @@ If it doesn't matter which thing it is, use the noun and not the thing itself. T
 Use `not` for a goal to prevent something. Its cause can be a warning, in which the danger is an embedded clause:
 
     # he was told that his license would be taken away
-    goal(not(lose(C1, E1, E3))) => tell(C2, E4, E1, C3), take_away(C3, E5, E3), of(E3, E1).
+    goal(E1, not(lose(C1, E1, E3))) => tell(C2, E4, E1, C3), take_away(C3, E5, E3), of(E3, E1).
 
     # prevent it by preventing the fine, if he was told that a violation would lead to it
-    goal(not(fine(C1, E2, E1))), take_away(C3, E4, E3), if(C3, C4), get(C4, E1, E5), violation(E5)
-        => goal(not(lose(C2, E1, E3))).
+    goal(E1, not(fine(C1, E2, E1))), take_away(C3, E4, E3), if(C3, C4), get(C4, E1, E5), violation(E5)
+        => goal(E1, not(lose(C2, E1, E3))).
 
-A goal with `not` is never fulfilled.
+If the prevented event is a plan, the goal is fulfilled when that plan fails. Otherwise a goal with `not` is never fulfilled.
+
+Someone can also prevent the plan of an opponent. The deduction `opponent` finds the two people in a conflict; use a rule for each order:
+
+    # in deductions.pl
+    opponent(E1, E2, E3) :- conflict(R1, E3, E1, G1, E2, G2).
+    opponent(E1, E2, E3) :- conflict(R1, E3, E2, G2, E1, G1).
+
+    # in plan_analysis.pl: it is the goal of E1 that E2 doesn't race
+    goal(E1, not(race(C1, E2, E3))) => opponent(E1, E2, E3).
 
 ### Failing
 
@@ -114,22 +123,22 @@ The rule applies if the story has a goal to pass, and a plan for it, or for a go
 Place an expected plan between a goal that enables it, and the goal it serves:
 
     # a gun makes it possible to threaten someone, in order to rob a place
-    goal(have(C1, E1, 'gun')) => plan(threaten(C2, E1, E3)) => goal(rob(C4, E1, E2)).
+    goal(E1, have(C1, E1, 'gun')) => plan(threaten(C2, E1, E3)) => goal(E1, rob(C4, E1, E2)).
 
     # this can be a threat
     tell(C1, E1, E2, C2), want(C2, E1, E3), money(E3) => plan(threaten(C3, E1, E2)).
 
-Don't add the rule `plan(threaten(...)) => goal(rob(...))`. With it, John would be robbing the store even if he didn't have a gun.
+Don't add the rule `plan(threaten(...)) => goal(E1, rob(...))`. With it, John would be robbing the store even if he didn't have a gun.
 
 If any plan will do, use `plan()`:
 
-    goal(be_in(C1, E1, E2)) => plan() => goal(rob(C2, E1, E2)).
+    goal(E1, be_in(C1, E1, E2)) => plan() => goal(E1, rob(C2, E1, E2)).
 
 Don't name the threat here. That would create the expectation of a threat, just because John is in the store.
 
 Use `->` for the first arrow if the plan is expected, but not enabled by the left-hand side. Being lost doesn't help to ask someone:
 
-    lost(C1, E1) -> plan(ask(C2, E1, E2, location(L1))) => goal(know(C2, E1, location(L1))).
+    lost(C1, E1) -> plan(ask(C2, E1, E2, location(L1))) => goal(E1, know(C2, E1, location(L1))).
 
 ## Write the deductions
 
@@ -168,15 +177,15 @@ Some knowledge about plans is needed as ordinary deductions, in `deductions.pl`.
     short('television', 'everyone').
 
     # allows for a question about what someone wanted, to be about a goal
-    want(C1, E1, C2) :- goal(see(C2, E1, E2)).
-    watch(C1, E1, E2) :- goal(see(C1, E1, E2)).
+    want(C1, E1, C2) :- goal(E1, see(C2, E1, E2)).
+    watch(C1, E1, E2) :- goal(E1, see(C1, E1, E2)).
 
 The predicates that are used here must be relations of the event memory, or be defined by a deduction. `theme`, `fail`, `needs` and `short` are optional.
 
 A plan can fail before it's carried out, if it is expected. But it can only fail if it's clear whose plan it is. "Bill refused" doesn't tell whom he refused. The rules must connect this to the request, so mention all participants in the goal between them:
 
-    goal(keep(C1, E2, E3, E1)) => ask(C2, E1, E2, E3).
-    plan(refuse(C1, E2, E1, E3)) => goal(keep(C2, E2, E3, E1)).
+    goal(E2, keep(C1, E2, E3, E1)) => ask(C2, E1, E2, E3).
+    plan(refuse(C1, E2, E1, E3)) => goal(E2, keep(C2, E2, E3, E1)).
 
 ## Answer questions
 
@@ -193,10 +202,10 @@ There are five predicates. Each has two arguments: the question and the result. 
 
 | Predicate           | Question                    | Result                                          |
 | ------------------- | --------------------------- | ----------------------------------------------- |
-| `explain`           | why?                        | `goal([...])`; `fail([...])` for a goal that failed; or `conflict(...)` |
+| `explain`           | why?                        | `goal(Person, [...])`; `fail([...])` for a goal that failed; or `conflict(...)` |
 | `explain_choice`    | why did he decide to?       | `fail([...], [...])`: the plan that failed, and the plan that made it fail; otherwise the result of `explain` |
 | `find_consequences` | what were the consequences? | one of the four below                           |
-| `find_prevented_goal` | what would have happened if not? | `goal([...])`: the goal that could have been reached |
+| `find_prevented_goal` | what would have happened if not? | `goal(Person, [...])`: the goal that could have been reached |
 | `find_plan`         | how?                        | a list of steps, like `[[walk_to(...)]]`        |
 
 The results of `find_consequences`:

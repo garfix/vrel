@@ -98,6 +98,7 @@ def get_read_grammar():
         # the order of the sentences is the order of the events
         {"syn": "decl(C1) -> 'one' 'day'+',' decl(C1)", "sem": lambda decl: decl},
         {"syn": "decl(C1) -> 'then' decl(C1)", "sem": lambda decl: decl},
+        {"syn": "decl(C1) -> 'before' np(E1) decl(C1)", "sem": lambda np, decl: decl},
         {
             # a clause of its own, with the same subject
             "syn": "and_vp(C1, sub:E1) -> 'and' vp(C1, E1)",
@@ -163,6 +164,7 @@ def get_read_grammar():
         #  auxiliaries
         {"syn": "vp(C1, E1) -> 'had' 'just' vp(C1, E1)", "sem": lambda vp: vp},
         {"syn": "vp(C1, E1) -> 'happened' 'to' vp(C1, E1)", "sem": lambda vp: vp},
+        {"syn": "vp(C1, E1) -> 'also' vp(C1, E1)", "sem": lambda vp: vp},
         {"syn": "vp(C1, E1) -> 'decided' 'to' vp(C1, E1)", "sem": lambda vp: vp},
         {"syn": "vp(C1, E1) -> 'be' adjp(C1, E1)", "sem": lambda adjp: adjp},
         {"syn": "vp(C1, E1) -> 'would' vp(C1, E1)", "sem": lambda vp: vp},
@@ -241,6 +243,8 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2) -> 'said'", "sem": lambda: Atom("say", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'put' 'on'", "sem": lambda: Atom("put_on", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'got' 'out'", "sem": lambda: Atom("get_out", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'win'", "sem": lambda: Atom("win", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'cut'", "sem": lambda: Atom("cut", C1, E1, E2)},
         # participle, with the arguments of the active verb
         {"syn": "participle(C1, E1, E2) -> 'pulled' 'over'", "sem": lambda: Atom("stop", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2) -> 'taken' 'away'", "sem": lambda: Atom("take_away", C1, E1, E2)},
@@ -385,6 +389,9 @@ def get_read_grammar():
         {"syn": "noun(E1) -> 'ballet'", "sem": lambda: Atom("ballet", E1)},
         {"syn": "noun(E1) -> 'channel' '3'", "sem": lambda: Atom("channel", E1)},
         {"syn": "noun(E1) -> 'lawnmower'", "sem": lambda: Atom("lawnmower", E1)},
+        {"syn": "noun(E1) -> 'race'", "sem": lambda: Atom("race", E1)},
+        {"syn": "noun(E1) -> 'stockcar' 'race'", "sem": lambda: Atom("race", E1)},
+        {"syn": "noun(E1) -> 'ignition' 'wire'", "sem": lambda: Atom("ignition_wire", E1)},
         # a course in civics
         {"syn": "noun(E1) -> 'course' 'in' noun(E1)", "sem": lambda noun: noun},
         # pronoun

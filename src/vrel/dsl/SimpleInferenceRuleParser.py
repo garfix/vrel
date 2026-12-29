@@ -168,7 +168,7 @@ class SimpleInferenceRuleParser:
 
     # female(X), cow(X), young(X) => heifer(X).
     # near(E1, E2) => ask(E1, E1, F1) => know(E1, F1).
-    # lost(C1, E1) -> plan(ask(C2, E1, E2, location(L1))) => goal(know(C2, E1, location(L1))).
+    # lost(C1, E1) -> plan(ask(C2, E1, E2, location(L1))) => goal(E1, know(C2, E1, location(L1))).
     def parse_induction_rule(self, tokens: list[str], pos: int):
 
         antecedents, new_pos = self.parse_atoms(tokens, pos)

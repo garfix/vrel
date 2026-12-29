@@ -6,7 +6,7 @@ from vrel.module.induction.PlanNode import PlanNode
 class ConflictNode(ExplanationNode):
     """
     Two goals conflict, because their plans need the same resource, and there is not enough of it
-    atom: conflict(Resource, Owner, Goal1, Goal2)
+    atom: conflict(Resource, Owner, Person1, State1, Person2, State2)
     """
 
     plan1: PlanNode

@@ -12,8 +12,13 @@ threaten(C1, E1, E2) :- plan(threaten(C1, E1, E2)).
 threaten(C1, E1, E2) :- plan(force(C1, E1, E2, E3)).
 
 # to have a goal is to want something; so a question about what someone wanted can be about a goal
-want(C1, E1, C2) :- goal(see(C2, E1, E2)).
-watch(C1, E1, E2) :- goal(see(C1, E1, E2)).
+want(C1, E1, C2) :- goal(E1, see(C2, E1, E2)).
+watch(C1, E1, E2) :- goal(E1, see(C1, E1, E2)).
+
+# to damage something is to break it
+break(C1, E1, E2) :- plan(damage(C1, E1, E2)).
+
+car_part(E1) :- ignition_wire(E1).
 
 # to tell or say something
 express(C1, E1, C2) :- tell(C1, E1, E2, C2).
@@ -82,6 +87,7 @@ be_in(C1, E1, E2) :- plan(walk_to(C2, E1, E2)).
 be_away(C1, E1) :- plan(walk_away(C2, E1)).
 see(C1, E1, E2) :- plan(watch(C2, E1, E2)).
 hand_in(C1, E1, E2) :- plan(write(C2, E1, E2)).
+broken(C1, E2) :- plan(damage(C2, E1, E2)).
 have(C1, E1, N1) :- plan(buy(C2, E1, N1)).
 have(C1, E1, N1) :- plan(steal(C2, E1, N1)).
 
@@ -90,6 +96,7 @@ have(C1, E1, N1) :- plan(steal(C2, E1, N1)).
 fail(request(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(bargain(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(stop(C1, E2, E1)) :- plan(accept(C2, E2, E1, E3)).
+fail(race(C1, E2, E3)) :- plan(damage(C2, E1, E4)), car_part(E4), of(E4, E2).
 
 # the resources that plans need, whose resources these are, and what they are used for
 
@@ -98,6 +105,7 @@ needs(write(C1, E1, E2), 'time', E1, E2).
 needs(buy(C1, E1, N1), 'money', E1, N1).
 # an assumption: there is one television, that everyone in the story shares
 needs(watch(C1, E1, E2), 'television', 'everyone', E2).
+needs(race(C1, E1, E2), 'first place', E2, E1).
 
 # the resources that there is not enough of
 
@@ -105,6 +113,13 @@ short('time', E1) :- have(C1, E1, E2), due(E2, 'next day').
 short('money', E1) :- money_for_one(C1, E1).
 # it shows one program at a time
 short('television', 'everyone').
+# a race has one winner
+short('first place', E1) :- race(E1).
+
+# people whose goals are in conflict are opponents, in the race or whatever else they need
+
+opponent(E1, E2, E3) :- conflict(R1, E3, E1, G1, E2, G2).
+opponent(E1, E2, E3) :- conflict(R1, E3, E2, G2, E1, G1).
 
 # ways to perform an action
 
@@ -118,5 +133,6 @@ leave(C1, E1) :- plan(walk_away(C2, E1)).
 theme(be_at(C1, E1, E2)).
 theme(pass(C1, E1, E2)).
 theme(see(C1, E1, E2)).
+theme(win(C1, E1, E2)).
 # an assumption: who has just enough money to buy something, wants to have it
 theme(have(C1, E1, N1)) :- can_buy(C2, E1, E2), resolve_noun(E2, N1).

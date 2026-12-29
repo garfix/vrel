@@ -31,32 +31,32 @@ EVENTS = {
 }
 
 RULES = """
-    goal(have(C1, E1, E3)) => want(C2, E1, E3).
+    goal(E1, have(C1, E1, E3)) => want(C2, E1, E3).
 
     # being near someone is needed for some plan to get something from them
-    goal(be_near(C1, E1, E2)) => plan() => goal(have(C2, E1, E3)).
-    plan(walk_to(C1, E1, E2)) => goal(be_near(C2, E1, E2)).
+    goal(E1, be_near(C1, E1, E2)) => plan() => goal(E1, have(C2, E1, E3)).
+    plan(walk_to(C1, E1, E2)) => goal(E1, be_near(C2, E1, E2)).
     walk_over(C1, E1, E2) => plan(walk_to(C2, E1, E2)).
 
     # three plans to get something
-    plan(request(C1, E1, E2, E3)) => goal(have(C2, E1, E3)).
+    plan(request(C1, E1, E2, E3)) => goal(E1, have(C2, E1, E3)).
     ask(C1, E1, E2, E3) => plan(request(C2, E1, E2, E3)).
-    plan(bargain(C1, E1, E2, E3)) => goal(have(C2, E1, E3)).
+    plan(bargain(C1, E1, E2, E3)) => goal(E1, have(C2, E1, E3)).
     offer_money(C1, E1, E2, E3) => plan(bargain(C2, E1, E2, E3)).
-    plan(force(C1, E1, E2, E3)) => goal(have(C2, E1, E3)).
+    plan(force(C1, E1, E2, E3)) => goal(E1, have(C2, E1, E3)).
     threaten(C1, E1, E2, E3) => plan(force(C2, E1, E2, E3)).
 
     # the responses
-    goal(keep(C1, E2, E3, E1)) => demand(C2, E1, E2, E3).
-    plan(decline(C1, E2, E1, E3)) => goal(keep(C2, E2, E3, E1)).
+    goal(E2, keep(C1, E2, E3, E1)) => demand(C2, E1, E2, E3).
+    plan(decline(C1, E2, E1, E3)) => goal(E2, keep(C2, E2, E3, E1)).
     refuse(C1, E2) => plan(decline(C2, E2, E1, E3)).
-    goal(not(hurt(C1, E2))) => danger(C2, E1, E2, E3).
-    plan(comply(C1, E2, E1, E3)) => goal(not(hurt(C2, E2))).
+    goal(E2, not(hurt(C1, E2))) => danger(C2, E1, E2, E3).
+    plan(comply(C1, E2, E1, E3)) => goal(E2, not(hurt(C2, E2))).
     give(C1, E2, E1, E3) => plan(comply(C2, E2, E1, E3)).
 
-    goal(not(caught(C1, E1))) => danger(C2, E1, E2, E3).
+    goal(E1, not(caught(C1, E1))) => danger(C2, E1, E2, E3).
     leave(C1, E1) => plan(escape(C2, E1)).
-    plan(escape(C1, E1)) => goal(not(caught(C2, E1))).
+    plan(escape(C1, E1)) => goal(E1, not(caught(C2, E1))).
 """
 
 DEDUCTIONS = """
@@ -78,8 +78,8 @@ class EventModule(PlainReadWriteModule):
         super().__init__()
         for predicate, arguments in EVENTS.items():
             self.add_event(predicate, len(arguments) + 1)
-        for predicate in ["goal", "plan"]:
-            self.add_event(predicate, 1)
+        self.add_event("goal", 2)
+        self.add_event("plan", 1)
 
     def add_event(self, predicate: str, argument_count: int):
         parameters = [Parameter(f"argument{i}", None) for i in range(argument_count)]
@@ -123,7 +123,7 @@ class TestFailingPlan(unittest.TestCase):
         nodes = []
         for node in analyzer.nodes:
             if node.atom is not None and node.atom.predicate in ["goal", "plan"]:
-                if node.atom.arguments[0][0].predicate == predicate:
+                if node.get_content()[0].predicate == predicate:
                     nodes.append(node)
         return nodes
 

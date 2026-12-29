@@ -25,6 +25,8 @@ There are three kinds of elements:
 - A **plan**: a method to reach a goal. To threaten someone.
 - A **goal**: a state that someone wants to bring about. To have money.
 
+A goal always belongs to a **person**, and the state doesn't tell who that is. That Bill is fined can be the goal of a cop, and that Bill is _not_ fined can be the goal of Bill, or of his mother.
+
 A rule tells how one element explains another. "A ⇒ B" means: A can be explained by B.
 
 | Rule                                  | Meaning                                                  |
@@ -157,7 +159,7 @@ John asks if Bill would give the bicycle. Nothing is given yet. The clause is a 
 
 > John went through a red light and was pulled over by a cop. He was told that if he got another violation, his license would be taken away. He told the cop that he would give him his football tickets if he would forget the incident.
 
-Nobody has lost anything yet, but John acts to keep it that way. A goal can be that something does _not_ happen. Such a goal only exists if there is a threat to something that is worth keeping. The threat is its cause. Here it is the warning; what may happen is told in an embedded clause.
+Nobody has lost anything yet, but John acts to keep it that way. A goal can be that something does _not_ happen. Such a goal only exists if there is a threat to something that is worth keeping, or to another goal (see [Preventing the other plan](#preventing-the-other-plan)). The threat is its cause. Here it is the warning; what may happen is told in an embedded clause.
 
 If one event can cause another, a way to prevent the second is to prevent the first. This is a rule between two goals:
 
@@ -190,7 +192,7 @@ A plan has **effects**: the states it brings about. If a plan is carried out, ea
 
 Effects belong to plans, not to events or objects. A newspaper that is used to start a fire is gone; a newspaper that is read is not. So the effects of an event are only known if its plan is known.
 
-A goal that something is _not_ the case, like not getting hurt, is not fulfilled this way. That a plan doesn't mention a state, doesn't mean that it prevents it.
+A goal that something is _not_ the case, like not getting hurt, is not fulfilled this way. That a plan doesn't mention a state, doesn't mean that it prevents it. But if someone wants to prevent a _plan_, this goal is fulfilled when that plan fails.
 
 ## Failure
 
@@ -307,6 +309,28 @@ The goals in a conflict can belong to different people, if they share the resour
 
 If Mary had wanted to watch the football game as well, the use would be the same, and there would be no conflict.
 
+Two people can't win the same race. This is a conflict of the same kind: there is only one **first place**, and each of them needs it for himself.
+
+### Preventing the other plan
+
+> John wanted to win the stockcar race. Bill also wanted to win the stockcar race. Before the race John cut Bill's ignition wire.
+
+If the other goal belongs to someone else, there is another way to solve the conflict: make the other plan fail. The two people are **opponents**, and the conflict causes a goal to prevent the plan of the opponent:
+
+    conflict: there is only one first place
+      goal (John): win the race                         expected plan: race
+      goal (Bill): win the race                         expected plan: race, failed (John damaged the wire)
+
+      caused   goal (John): Bill doesn't race           fulfilled by: damage
+        goal (John): the ignition wire is broken        fulfilled by: damage
+          plan: damage it                               John cut Bill's ignition wire
+
+A way to make a plan fail is to take away something that it needs. You need a working car to race, and a car doesn't work if the ignition wire is broken:
+
+    goal: a part of someone's car is broken ⇒ goal: they don't race
+
+Only an opponent has this reason. If Mary had cut the wire, the story wouldn't explain it.
+
 ### Goals that fail
 
 > John watched the football game. John failed civics.
@@ -361,7 +385,7 @@ Five types of questions are answered by following its links in different directi
 
 **Why?** Go up from the event. The first goal is usually obvious: John got a gun because he wanted to have a gun. So the answer is the second goal. But if the first goal has a cause, that goal is the answer: the owner gave the money because they didn't want to get hurt.
 
-If the goal is to have more of something, because of a conflict, the conflict is the answer: John asked for an extension because he didn't have enough time to see the game and hand in an assignment.
+If the first goal is to have more of something, because of a conflict, the conflict is the answer: John asked for an extension because he didn't have enough time to see the game and hand in an assignment.
 
 If the event is explained by the failure of a goal, go down instead. That John didn't pass is obvious, so the answer is the goal below it that failed: he failed to hand in an assignment.
 
@@ -445,6 +469,8 @@ A rule for an event doesn't apply to a plan, even if the event can be deduced fr
 - Goals conflict if their plans share a resource that is short (p. 111, 113). The story gives hints about a shortage, like a deadline (p. 114, 118). PAM detects the conflict directly after the sentence about the paper (p. 148).
 - Goals of different people can compete for a shared resource. The classification is almost the same as for conflicts (p. 163). The planners want to use the resource for different goals (p. 164).
 - The questions "What would have happened if Mary hadn't wanted to watch the ballet?" (p. 162) and "What would have happened if John hadn't watched the football game?" (p. 110) are his. He tells what must be inferred to answer them, but not how the answer is found.
+- Two people who want to win the same race are in competition (p. 167, 185). Someone may sabotage the plan of an opponent, by taking away what it needs (rule S6, p. 181-182). The story of the race is his (p. 183-187). He calls this an _anti-plan_.
+- Each goal has a planner: the person whose goal it is (p. 185).
 - A conflict explains what someone does next (p. 133): get more of what is short (p. 137), like an extension of the deadline (p. 136) or a second job (p. 145).
 - If there isn't enough money for two goals, a person can change to a plan that doesn't need it (p. 145). In the example, this explains why John _decided_ to steal the television (p. 146). The thesis doesn't point out the difference with asking for the purpose.
 - When a plan fails, a new plan for the same goal is predicted. The bicycle story is his main example (p. 36-42).
@@ -455,7 +481,7 @@ Differences:
 - **Outcome.** In the thesis goals can also be abandoned: the owner gives up the goal of keeping the money (p. 23), and so does anyone who gives in to a threat (p. 200-201). Our goals can be fulfilled or fail, but not be abandoned. Bill's goal to keep the bicycle was fulfilled by his refusal, and this isn't undone when he gives it away.
 - **Themes.** In the thesis, a theme like hunger or fondness is something else than a goal, and gives rise to it. For us it's just a goal at the end of an explanation.
 - **Defaults.** A default plan can be stored with a goal: buying is the default for getting an object (p. 115). We store it with the event, because the analysis starts there.
-- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We only cover conflicts that are caused by a shortage. Goals can also conflict because their states exclude each other, like living in two places, or because a plan puts something else at risk (p. 111-112). The same holds for goals of different people, like winning the same race. For us, _conflict_ (one person) and _competition_ (several persons) are one concept. That a resource is shared is derived from its owner in the thesis (p. 164-167); we just assume it. Concurring and recurring goals are not covered yet.
+- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We only cover conflicts that are caused by a shortage. Goals can also conflict because their states exclude each other, like living in two places, or because a plan puts something else at risk (p. 111-112). Some of these we treat as a shortage: in the thesis, winning the same race is an example of states that exclude each other (p. 167); for us, there is only one first place. For us, _conflict_ (one person) and _competition_ (several persons) are one concept. That a resource is shared is derived from its owner in the thesis (p. 164-167); we just assume it. Concurring and recurring goals are not covered yet.
 - **Questions.** The questions and most of the answers are from the thesis (p. 24-25), but it doesn't explain how the answers are found. Our method is an interpretation. One answer is different: in the thesis, the gun enables John to rob the store; here, to threaten the owner. The gun is needed for the threat, and the threat for the robbery.
 - **Readings.** In PAM, a pronoun matches anyone it could be, while a rule is applied. We list the readings beforehand, and apply the rules to each of them. So the rules need not know about pronouns, and there is a preferred reading if no rule applies.
 - **Identity.** The use of the clause rule and of names to reject an explanation is our addition.
@@ -478,8 +504,9 @@ Differences:
 - **Weak evidence.** If John wants money and enters a store, this is enough to infer a robbery, even without a gun.
 - **Failure.** Goals can't be abandoned. When John gets out the lawnmower, he has given up on watching the game, but this isn't recognized. Also, the story must tell that a goal has failed. If someone makes two requests, and the other refuses once, both fail.
 - **Conflicts.** Amounts are not calculated: there is enough of something, or there isn't. A conflict doesn't end when it is solved, so if John gets his extension, watching the game still makes his plan to write the paper fail. And if he writes the paper first, his plan to watch the game is taken to have failed until he watches it anyway.
+- **Opponents.** The story must tell that both people have the goal. In the thesis, sabotage itself can show that there is a hidden goal (p. 183). Persuading an opponent, or physically stopping them, is not covered.
 - **What would have happened if not?** Only goals that would have become possible are found, not what would no longer have happened. That another plan could still have failed for a different reason is not considered.
-- **Preventing something** has no outcome. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized. Neither is it that John kept his license.
+- **Preventing something** only has an outcome if it is a plan that is prevented. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized. Neither is it that John kept his license.
 - **A single explanation.** A goal has one purpose or cause.
 - **Identity.** People who never occur in the same clause can be mistaken for each other, unless both have a name. And someone with two names is taken for two people. If a customer had left the store, they could be taken for John.
 - **Assumptions** are not marked. The answer is "he walked", not "he probably walked".

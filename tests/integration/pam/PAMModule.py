@@ -183,7 +183,7 @@ class PAMModule(PlainReadWriteModule):
         self.add_relation(
             Relation(
                 "goal",
-                parameters=[Parameter("content", "event")],
+                parameters=[Parameter("holder", "person"), Parameter("state", "event")],
                 query_function=self.common_query,
                 write_function=self.common_write,
             )
@@ -860,6 +860,50 @@ class PAMModule(PlainReadWriteModule):
                 write_function=self.common_write,
             )
         )
+        self.add_relation(
+            Relation(
+                "win",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "cut",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "race",
+                parameters=[
+                    Parameter("id", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "ignition_wire",
+                parameters=[
+                    Parameter("id", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
         # derived by the plan analyzer
         self.add_relation(
             Relation(
@@ -867,7 +911,9 @@ class PAMModule(PlainReadWriteModule):
                 parameters=[
                     Parameter("resource", "str"),
                     Parameter("owner", "thing"),
+                    Parameter("person1", "person"),
                     Parameter("goal1", "list[Atom]"),
+                    Parameter("person2", "person"),
                     Parameter("goal2", "list[Atom]"),
                 ],
                 query_function=self.common_query,
