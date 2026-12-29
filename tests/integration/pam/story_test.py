@@ -380,6 +380,9 @@ class TestStory(unittest.TestCase):
         system.enter(SentenceRequest("John failed civics."))
         self.assertEqual(hand_in.outcome, FAILED)
         self.assertEqual(passing.outcome, FAILED)
+        watch = self.find_plans(system, "watch")[0]
+        for node in [write[0], hand_in, passing]:
+            self.assertIs(node.outcome_plan, watch)
         self.assertEqual(self.find_goals(system, "see")[0].outcome, FULFILLED)
 
     def test_failure_needs_a_reason(self):
@@ -404,6 +407,111 @@ class TestStory(unittest.TestCase):
                 session = [
                     [story, "OK"],
                     [f"Why did {name} fail a course in civics?", "I don't know."],
+                ]
+                DialogTester(self, session, create_system()).run()
+
+    football_or_paper = "John wanted to watch the football game, but he had a paper due the next day."
+    stereo_or_television = "John had just enough money to buy either a stereo or a television, but he only had enough money for one."
+
+    def test_conflict(self):
+        """
+        Two goals conflict when there is not enough time or money for both, before anything has been done about it
+        """
+        for story, resource, goals in [
+            (self.football_or_paper, "time", ["see", "hand_in"]),
+            (self.stereo_or_television, "money", ["have", "have"]),
+        ]:
+            system = create_system()
+            system.enter(SentenceRequest(story))
+            conflicts = self.find_analyzer(system).get_conflicts()
+            self.assertEqual(len(conflicts), 1)
+            atom = conflicts[0].atom
+            self.assertEqual(atom.arguments[:2], [resource, Id("John", "person")])
+            self.assertEqual([atom.arguments[2][0].predicate, atom.arguments[3][0].predicate], goals)
+
+        for story in [
+            "John wanted to watch the football game.",
+            "John had a paper due the next day.",
+            # there is no shortage
+            "John wanted to watch the football game, but he had a paper.",
+            # these are the goals of different people
+            "John wanted to watch the football game. Bill had a paper due the next day.",
+        ]:
+            system = create_system()
+            system.enter(SentenceRequest(story))
+            self.assertEqual(system.get_output(), "OK")
+            self.assertEqual(self.find_analyzer(system).get_conflicts(), [], story)
+
+    def test_conflict_is_cause(self):
+        """
+        Someone can solve a conflict by getting more of what is short
+        """
+        extension = " John asked for an extension."
+        job = " John decided to take a second job."
+
+        for story, question, answer in [
+            (
+                self.football_or_paper + extension,
+                "Why did John ask for an extension?",
+                "Because he didn't have enough time to see a football game and hand in an assignment.",
+            ),
+            (
+                self.stereo_or_television + job,
+                "Why did John decide to take a second job?",
+                "Because he didn't have enough money to get a stereo and get a television.",
+            ),
+            # no conflict
+            ("John had a paper due the next day." + extension, "Why did John ask for an extension?", "I don't know."),
+            (job.strip(), "Why did John decide to take a second job?", "I don't know."),
+            # a second job doesn't give more time, and an extension doesn't give more money
+            (self.football_or_paper + job, "Why did John decide to take a second job?", "I don't know."),
+            (self.stereo_or_television + extension, "Why did John ask for an extension?", "I don't know."),
+            # someone else's conflict
+            (
+                self.football_or_paper + " Bill asked for an extension.",
+                "Why did Bill ask for an extension?",
+                "I don't know.",
+            ),
+        ]:
+            with self.subTest(story):
+                DialogTester(self, [[story, "OK"], [question, answer]], create_system()).run()
+
+    def test_choice(self):
+        """
+        "Why did he decide to" asks why this plan was chosen: another plan had failed. "Why did he" asks for the purpose
+        """
+        story = (
+            "John wanted Bill's bicycle. He walked over to Bill and asked him if he would give it to him. Bill refused. "
+            + "John told Bill he would break his arm if he didn't let him have it."
+        )
+        session = [
+            [story, "OK"],
+            ["Why did John threaten Bill?", "Because he wanted to get his bicycle."],
+            ["Why did John decide to threaten Bill?", "Because Bill refused."],
+            # there was no other plan
+            ["Why did John decide to walk over to Bill?", "Because he wanted to get his bicycle."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_choice_needs_a_failed_plan(self):
+        """
+        Stealing is only explained if John couldn't buy the same thing anymore
+        """
+        money = "John had just enough money to buy either a stereo or a television, but he only had enough money for one."
+        no_money = "Because he no longer had enough money left to buy one."
+
+        for story, name, thing, answer in [
+            (money + " John bought a television and stole a stereo.", "John", "stereo", no_money),
+            (money + " John stole a television.", "John", "television", "I don't know."),
+            (money + " John stole a television. John bought a stereo.", "John", "television", "I don't know."),
+            (money + " Bill bought a stereo. John stole a television.", "John", "television", "I don't know."),
+            (money + " John bought a stereo. Bill stole a television.", "Bill", "television", "I don't know."),
+            ("John bought a stereo and stole a television.", "John", "television", "I don't know."),
+        ]:
+            with self.subTest(story):
+                session = [
+                    [story, "OK"],
+                    [f"Why did {name} decide to steal the {thing}?", answer],
                 ]
                 DialogTester(self, session, create_system()).run()
 

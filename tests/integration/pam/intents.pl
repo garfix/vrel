@@ -17,6 +17,15 @@ intent_explanation(Question) :-
         out('unknown')
     ).
 
+intent_choice(Question) :-
+    resolve_anaphora(Question, Resolved, Unresolved),
+    (
+        explain_choice(Resolved, Explanation),
+        out('explanation', Explanation)
+    ;
+        out('unknown')
+    ).
+
 intent_consequences(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
     (

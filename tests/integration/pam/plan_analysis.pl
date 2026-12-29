@@ -144,7 +144,7 @@ take(C1, E2, E3) => plan(accept(C2, E2, E1, E3)).
 
 # John wanted to watch the football game,
 
-goal(see(C1, E1, E2)) => want(C2, E1, C3), watch(C3, E1, E2).
+want(C1, E1, C2), watch(C2, E1, E2) -> plan(watch(C3, E1, E2)) => goal(see(C4, E1, E2)).
 plan(watch(C1, E1, E2)) => goal(see(C2, E1, E2)).
 watch(C1, E1, E2) => plan(watch(C2, E1, E2)).
 
@@ -160,3 +160,25 @@ write(C1, E1, E2), paper(E2) => plan(write(C2, E1, E2)).
 
 # the consequent is a failure, so it is the cause of the event
 fail_course(C1, E1, E2) => fail(pass(C2, E1, E2)).
+
+
+# two goals are in conflict, because there is not enough of something
+
+goal(have_more(C1, R1, E1)) => conflict(R1, E1, G1, G2).
+plan(extend_deadline(C1, E1)) => goal(have_more(C2, 'time', E1)).
+ask_for(C1, E1, E2), extension(E2) => plan(extend_deadline(C2, E1)).
+plan(earn(C1, E1)) => goal(have_more(C2, 'money', E1)).
+take(C1, E1, E2), job(E2) => plan(earn(C2, E1)).
+
+
+# John had just enough money to buy either a stereo or a television
+
+# the goal is to have a television, not a specific one
+can_buy(C1, E1, E2), resolve_noun(E2, N1) -> plan(buy(C2, E1, N1)) => goal(have(C3, E1, N1)).
+
+# John bought a stereo and stole a television set.
+
+plan(buy(C1, E1, N1)) => goal(have(C2, E1, N1)).
+buy(C1, E1, E2), resolve_noun(E2, N1) => plan(buy(C2, E1, N1)).
+plan(steal(C1, E1, N1)) => goal(have(C2, E1, N1)).
+steal(C1, E1, E2), resolve_noun(E2, N1) => plan(steal(C2, E1, N1)).

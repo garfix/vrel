@@ -695,6 +695,119 @@ class PAMModule(PlainReadWriteModule):
                 write_function=self.common_write,
             )
         )
+        self.add_relation(
+            Relation(
+                "can_buy",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "buy",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "steal",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "money_for_one",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "stereo",
+                parameters=[
+                    Parameter("id", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "television",
+                parameters=[
+                    Parameter("id", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "ask_for",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "extension",
+                parameters=[
+                    Parameter("id", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "job",
+                parameters=[
+                    Parameter("id", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        # derived by the plan analyzer
+        self.add_relation(
+            Relation(
+                "conflict",
+                parameters=[
+                    Parameter("resource", "str"),
+                    Parameter("owner", "thing"),
+                    Parameter("goal1", "list[Atom]"),
+                    Parameter("goal2", "list[Atom]"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
 
     def common_write(self, arguments: list, context: ExecutionContext) -> list[list]:
         # print("WRITE", arguments)

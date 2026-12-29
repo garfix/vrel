@@ -15,6 +15,8 @@ class ExplanationNode:
     is_expected: bool
     # what became of the goal or plan; None: not known (yet)
     outcome: str | None
+    # the plan that led to the outcome; it can be the plan of another actor
+    outcome_plan: ExplanationNode | None
 
     def __init__(self, id: int, atom: Atom | None):
         self.id = id
@@ -23,3 +25,8 @@ class ExplanationNode:
         self.cause = None
         self.is_expected = False
         self.outcome = None
+        self.outcome_plan = None
+
+    def set_outcome(self, outcome: str, plan: ExplanationNode):
+        self.outcome = outcome
+        self.outcome_plan = plan

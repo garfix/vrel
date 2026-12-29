@@ -34,6 +34,10 @@ def get_read_grammar():
             "sem": lambda np, vp: Atom("intent_explanation", [vp.mod(np)]),
         },
         {
+            "syn": "question() -> 'why' 'did' sub:np(E1) 'decide' 'to' pred:vp(C1, E1)",
+            "sem": lambda np, vp: Atom("intent_choice", [vp.mod(np)]),
+        },
+        {
             "syn": "question() -> 'what' 'were' 'the' 'consequences' 'of' s_continuous(C1)",
             "sem": lambda s_continuous: Atom("intent_consequences", [s_continuous]),
         },
@@ -80,6 +84,13 @@ def get_read_grammar():
             "syn": "decl(C1) -> sub:np(E1) pred:vp(C1, E1)+',' and_vp(C2, E1)+'.'",
             "sem": lambda np, vp, and_vp: Atom("intent_understand", [vp.mod(np), and_vp]),
         },
+        {
+            # John had just enough money to buy either a stereo or a television, but ...
+            "syn": "decl(C1) -> sub:np(E1) 'had' 'just' 'enough' 'money' 'to' 'buy' 'either' option(C1, E1) 'or' option(C2, E1)+',' 'but' decl_clause(C3)+'.'",
+            "sem": lambda np, option1, option2, clause: Atom("intent_understand", [option1.mod(np), option2, clause]),
+        },
+        # each option is an event of its own: John could buy a stereo, John could buy a television
+        {"syn": "option(C1, sub:E1) -> obj:np(E2)", "sem": lambda np: Atom("can_buy", C1, E1, E2).mod(np)},
         # the order of the sentences is the order of the events
         {"syn": "decl(C1) -> 'one' 'day'+',' decl(C1)", "sem": lambda decl: decl},
         {"syn": "decl(C1) -> 'then' decl(C1)", "sem": lambda decl: decl},
@@ -148,10 +159,12 @@ def get_read_grammar():
         #  auxiliaries
         {"syn": "vp(C1, E1) -> 'had' 'just' vp(C1, E1)", "sem": lambda vp: vp},
         {"syn": "vp(C1, E1) -> 'happened' 'to' vp(C1, E1)", "sem": lambda vp: vp},
+        {"syn": "vp(C1, E1) -> 'decided' 'to' vp(C1, E1)", "sem": lambda vp: vp},
         {"syn": "vp(C1, E1) -> 'be' adjp(C1, E1)", "sem": lambda adjp: adjp},
         {"syn": "vp(C1, E1) -> 'would' vp(C1, E1)", "sem": lambda vp: vp},
         {"syn": "vp(C1, E1) -> 'didn\\'t' vp(C1, E1)", "sem": lambda vp: vp.mod(Atom("negated", C1))},
         {"syn": "vp(C1, E1) -> 'would' 'not' 'agree'", "sem": lambda: Atom("refuse", C1, E1)},
+        {"syn": "vp(C1, E1) -> 'only' 'had' 'enough' 'money' 'for' 'one'", "sem": lambda: Atom("money_for_one", C1, E1)},
         #  implementations
         {"syn": "vp(C1, E1) -> verb(C1, E1)", "sem": lambda verb: verb},
         {"syn": "vp(C1, E1, E2) -> verb(C1, E1, E2)", "sem": lambda verb: verb},
@@ -214,6 +227,13 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2) -> 'wrote'", "sem": lambda: Atom("write", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'fail'", "sem": lambda: Atom("fail_course", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'failed'", "sem": lambda: Atom("fail_course", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'buy'", "sem": lambda: Atom("buy", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'bought'", "sem": lambda: Atom("buy", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'steal'", "sem": lambda: Atom("steal", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'stole'", "sem": lambda: Atom("steal", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'ask' 'for'", "sem": lambda: Atom("ask_for", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'asked' 'for'", "sem": lambda: Atom("ask_for", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'take'", "sem": lambda: Atom("take", C1, E1, E2)},
         # participle, with the arguments of the active verb
         {"syn": "participle(C1, E1, E2) -> 'pulled' 'over'", "sem": lambda: Atom("stop", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2) -> 'taken' 'away'", "sem": lambda: Atom("take_away", C1, E1, E2)},
@@ -349,6 +369,11 @@ def get_read_grammar():
         {"syn": "noun(E1) -> 'football' 'game'", "sem": lambda: Atom("football_game", E1)},
         {"syn": "noun(E1) -> 'paper'", "sem": lambda: Atom("paper", E1)},
         {"syn": "noun(E1) -> 'civics'", "sem": lambda: Atom("civics", E1)},
+        {"syn": "noun(E1) -> 'stereo'", "sem": lambda: Atom("stereo", E1)},
+        {"syn": "noun(E1) -> 'television'", "sem": lambda: Atom("television", E1)},
+        {"syn": "noun(E1) -> 'television' 'set'", "sem": lambda: Atom("television", E1)},
+        {"syn": "noun(E1) -> 'extension'", "sem": lambda: Atom("extension", E1)},
+        {"syn": "noun(E1) -> 'second' 'job'", "sem": lambda: Atom("job", E1)},
         # a course in civics
         {"syn": "noun(E1) -> 'course' 'in' noun(E1)", "sem": lambda noun: noun},
         # pronoun

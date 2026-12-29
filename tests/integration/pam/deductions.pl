@@ -9,6 +9,7 @@ to(C1, E2) :- into(C1, E2).
 
 # a threat is not told; it is a plan that the listener recognizes
 threaten(C1, E1, E2) :- plan(threaten(C1, E1, E2)).
+threaten(C1, E1, E2) :- plan(force(C1, E1, E2, E3)).
 
 # what someone may respond to
 demand(C1, E1, E2, E3) :- plan(request(C1, E1, E2, E3)).
@@ -43,6 +44,9 @@ resolve_noun(E1, 'car') :- car(E1).
 resolve_noun(E1, 'license') :- license(E1).
 resolve_noun(E1, 'summons') :- summons(E1).
 resolve_noun(E1, 'summons') :- violation(E1).
+resolve_noun(E1, 'stereo') :- stereo(E1).
+resolve_noun(E1, 'television') :- television(E1).
+resolve_noun(E1, 'football game') :- football_game(E1).
 
 # someone owns a thing with this noun
 owns(E1, Noun) :- of(E2, E1), resolve_noun(E2, Noun).
@@ -65,14 +69,25 @@ be_in(C1, E1, E2) :- plan(walk_to(C2, E1, E2)).
 be_away(C1, E1) :- plan(walk_away(C2, E1)).
 see(C1, E1, E2) :- plan(watch(C2, E1, E2)).
 hand_in(C1, E1, E2) :- plan(write(C2, E1, E2)).
+have(C1, E1, N1) :- plan(buy(C2, E1, N1)).
+have(C1, E1, N1) :- plan(steal(C2, E1, N1)).
 
 # plans that make another plan fail
 
 fail(request(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(bargain(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(stop(C1, E2, E1)) :- plan(accept(C2, E2, E1, E3)).
-# watching something takes the time that is needed to write the paper
-fail(write(C1, E1, E3)) :- plan(watch(C2, E1, E2)), paper(E3), due(E3, 'next day').
+
+# the resources that plans need, and whose resources these are
+
+needs(watch(C1, E1, E2), 'time', E1).
+needs(write(C1, E1, E2), 'time', E1).
+needs(buy(C1, E1, N1), 'money', E1).
+
+# the resources that there is not enough of
+
+short('time', E1) :- have(C1, E1, E2), due(E2, 'next day').
+short('money', E1) :- money_for_one(C1, E1).
 
 # ways to perform an action
 
@@ -85,3 +100,6 @@ leave(C1, E1) :- plan(walk_away(C2, E1)).
 
 theme(be_at(C1, E1, E2)).
 theme(pass(C1, E1, E2)).
+theme(see(C1, E1, E2)) :- want(C2, E1, C3), watch(C3, E1, E2).
+# an assumption: who has just enough money to buy something, wants to have it
+theme(have(C1, E1, N1)) :- can_buy(C2, E1, E2), resolve_noun(E2, N1).

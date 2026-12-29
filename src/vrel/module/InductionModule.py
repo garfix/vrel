@@ -57,6 +57,16 @@ class InductionModule(SomeModule):
         )
         self.add_relation(
             Relation(
+                "explain_choice",
+                parameters=[
+                    Parameter("body", list[Atom]),
+                    Parameter("explanation", list[Atom]),
+                ],
+                query_function=self.explain_choice,
+            )
+        )
+        self.add_relation(
+            Relation(
                 "find_consequences",
                 parameters=[
                     Parameter("body", list[Atom]),
@@ -141,6 +151,16 @@ class InductionModule(SomeModule):
         question, _ = arguments
 
         explanation = self.plan_analyzer.explain(question, context)
+
+        if not explanation:
+            return []
+
+        return [[None, [explanation]]]
+
+    def explain_choice(self, arguments: list, context: ExecutionContext) -> list[list]:
+        question, _ = arguments
+
+        explanation = self.plan_analyzer.explain_choice(question, context)
 
         if not explanation:
             return []

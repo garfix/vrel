@@ -129,11 +129,19 @@ class TestPAM(unittest.TestCase):
             #     ["John and Mary were married. Then one day, John was killed in a car accident. Mary had to get a job.", "OK"],
             #     ["Why did Mary need employment?", "John died and so she needed a source of money."],
             # ],
-            # [
-            #     # Goal conflict resolution (7.3.1.1 Factors involved in time-based goal conflicts)
-            #     ["John had just enough money to buy either a stereo or a television, but he only had enough money for one. John bought a stereo and stole a television set.", "OK"],
-            #     ["Why did John decide to steal the television set?", "Because John no longer had enough money left to buy one."],
-            # ],
+            [
+                # Goal conflict resolution (7.3.1.1 Factors involved in time-based goal conflicts)
+                [
+                    "John had just enough money to buy either a stereo or a television, but he only had enough money for one. John bought a stereo and stole a television set.",
+                    "OK",
+                ],
+                [
+                    "Why did John decide to steal the television set?",
+                    # original: Because John no longer had enough money left to buy one.
+                    # CHANGED: a pronoun for John, because the question just mentioned him
+                    "Because he no longer had enough money left to buy one.",
+                ],
+            ],
             [
                 # Goal conflict resolution (1.2 PAM (4); 1.6 What this thesis is about; 7.3.1.2 Computer example)
                 [

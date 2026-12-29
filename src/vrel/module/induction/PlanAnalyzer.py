@@ -10,6 +10,7 @@ from vrel.entity.Variable import Variable
 from vrel.interface.SomeModel import SomeModel
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.ActionNode import ActionNode
+from vrel.module.induction.ConflictNode import ConflictNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import FULFILLED, GoalNode
 from vrel.module.induction.Inference import Inference
@@ -105,6 +106,8 @@ class PlanAnalyzer:
                 else:
                     self.record_prediction(step, context)
             self.store_outcomes(sentence, context)
+
+        self.store_conflicts()
 
     # extends the steps, that lead from the event to the subject, to a complete explanation; None: there isn't any
     # this is just a search: the results are recorded when the explanation is complete
@@ -306,7 +309,68 @@ class PlanAnalyzer:
                 goal.set_outcome(FULFILLED, plan)
 
         for failed_plan in self.find_failed_plans(plan, context):
-            failed_plan.outcome = FAILED
+            failed_plan.set_outcome(FAILED, plan)
+
+        # the resource that both plans need, has been used
+        for conflict in self.get_conflicts():
+            if conflict.plan1 is plan and self.is_open(conflict.plan2):
+                conflict.plan2.set_outcome(FAILED, plan)
+            if conflict.plan2 is plan and self.is_open(conflict.plan1):
+                conflict.plan1.set_outcome(FAILED, plan)
+
+    # two goals conflict if their plans need the same resource, and there is not enough of it
+    # a conflict is a fact, so it can be the cause of a new goal
+    def store_conflicts(self):
+        if not self.has_relation("needs") or not self.has_relation("short"):
+            return
+
+        plans = self.get_open_plans()
+        for i, plan1 in enumerate(plans):
+            for plan2 in plans[i + 1 :]:
+                if plan1.parent is plan2.parent or self.has_conflict(plan1, plan2):
+                    continue
+                scarce2 = self.find_scarce_resources(plan2)
+                for resource, owner in self.find_scarce_resources(plan1):
+                    if [resource, owner] in scarce2:
+                        self.store_conflict(resource, owner, plan1, plan2)
+
+    def store_conflict(self, resource: any, owner: any, plan1: PlanNode, plan2: PlanNode):
+        goal1 = plan1.parent.atom.arguments[0]
+        goal2 = plan2.parent.atom.arguments[0]
+        atom = Atom("conflict", resource, owner, goal1, goal2)
+        self.nodes.append(ConflictNode(len(self.nodes), atom, plan1, plan2))
+        self.known_facts.append([atom])
+
+    # the rules `needs(plan, resource, owner)` and `short(resource, owner)` tell what a plan needs, that there is not enough of
+    def find_scarce_resources(self, plan: PlanNode) -> list[list]:
+        populate(self.event_memory, self.dialog)
+        resource, owner = Variable("Resource"), Variable("Owner")
+        bindings = Solver(self.induction_model).solve(
+            [Atom("needs", plan.atom.arguments[0], resource, owner), Atom("short", resource, owner)]
+        )
+        return [[binding["Resource"], binding["Owner"]] for binding in bindings]
+
+    # the known plans for a goal, that can still be carried out
+    def get_open_plans(self) -> list[PlanNode]:
+        plans = []
+        for node in self.nodes:
+            if isinstance(node, PlanNode) and node.atom is not None and node.parent is not None:
+                if self.is_open(node):
+                    plans.append(node)
+        return plans
+
+    def get_conflicts(self) -> list[ConflictNode]:
+        conflicts = []
+        for node in self.nodes:
+            if isinstance(node, ConflictNode):
+                conflicts.append(node)
+        return conflicts
+
+    def has_conflict(self, plan1: PlanNode, plan2: PlanNode) -> bool:
+        for conflict in self.get_conflicts():
+            if conflict.plan1 is plan1 and conflict.plan2 is plan2:
+                return True
+        return False
 
     # has a plan failed, for this goal or for a goal below it?
     def has_failure(self, node: ExplanationNode) -> bool:
@@ -318,11 +382,13 @@ class PlanAnalyzer:
         return False
 
     # a goal fails, together with everything below it that contributed to the failure
-    def store_failure(self, node: ExplanationNode):
-        for child in self.get_children(node, ExplanationNode):
-            if self.has_failure(child):
-                self.store_failure(child)
-        node.outcome = FAILED
+    # returns the plan that caused it
+    def store_failure(self, node: ExplanationNode) -> ExplanationNode:
+        if node.outcome is None:
+            for child in self.get_children(node, ExplanationNode):
+                if self.has_failure(child):
+                    node.set_outcome(FAILED, self.store_failure(child))
+        return node.outcome_plan
 
     # the rules `fail(plan1) :- plan(plan2)` tell which plans fail because of this plan
     def find_failed_plans(self, plan: PlanNode, context: ExecutionContext) -> list[PlanNode]:
@@ -360,7 +426,8 @@ class PlanAnalyzer:
             return False
 
         theme = Atom("theme", subject[0].arguments[0])
-        return match([theme], make_query(subject), {}, self.induction_model, self.event_memory) is not None
+        known = make_query(subject) + self.dialog
+        return match([theme], known, {}, self.induction_model, self.event_memory) is not None
 
     def has_relation(self, predicate: str) -> bool:
         return len(self.induction_model.find_relations(predicate)) > 0
@@ -535,6 +602,9 @@ class PlanAnalyzer:
         # a goal with a cause has no higher purpose, so the explanation stays with the goals of a single actor
         while event is not None:
             if isinstance(event, GoalNode):
+                # that someone wants more of something is obvious; tell why there is not enough of it
+                if isinstance(event.cause, ConflictNode):
+                    return event.cause.atom
                 goal_count += 1
                 if goal_count == 2 or event.cause is not None:
                     cause = event.atom
@@ -542,6 +612,33 @@ class PlanAnalyzer:
             event = event.parent
 
         return cause
+
+    # why was this plan chosen? fail(Plan, Cause): because another plan failed, and what made it fail
+    # if there was no other plan, the purpose is the reason
+    def explain_choice(self, question: list[Atom], context: ExecutionContext) -> Atom | None:
+        event = self.find_event(question, context)
+        if event is None:
+            return None
+
+        plan = event if isinstance(event, PlanNode) else event.parent
+        failed_plan = self.find_replaced_plan(plan)
+        if failed_plan is None:
+            return self.explain(question, context)
+
+        return Atom("fail", failed_plan.atom.arguments[0], failed_plan.outcome_plan.atom.arguments[0])
+
+    # the latest plan for the same goal that had failed when this one was made
+    def find_replaced_plan(self, plan: ExplanationNode | None) -> PlanNode | None:
+        if not isinstance(plan, PlanNode) or plan.parent is None:
+            return None
+
+        replaced = None
+        for other in self.get_children(plan.parent, PlanNode):
+            if other is plan:
+                break
+            if other.outcome == FAILED:
+                replaced = other
+        return replaced
 
     def find_consequences(self, question: list[Atom], context: ExecutionContext) -> Atom | None:
         event = self.find_event(question, context)

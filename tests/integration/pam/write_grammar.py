@@ -39,6 +39,32 @@ def get_write_grammar():
             "syn": "reason(Explanation) -> sub:desc(E1) 'failed' 'to' 'hand' 'in' 'an' 'assignment'",
             "if": "Explanation = fail(hand_in(Event, E1, E2))",
         },
+        {
+            # the plan that failed, and the plan that made it fail
+            "syn": "reason(Explanation) -> sub:desc(E1) 'no' 'longer' 'had' 'enough' 'money' 'left' 'to' 'buy' 'one'",
+            "if": "Explanation = fail(Plan1, Plan2), Plan1 = buy(C1, E1, N1), Plan2 = buy(C2, E2, N2)",
+        },
+        {
+            "syn": "reason(Explanation) -> sub:desc(E1) 'refused'",
+            "if": "Explanation = fail(Plan1, Plan2), Plan2 = decline(C1, E1, E2, E3)",
+        },
+        {
+            "syn": "reason(Explanation) -> sub:desc(E1) 'didn\\'t' 'have' 'enough' literal(R1) 'to' aim(G1) 'and' aim(G2)",
+            "if": "Explanation = conflict(R1, E1, G1, G2)",
+        },
+        # aims: goals without a subject
+        {
+            "syn": "aim(Goal) -> 'get' 'a' literal(Noun)",
+            "if": "Goal = have(Event, E1, Noun)",
+        },
+        {
+            "syn": "aim(Goal) -> 'see' 'a' literal(Noun)",
+            "if": "Goal = see(Event, E1, E2), resolve_noun(E2, Noun)",
+        },
+        {
+            "syn": "aim(Goal) -> 'hand' 'in' 'an' 'assignment'",
+            "if": "Goal = hand_in(Event, E1, E2)",
+        },
         # consequences
         {
             "syn": "consequence(Consequence) -> state(State) 'which' 'enabled' action(Action)",

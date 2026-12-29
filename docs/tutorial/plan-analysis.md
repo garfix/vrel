@@ -67,6 +67,27 @@ A condition may also be about an embedded clause. This rule tells who gives the 
 
 Use the same variable for the same person, so that the rule fits only one reading. People with different names are never the same, if the application has a `resolve_name` relation that also finds the name of an id. And be precise: a rule that also fits the wrong reading, causes the wrong referents.
 
+### Conflicts
+
+If the plans for two goals need the same resource, and there is not enough of it, the analyzer adds a fact: `conflict(Resource, Owner, Goal1, Goal2)`. Which resources are needed and short is told by [deductions](#write-the-deductions). When one of the plans is carried out, the other one fails.
+
+Use the conflict on the right-hand side, as the cause of a goal:
+
+    goal(have_more(C1, R1, E1)) => conflict(R1, E1, G1, G2).
+    plan(extend_deadline(C1, E1)) => goal(have_more(C2, 'time', E1)).
+    ask_for(C1, E1, E2), extension(E2) => plan(extend_deadline(C2, E1)).
+
+The event memory must have a relation `conflict` with four parameters. A conflict is only noticed if there is an expected plan for both goals, so tell which plan is expected for a goal in the story:
+
+    want(C1, E1, C2), watch(C2, E1, E2) -> plan(watch(C3, E1, E2)) => goal(see(C4, E1, E2)).
+
+### Kinds of things
+
+If it doesn't matter which thing it is, use the noun and not the thing itself. This says that John bought a television because he wanted to have one:
+
+    plan(buy(C1, E1, N1)) => goal(have(C2, E1, N1)).
+    buy(C1, E1, E2), resolve_noun(E2, N1) => plan(buy(C2, E1, N1)).
+
 ### Preventing something
 
 Use `not` for a goal to prevent something. Its cause can be a warning, in which the danger is an embedded clause:
@@ -129,13 +150,20 @@ Some knowledge about plans is needed as ordinary deductions, in `deductions.pl`.
     # themes: goals that need no explanation
     theme(be_at(C1, E1, E2)).
 
+    # with a condition: who has just enough money to buy something, wants to have it
+    theme(have(C1, E1, N1)) :- can_buy(C2, E1, E2), resolve_noun(E2, N1).
+
     # plans that fail because of another plan
     fail(ask(C1, E1, E2, E3)) :- plan(refuse(C2, E2, E1, E3)).
 
-    # with a condition, that may be told anywhere in the story
-    fail(write(C1, E1, E3)) :- plan(watch(C2, E1, E2)), paper(E3), due(E3, 'next day').
+    # the resources that plans need, and whose resources these are
+    needs(watch(C1, E1, E2), 'time', E1).
+    needs(write(C1, E1, E2), 'time', E1).
 
-The predicates that are used here must be relations of the event memory, or be defined by a deduction. `theme` and `fail` are optional.
+    # the resources that there is not enough of; the conditions may be told anywhere in the story
+    short('time', E1) :- have(C1, E1, E2), due(E2, 'next day').
+
+The predicates that are used here must be relations of the event memory, or be defined by a deduction. `theme`, `fail`, `needs` and `short` are optional.
 
 A plan can fail before it's carried out, if it is expected. But it can only fail if it's clear whose plan it is. "Bill refused" doesn't tell whom he refused. The rules must connect this to the request, so mention all participants in the goal between them:
 
@@ -144,7 +172,7 @@ A plan can fail before it's carried out, if it is expected. But it can only fail
 
 ## Answer questions
 
-There are three predicates. Each has two arguments: the question and the result. They fail if there is no answer.
+There are four predicates. Each has two arguments: the question and the result. They fail if there is no answer.
 
     intent_explanation(Question) :-
         resolve_anaphora(Question, Resolved, Unresolved),
@@ -157,7 +185,8 @@ There are three predicates. Each has two arguments: the question and the result.
 
 | Predicate           | Question                    | Result                                          |
 | ------------------- | --------------------------- | ----------------------------------------------- |
-| `explain`           | why?                        | `goal([...])`, or `fail([...])` for a goal that failed |
+| `explain`           | why?                        | `goal([...])`; `fail([...])` for a goal that failed; or `conflict(...)` |
+| `explain_choice`    | why did he decide to?       | `fail([...], [...])`: the plan that failed, and the plan that made it fail; otherwise the result of `explain` |
 | `find_consequences` | what were the consequences? | one of the four below                           |
 | `find_plan`         | how?                        | a list of steps, like `[[walk_to(...)]]`        |
 

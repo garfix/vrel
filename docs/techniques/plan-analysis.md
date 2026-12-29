@@ -14,7 +14,8 @@ The technique uses general knowledge about what people want, and what they do to
 4. **Identity**. When an event is connected to what is known, the entities in both are the same. The connection is only possible if they can be the same.
 5. **Reading**. If a sentence can be read in several ways, the first reading that can be explained is chosen.
 6. **Outcome**. A plan has effects. A goal is fulfilled if it is an effect of a plan that was carried out.
-7. **Failure**. A plan can make another plan fail. A goal has failed if the story tells so, and a plan for it has failed.
+7. **Conflict**. Two goals conflict if their plans need the same resource, and there is not enough of it. If one plan is carried out, the other fails.
+8. **Failure**. A plan can make another plan fail. A goal has failed if the story tells so, and a plan for it has failed.
 
 ## Explanation
 
@@ -51,6 +52,10 @@ Some goals need no explanation. If John is lost, he wants to be somewhere else, 
     theme: be at a place
 
 Rules are tried first, so if the story does give a reason for the theme, this reason is found.
+
+A theme can have a condition. "John had just enough money to buy either a stereo or a television" doesn't tell that he wants them, but a reader will assume it:
+
+    theme: have a kind of thing, if you have just enough money to buy it
 
 ### Conditions
 
@@ -218,19 +223,75 @@ It can still be the _cause_ of something new: John has the bicycle, but his thre
 
 If an event can have several causes, it is a reaction to the **latest** one. So the second refusal is about the money.
 
-### Plans that exclude each other
+## Conflict
 
-> John wanted to watch the football game, but he had a paper due the next day. John watched the football game. John failed civics.
+> John wanted to watch the football game, but he had a paper due the next day.
 
-John has two goals, and there is no time for both. When he carries out the plan for one, the plan for the other fails, even though it was only expected:
+John has two goals, and there is no time for both. A reader notices this at once, before John does anything. The goals are in **conflict**.
 
-| Plan            | Fails because of   | Condition                     |
-| --------------- | ------------------ | ----------------------------- |
-| write the paper | watching something | the paper is due the next day |
+Two goals conflict if:
 
-This is the same kind of knowledge as in the table above. The condition may have been told anywhere in the story.
+1. there is a plan for each of them,
+2. both plans need the same **resource**, of the same owner,
+3. and there is **not enough** of it.
+
+This takes two kinds of knowledge. The first is about plans in general:
+
+| Plan             | Needs                |
+| ---------------- | -------------------- |
+| watch something  | the time of the actor  |
+| write something  | the time of the actor  |
+| buy something    | the money of the actor |
+
+The second is about the situation. The story gives a hint that something is short:
+
+| Hint                                             | Not enough |
+| ------------------------------------------------ | ---------- |
+| someone has a thing that is due the next day     | time       |
+| someone only has enough money for one            | money      |
+
+A conflict is a **fact** in the story, just like an event. The story doesn't tell it, but it follows from what is told:
+
+    conflict: not enough time for John to
+      goal: see the football game                       expected plan: watch it
+      goal: hand in the paper                           expected plan: write it
+
+Several things may happen next.
+
+### Solving the conflict
+
+> John asked for an extension.
+
+A conflict is a problem, and a reason to act. So it can be the cause of a new goal: to have more of what is short. For time, a plan is to extend the deadline. For money, it is to earn more:
+
+    conflict: not enough time for John to see the game and hand in the paper
+      caused   goal (John): have more time
+        plan: extend the deadline                       John asked for an extension
+
+### Choosing one goal
+
+> John watched the football game.
+
+When one of the plans is carried out, the resource is used, and the other plan **fails**. It fails even though it was only expected. But the other goal hasn't failed yet: John may still find another way.
+
+### Choosing another plan
+
+> John had just enough money to buy either a stereo or a television, but he only had enough money for one. John bought a stereo and stole a television set.
+
+A television can also be stolen, and this takes no money. So John makes a new plan for the same goal, just like he did when Bill refused:
+
+    John had just enough money to buy either a stereo or a television
+      goal: have a stereo                               fulfilled by: buy
+        plan: buy one                                   John bought a stereo
+      goal: have a television                           fulfilled by: steal
+        plan: buy one                                   failed (John bought a stereo)
+        plan: steal one                                 John stole a television set
+
+These goals are about a **kind** of thing. John wants a television, not a specific one, and the one he stole is not the one he would have bought.
 
 ### Goals that fail
+
+> John watched the football game. John failed civics.
 
 A failed plan doesn't mean that the goal has failed. When Bill refuses, John has no other plan yet, but he doesn't give up. It only makes it possible that the goal fails. The story must tell that it did:
 
@@ -278,11 +339,22 @@ The explanations form a structure of events, plans and goals. This is the comple
           goal: be away                                 fulfilled by: walk away
             plan: walk away                             John left
 
-Three types of questions are answered by following its links in different directions.
+Four types of questions are answered by following its links in different directions.
 
 **Why?** Go up from the event. The first goal is usually obvious: John got a gun because he wanted to have a gun. So the answer is the second goal. But if the first goal has a cause, that goal is the answer: the owner gave the money because they didn't want to get hurt.
 
+If the goal is to have more of something, because of a conflict, the conflict is the answer: John asked for an extension because he didn't have enough time to see the game and hand in an assignment.
+
 If the event is explained by the failure of a goal, go down instead. That John didn't pass is obvious, so the answer is the goal below it that failed: he failed to hand in an assignment.
+
+**Why did he decide to?** This asks why this plan was chosen, and not what it was for. The answer is the latest plan for the same goal that had already failed, and what made it fail:
+
+| Question                              | Asks for    | Answer                               |
+| ------------------------------------- | ----------- | ------------------------------------ |
+| Why did John threaten Bill?           | the purpose | because he wanted to get his bicycle |
+| Why did John decide to threaten Bill? | the choice  | because Bill refused                 |
+
+If no other plan had failed, the purpose is the only reason that is known.
 
 **What were the consequences?** Take the plan that the event is a part of.
 
@@ -308,7 +380,9 @@ For each event of the story, from left to right, and for each reading of the eve
 4. Is X a **theme**? Then the explanation is complete as well.
 5. If none of this succeeds, X can't be explained. If this holds for all readings, the first reading is used.
 
-This is a search: nothing is stored until the explanation is complete. Then its steps are recorded: they become known, are connected to each other, their plans become expected, and the entities that must be the same are identified. If the event carries out a plan, it is determined which goals this fulfills, and which plans it makes fail. If the event is explained by the failure of a goal, this goal and the goals between it and the failed plan have failed. If the event can't be explained, only the event itself becomes known.
+This is a search: nothing is stored until the explanation is complete. Then its steps are recorded: they become known, are connected to each other, their plans become expected, and the entities that must be the same are identified. If the event carries out a plan, it is determined which goals this fulfills, and which plans it makes fail, including the plans that conflict with it. If the event is explained by the failure of a goal, this goal and the goals between it and the failed plan have failed. If the event can't be explained, only the event itself becomes known.
+
+Finally, each pair of plans that can still be carried out, for different goals, is checked for a conflict. If there is one, it becomes known. This is also done if the event wasn't explained, because it may tell that something is short.
 
 A rule for an event doesn't apply to a plan, even if the event can be deduced from that plan. Otherwise "leave ⇒ plan: walk away" would apply to its own result.
 
@@ -339,6 +413,9 @@ A rule for an event doesn't apply to a plan, even if the event can be deduced fr
 - Each goal has an outcome (p. 21-23), and consequences belong to plans (p. 238). The newspaper is his example.
 - PAM assumes that John walked when he left (p. 23).
 - If someone pursues one of two conflicting goals, the other one will fail (p. 136). This is only a prediction: PAM infers the failure when it reads that John failed civics, first for the goal to do the assignment, and then for the goal to pass (p. 149-150). The answer to the question is the failed goal that was needed for the other one (p. 150).
+- Goals conflict if their plans share a resource that is short (p. 111, 113). The story gives hints about a shortage, like a deadline (p. 114, 118). PAM detects the conflict directly after the sentence about the paper (p. 148).
+- A conflict explains what someone does next (p. 133): get more of what is short (p. 137), like an extension of the deadline (p. 136) or a second job (p. 145).
+- If there isn't enough money for two goals, a person can change to a plan that doesn't need it (p. 145). In the example, this explains why John _decided_ to steal the television (p. 146). The thesis doesn't point out the difference with asking for the purpose.
 - When a plan fails, a new plan for the same goal is predicted. The bicycle story is his main example (p. 36-42).
 
 Differences:
@@ -347,7 +424,7 @@ Differences:
 - **Outcome.** In the thesis goals can also be abandoned: the owner gives up the goal of keeping the money (p. 23), and so does anyone who gives in to a threat (p. 200-201). Our goals can be fulfilled or fail, but not be abandoned. Bill's goal to keep the bicycle was fulfilled by his refusal, and this isn't undone when he gives it away.
 - **Themes.** In the thesis, a theme like hunger or fondness is something else than a goal, and gives rise to it. For us it's just a goal at the end of an explanation.
 - **Defaults.** A default plan can be stored with a goal: buying is the default for getting an object (p. 115). We store it with the event, because the analysis starts there.
-- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. PAM detects a conflict when it reads about the second goal, by reasoning about time and resources (p. 113-116). We only have plans that exclude each other. So a conflict is noticed when one of the plans is carried out, and the lack of time is a part of the rule. Competing, concurring and recurring goals are not covered yet.
+- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We only cover conflicts that are caused by a shortage. Goals can also conflict because their states exclude each other, like living in two places, or because a plan puts something else at risk (p. 111-112). Competing, concurring and recurring goals are not covered yet.
 - **Questions.** The questions and most of the answers are from the thesis (p. 24-25), but it doesn't explain how the answers are found. Our method is an interpretation. One answer is different: in the thesis, the gun enables John to rob the store; here, to threaten the owner. The gun is needed for the threat, and the threat for the robbery.
 - **Readings.** In PAM, a pronoun matches anyone it could be, while a rule is applied. We list the readings beforehand, and apply the rules to each of them. So the rules need not know about pronouns, and there is a preferred reading if no rule applies.
 - **Identity.** The use of the clause rule and of names to reject an explanation is our addition.
@@ -368,7 +445,8 @@ Differences:
 - **The first reading that can be explained is chosen**, not the best one. A later sentence doesn't correct this. And a rule that is too general now also leads to wrong referents.
 - **Each rule is used only once** in an explanation. So a plan can't contain another plan of the same kind through the same rule, like getting a key to get another key.
 - **Weak evidence.** If John wants money and enters a store, this is enough to infer a robbery, even without a gun.
-- **Failure.** Goals can't be abandoned, and the story must tell that a goal has failed. Time and money are not calculated: that watching a game leaves no time to write a paper is a fixed rule. If someone makes two requests, and the other refuses once, both fail.
+- **Failure.** Goals can't be abandoned, and the story must tell that a goal has failed. If someone makes two requests, and the other refuses once, both fail.
+- **Conflicts.** Amounts are not calculated: there is enough of something, or there isn't. A conflict doesn't end when it is solved, so if John gets his extension, watching the game still makes his plan to write the paper fail. And if he writes the paper first, his plan to watch the game is taken to have failed until he watches it anyway.
 - **Preventing something** has no outcome. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized. Neither is it that John kept his license.
 - **A single explanation.** A goal has one purpose or cause.
 - **Identity.** People who never occur in the same clause can be mistaken for each other, unless both have a name. And someone with two names is taken for two people. If a customer had left the store, they could be taken for John.
