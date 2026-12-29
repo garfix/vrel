@@ -394,6 +394,6 @@ class AnaphoraResolver:
         )
 
         entities = dialog_context.find_mentioned_entities(variable, features, other_participants, reflexive, solver)
-        candidates = dialog_context.find_most_salient(entities)
+        candidates = dialog_context.find_most_salient_in_answer(entities)
 
         return len(candidates) == 1 and id in candidates[0].ids

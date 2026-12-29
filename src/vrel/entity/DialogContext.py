@@ -137,16 +137,34 @@ class DialogContext:
         candidates.sort(key=lambda entity: entity.get_saliency(self.sentence_number), reverse=True)
         return candidates
 
-    def find_most_salient(self, entities: list[DialogEntity]) -> list[DialogEntity]:
+    def find_most_salient(self, entities: list[DialogEntity], first_sentence: int = 0) -> list[DialogEntity]:
         """
         If several entities are equally salient, it returns them all.
-        The entities are sorted, the most salient one first.
+        Only the mentions since `first_sentence` count.
         """
         most_salient = []
+        highest = 0
         for entity in entities:
-            if entity.get_saliency(self.sentence_number) == entities[0].get_saliency(self.sentence_number):
+            saliency = entity.get_saliency(self.sentence_number, first_sentence)
+            if saliency > highest:
+                most_salient = []
+                highest = saliency
+            if saliency == highest:
                 most_salient.append(entity)
         return most_salient
+
+    def find_most_salient_in_answer(self, entities: list[DialogEntity]) -> list[DialogEntity]:
+        """
+        An answer continues its question, so only the mentions in these two sentences count.
+        If none of the entities is mentioned there, the whole dialog counts.
+        """
+        question = self.sentence_number - 1
+
+        for entity in entities:
+            if entity.get_saliency(self.sentence_number, question) > 0:
+                return self.find_most_salient(entities, question)
+
+        return self.find_most_salient(entities)
 
     def is_one_of(self, entity: DialogEntity, ids: list[Id]) -> bool:
         for id in ids:

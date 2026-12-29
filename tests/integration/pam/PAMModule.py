@@ -450,6 +450,184 @@ class PAMModule(PlainReadWriteModule):
                 write_function=self.common_write,
             )
         )
+        self.add_relation(
+            Relation(
+                "go_through",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "stop",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "person"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "take_away",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "take",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "forget",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "remember",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "event"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "have",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "drive_away",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "football_fan",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "cop",
+                parameters=[Parameter("id", "person")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "red_light",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "summons",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "violation",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "speeding",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "license",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "tickets",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "football_game",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "incident",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
 
     def common_write(self, arguments: list, context: ExecutionContext) -> list[list]:
         # print("WRITE", arguments)

@@ -131,6 +131,31 @@ John asks if Bill would give the bicycle. Nothing is given yet. The clause is a 
 
     ask someone if they would give you something ⇒ plan: ask for it
 
+## Prevention
+
+> John went through a red light and was pulled over by a cop. He was told that if he got another violation, his license would be taken away. He told the cop that he would give him his football tickets if he would forget the incident.
+
+Nobody has lost anything yet, but John acts to keep it that way. A goal can be that something does _not_ happen. Such a goal only exists if there is a threat to something that is worth keeping. The threat is its cause. Here it is the warning; what may happen is told in an embedded clause.
+
+If one event can cause another, a way to prevent the second is to prevent the first. This is a rule between two goals:
+
+    goal: not be fined ⇒ goal: not lose something
+
+The two goals explain the offer:
+
+    John was told that he would lose his license if he got another violation
+      caused   goal (John): not lose his license
+        goal (John): not be fined
+          plan: offer something to prevent it         he told the cop he would give the tickets
+
+The cop has goals too. In his case the violation is the cause, and what he wants is what John wants to prevent:
+
+    John went through a red light
+      caused   goal (cop): fine John
+        plan: stop him                                 he was pulled over by a cop
+
+Without the warning, the story doesn't tell what John is afraid of, and the offer isn't explained.
+
 ## Outcome
 
 A plan has **effects**: the states it brings about. If a plan is carried out, each goal that matches one of its effects is **fulfilled**. It doesn't matter whose goal it is: John has the money because the owner complied.
@@ -155,6 +180,7 @@ A plan can **fail**. That is knowledge about plans, just like their effects:
 | ------------------ | --------------------------- |
 | ask for something  | the other person refuses    |
 | offer money for it | the other person refuses    |
+| stop someone to fine them | an offer to forget it is accepted |
 
 The plan fails, not the goal. John still wants the bicycle, so he can make another plan for the same goal:
 
@@ -256,6 +282,7 @@ A rule for an event doesn't apply to a plan, even if the event can be deduced fr
 - A goal may be instrumental to an unknown plan, that is filled in later (p. 38-39).
 - A gun predicts a threat, and this prediction is why a polite request is understood as one (p. 21-22).
 - A _preservation goal_ like not getting hurt only becomes active when there is a threat (p. 61). It can be caused by someone else (p. 200), or by one's own plan (p. 131). In the robbery, John wants to preserve his freedom now that he has broken the law (p. 23).
+- To prevent an event, prevent what causes it (p. 3). In the story of the traffic violation, preserving the license is John's goal, and not getting a summons is instrumental to it (p. 2-4, 14).
 - The plan that fits an event determines who its pronouns refer to (section 13.6).
 - COMPLY is the plan of giving in to a threat (p. 200).
 - Each goal has an outcome (p. 21-23), and consequences belong to plans (p. 238). The newspaper is his example.
@@ -290,11 +317,13 @@ Differences:
 - **Each rule is used only once** in an explanation. So a plan can't contain another plan of the same kind through the same rule, like getting a key to get another key.
 - **Weak evidence.** If John wants money and enters a store, this is enough to infer a robbery, even without a gun.
 - **Failure.** Goals can't fail or be abandoned. If someone makes two requests, and the other refuses once, both fail.
-- **Preventing something** has no outcome. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized.
+- **Conditions are not compared.** The rule "not be fined ⇒ not lose something" doesn't check that the warning was about a fine. If John was told that he would lose his license if he drank, the offer would be explained the same way.
+- **Preventing something** has no outcome. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized. Neither is it that John kept his license.
 - **A single explanation.** A goal has one purpose or cause.
 - **Identity.** People who never occur in the same clause can be mistaken for each other. If a customer had left the store, they could be taken for John.
 - **Assumptions** are not marked. The answer is "he walked", not "he probably walked".
 - **Time** plays no role, except for the order of the events. If John leaves days later, it is still an escape.
+- **Why an offer is attractive** isn't asked. The cop is a football fan, so he wants the tickets (p. 3 of the thesis). We would also accept that he takes them if he despised football.
 - **Unexplained events** have no effects. If the owner gives John money without a threat, his goal of having money is not fulfilled.
 
 ## References

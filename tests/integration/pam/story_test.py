@@ -10,6 +10,7 @@ from vrel.entity.Variable import Variable
 from vrel.module.InductionModule import InductionModule
 from vrel.module.induction.GoalNode import FULFILLED, GoalNode
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
+from vrel.module.induction.PlanNode import FAILED, PlanNode
 from vrel.module.induction.find_event import find_event
 from .create_system import create_system
 
@@ -122,6 +123,99 @@ class TestStory(unittest.TestCase):
         system = create_system()
         DialogTester(self, session, system).run()
         self.assertEqual(self.find_goals(system, "not"), [])
+
+    red_light = "One day, John went through a red light and was pulled over by a cop."
+    warning = "John had just gotten a summons for speeding the previous week, and was told that if he got another violation, his license would be taken away."
+    tickets = "Then John remembered that he had two tickets for the Giants' game on him."
+    offer = "He told the cop that he would give them to him if he would forget the whole incident."
+
+    def test_offence_is_cause(self):
+        """
+        The cop pulls John over because of the red light; someone who isn't a cop has no reason to do so
+        """
+        system = create_system()
+        system.enter(SentenceRequest(self.red_light))
+        goals = self.find_goals(system, "fine")
+        self.assertEqual(len(goals), 1)
+        self.assertEqual(goals[0].cause.atom.predicate, "go_through")
+
+        system = create_system()
+        system.enter(SentenceRequest("One day, John went through a red light and was pulled over by a farmer."))
+        self.assertEqual(system.get_output(), "OK")
+        self.assertEqual(self.find_goals(system, "fine"), [])
+
+    def test_offer_prevents_loss(self):
+        """
+        John makes the offer to avoid a fine, and he wants to avoid the fine because of the warning
+        """
+        system = create_system()
+        system.enter(SentenceRequest(" ".join([self.red_light, self.warning, self.tickets, self.offer])))
+
+        lose, fine = [self.find_goal_about(system, predicate) for predicate in ["lose", "fine"]]
+        self.assertIs(fine.parent, lose)
+        self.assertEqual(lose.cause.atom.predicate, "tell")
+
+        # "he would give them to him if he would forget": John gives, the cop forgets
+        solver = Solver(system.model)
+        john = Id("John", "person")
+        same_as = system.model.get_same_as_handler()
+        cop = solver.solve([Atom("cop", E1)])[0]["E1"]
+        give = solver.solve([Atom("give", E1, john, E2, E3)])
+        self.assertEqual(len(give), 1)
+        self.assertTrue(same_as.same_as(give[0]["E3"], cop))
+        ticket = solver.solve([Atom("tickets", E1)])[0]["E1"]
+        self.assertTrue(same_as.same_as(give[0]["E2"], ticket))
+        forget = solver.solve([Atom("forget", E1, E2, E3)])
+        self.assertTrue(same_as.same_as(forget[0]["E2"], cop))
+
+    def test_no_warning_no_goal(self):
+        """
+        Without the warning, the story doesn't tell why John makes the offer
+        """
+        session = [
+            [" ".join([self.red_light, self.tickets, self.offer]), "OK"],
+            ["Why did John offer the cop a couple of tickets?", "I don't know."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_accepted_offer(self):
+        """
+        When the cop accepts the tickets, his plan to fine John fails
+        """
+        system = create_system()
+        system.enter(SentenceRequest(" ".join([self.red_light, self.warning, self.tickets, self.offer])))
+        fine = self.find_goals(system, "fine")[0]
+        plans = self.find_plans(system, "stop")
+        self.assertEqual(len(plans), 1)
+        self.assertIs(plans[0].parent, fine)
+        self.assertIsNone(plans[0].outcome)
+
+        system.enter(SentenceRequest("He took John's tickets and drove away."))
+        self.assertEqual(plans[0].outcome, FAILED)
+        self.assertEqual(self.find_goals(system, "receive")[0].outcome, FULFILLED)
+
+        # "John's tickets" are the ones that he offered
+        solver = Solver(system.model)
+        tickets = solver.solve([Atom("tickets", E1)])
+        for other in tickets:
+            self.assertTrue(system.model.get_same_as_handler().same_as(tickets[0]["E1"], other["E1"]))
+
+    def find_goal_about(self, system, predicate: str) -> GoalNode:
+        """
+        Finds the goal to prevent `predicate`
+        """
+        for goal in self.find_goals(system, "not"):
+            if goal.atom.arguments[0][0].arguments[0][0].predicate == predicate:
+                return goal
+        self.fail(f"There is no goal to prevent {predicate}")
+
+    def find_plans(self, system, predicate: str) -> list[PlanNode]:
+        plans = []
+        for node in self.find_analyzer(system).nodes:
+            if isinstance(node, PlanNode) and node.atom is not None:
+                if node.atom.arguments[0][0].predicate == predicate:
+                    plans.append(node)
+        return plans
 
     def test_question_mentions_story_entity(self):
         """

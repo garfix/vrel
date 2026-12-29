@@ -112,6 +112,18 @@ def get_write_grammar():
             "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'keep' obj:possession(E2)",
             "if": "Goal = keep(Event, E1, E2, E3)",
         },
+        {
+            # the story tells when it would happen
+            "syn": "goal(Goal) -> sub:desc(E1) 'was' 'afraid' lose(E1, E3) 'if' condition(C2)",
+            "if": "Goal = not(lose(Event, E1, E3)), take_away(C1, E2, E3), if(C1, C2)",
+        },
+        {
+            "syn": "lose(E1, E2) -> sub:desc(E1) 'was' 'going' 'to' 'lose' obj:possession(E2)",
+        },
+        {
+            "syn": "condition(Event) -> sub:desc(E1) 'got' 'another' literal(Noun)",
+            "if": "get(Event, E1, E2), resolve_noun(E2, Noun)",
+        },
         # actions
         {
             "syn": "action(Action) -> obj:desc_object(E1) 'to' ask(E1, E2, E3)",

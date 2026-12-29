@@ -17,6 +17,10 @@ demand(C1, E1, E2, E3) :- plan(bargain(C1, E1, E2, E3)).
 danger(C1, E1, E2, E3) :- plan(force(C1, E1, E2, E3)).
 
 crime(C1, E1) :- threaten(C1, E1, E2).
+offence(C1, E1) :- go_through(C1, E1, E2), red_light(E2).
+
+# an offer is not told either
+offer(C1, E1, E3, E2) :- plan(dissuade(C1, E1, E2, E3)).
 
 
 tell(X, B, C, D) :- ask(Y, C, B, D).
@@ -32,21 +36,27 @@ male(`person:Bill`).
 person(`person:Bill`).
 
 thing(E1) :- bicycle(E1).
+several(E1) :- tickets(E1).
 
 # the nouns for things
 resolve_noun(E1, 'bicycle') :- bicycle(E1).
+resolve_noun(E1, 'license') :- license(E1).
+resolve_noun(E1, 'summons') :- summons(E1).
+resolve_noun(E1, 'summons') :- violation(E1).
 
 # someone owns a thing with this noun
 owns(E1, Noun) :- of(E2, E1), resolve_noun(E2, Noun).
 
 # an assumption that is necessary in this story
 male(E1) :- farmer(E1).
+male(E1) :- cop(E1).
 
 # the effects of plans
 
 have(C1, E1, E2) :- plan(obtain(C2, E1, E2)).
 have(C1, E2, E3) :- plan(comply(C2, E1, E2, E3)).
 have(C1, E2, E3) :- plan(yield(C2, E1, E2, E3)).
+receive(C1, E2, E3, E1) :- plan(accept(C2, E2, E1, E3)).
 keep(C1, E1, E3, E2) :- plan(decline(C2, E1, E2, E3)).
 be_near(C1, E1, E2) :- plan(approach(C2, E1, E2)).
 be_near(C1, E1, E2) :- plan(use_vehicle(C2, E1, E2)).
@@ -57,6 +67,7 @@ be_away(C1, E1) :- plan(walk_away(C2, E1)).
 
 fail(request(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(bargain(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
+fail(stop(C1, E2, E1)) :- plan(accept(C2, E2, E1, E3)).
 
 # ways to perform an action
 

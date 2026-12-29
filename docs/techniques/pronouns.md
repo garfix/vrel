@@ -228,9 +228,21 @@ To decide if a pronoun can be written for an entity, find the referent of the pr
 
 For a pronoun in a description, the reader uses the whole description. So "his bicycle" can be written for Bill's bicycle if Bill is the most salient male person _who owns a bicycle_. If John is more salient and owns one too, it must be "Bill's bicycle".
 
+### Answers
+
+> John told the cop that he would give him the tickets. The cop was a football fan. He took the tickets. - Why did John offer the cop the tickets? - Because **he** was afraid to lose his license.
+
+The last sentences of the story are about the cop, but the question is about John. An answer continues its question: whoever reads the answer has just asked it. So only the mentions in the question and in the answer itself count for the saliency. "He" is John, the subject of the question.
+
+If none of the candidates is mentioned there, all mentions count, as usual.
+
+Without this rule, the answer would depend on how long ago the story was told. Asking the same question twice would give two different answers.
+
+### Mentions
+
 The phrases that are already written count as mentions, because the reader has seen them. In "John saw **himself**", John may be mentioned for the first time.
 
-Reading and writing thus share one technique. An improvement of the reader automatically improves the writer.
+Apart from the rule for answers, reading and writing thus share one technique. An improvement of the reader automatically improves the writer.
 
 ## Example
 
@@ -259,7 +271,7 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 **Wilensky (1978)** resolves pronouns without any rules for them (section 13.6). In his program PAM, "he" matches every person that it _could_ be, and the plan that fits the event determines who it is. He suggests that there may be no separate problem of reference. We share the idea that the explanation of the story decides. But we keep the rules for pronouns, to exclude impossible readings, to try the most likely one first, and to have an answer when no plan fits.
 
-**Centering Theory** (Grosz, Joshi and Weinstein, 1995) describes how the focus of attention moves through a text. It ranks entities in the same order: subject, object, others. It looks only at the previous sentence, while saliency looks further back. Their Rule 1 says that if anything in a sentence is written as a pronoun, the center of attention must be as well. Our writing rule does not guarantee this.
+**Centering Theory** (Grosz, Joshi and Weinstein, 1995) describes how the focus of attention moves through a text. It ranks entities in the same order: subject, object, others. It looks only at the previous sentence, while saliency looks further back. Only in an answer do we look at the previous sentence alone, because that is the question. Their Rule 1 says that if anything in a sentence is written as a pronoun, the center of attention must be as well. Our writing rule does not guarantee this.
 
 **Grosz and Sidner (1986)** describe the attentional state of a discourse, which records what is salient at each point. It belongs to the discourse, not to one of the speakers. In the same way, we keep a single history of mentions for the user and the system.
 
@@ -283,6 +295,8 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 ## Limitations
 
+- **Every sentence of the system is taken to be an answer.** If the system asked a question or told a story, its pronouns would need the whole dialog.
+- **A pronoun in a question** is resolved with the whole dialog. So "Why did **he** offer the cop the tickets?" can be read as a question about the wrong person, right after a story about someone else.
 - **What someone wants** is not used to find the referent in a question or an answer. If both John and Bill have a bicycle, "he wanted to sell **his** bicycle" and "he wanted to get **his** bicycle" are treated the same: "his" is the most salient of them.
 - **Bridging** is not covered: in "John walked into the store. He asked **the owner**", the owner is not related to the store.
 - **The answer to "which one?"**: the user can't answer "the green one". They must repeat the command.

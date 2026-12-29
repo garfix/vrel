@@ -60,6 +60,18 @@ The first atom on the left-hand side is the event itself. The other atoms may be
 
 Use the same variable for the same person, so that the rule fits only one reading. And be precise: a rule that also fits the wrong reading, causes the wrong referents.
 
+### Preventing something
+
+Use `not` for a goal to prevent something. Its cause can be a warning, in which the danger is an embedded clause:
+
+    # he was told that his license would be taken away
+    goal(not(lose(C1, E1, E3))) => tell(C2, E4, E1, C3), take_away(C3, E5, E3), of(E3, E1).
+
+    # prevent it by preventing the fine
+    goal(not(fine(C1, E2, E1))) => goal(not(lose(C2, E1, E3))).
+
+A goal with `not` is never fulfilled.
+
 ### Expected plans
 
 Place an expected plan between a goal that enables it, and the goal it serves:

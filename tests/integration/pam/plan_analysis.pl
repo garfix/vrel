@@ -158,3 +158,26 @@ goal(not(hurt(C1, E2))) => danger(C2, E1, E2, E3).
 plan(yield(C1, E2, E1, E3)) => goal(not(hurt(C2, E2))).
 give(C1, E2, E3, E1), bicycle(E3) => plan(yield(C2, E2, E1, E3)).
 
+
+# John went through a red light and was pulled over by a cop.
+
+goal(fine(C1, E2, E1)) => offence(C2, E1).
+plan(stop(C1, E2, E1)) => goal(fine(C2, E2, E1)).
+stop(C1, E2, E1), cop(E2) => plan(stop(C2, E2, E1)).
+
+# He was told that if he got another violation, his license would be taken away.
+
+goal(not(lose(C1, E1, E3))) => tell(C2, E4, E1, C3), take_away(C3, E5, E3), of(E3, E1).
+
+# He told the cop that he would give them to him if he would forget the whole incident.
+
+# a fine may have worse consequences
+goal(not(fine(C1, E2, E1))) => goal(not(lose(C2, E1, E3))).
+plan(dissuade(C1, E1, E2, E3)) => goal(not(fine(C2, E2, E1))).
+tell(C1, E1, E2, C2), give(C2, E1, E3, E2), if(C2, C3), forget(C3, E2, E4) => plan(dissuade(C4, E1, E2, E3)).
+
+# He took John's tickets
+
+goal(receive(C1, E2, E3, E1)) => offer(C2, E1, E3, E2).
+plan(accept(C1, E2, E1, E3)) => goal(receive(C2, E2, E3, E1)).
+take(C1, E2, E3) => plan(accept(C2, E2, E1, E3)).

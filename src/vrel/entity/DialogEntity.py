@@ -36,9 +36,14 @@ class DialogEntity:
         if mention not in self.mentions:
             self.mentions.append(mention)
 
-    def get_saliency(self, sentence_number: int) -> float:
+    def get_saliency(self, sentence_number: int, first_sentence: int = 0) -> float:
+        """
+        The saliency in this sentence, based on the mentions since `first_sentence`
+        """
         saliency = 0
         for mention in self.mentions:
+            if mention.sentence_number < first_sentence:
+                continue
             sentences_ago = sentence_number - mention.sentence_number
             if sentences_ago <= MAX_SENTENCES_AGO:
                 saliency += WEIGHTS[mention.syntactic_function] / 2**sentences_ago
