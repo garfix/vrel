@@ -476,6 +476,73 @@ class TestStory(unittest.TestCase):
             with self.subTest(story):
                 DialogTester(self, [[story, "OK"], [question, answer]], create_system()).run()
 
+    def test_competition(self):
+        """
+        Two people can't watch different programs on the same television
+        """
+        john = "John told Mary he wanted to watch the football game."
+
+        for mary, count in [
+            (" Mary said that she wanted to watch the Bolshoi ballet.", 1),
+            # they can watch the same program together
+            (" Mary said that she wanted to watch the football game.", 0),
+        ]:
+            system = create_system()
+            system.enter(SentenceRequest(john + mary))
+            self.assertEqual(system.get_output(), "OK")
+            self.assertEqual(len(self.find_goals(system, "see")), 2)
+            self.assertEqual(len(self.find_analyzer(system).get_conflicts()), count, mary)
+
+    def test_what_if_not(self):
+        """
+        Without an event or goal, the plans that failed because of it could have succeeded
+        """
+        john = "John told Mary he wanted to watch the football game."
+        ballet = " Mary said that she wanted to watch the Bolshoi ballet."
+        game = " Mary said that she wanted to watch the football game."
+        channel = " Mary put on channel 3."
+        no_ballet = "What would have happened if Mary hadn't wanted to watch the ballet?"
+        civics = self.football_or_paper + " John watched the football game. John failed civics."
+
+        for story, question, answer in [
+            (
+                john + ballet + channel,
+                "What would have happened if Mary hadn't put on channel 3?",
+                "John would have been able to watch the football game.",
+            ),
+            (
+                john + ballet + " John put on channel 3.",
+                "What would have happened if John hadn't wanted to watch the football game?",
+                "Mary would have been able to watch the ballet.",
+            ),
+            # thesis p. 110: John might have passed Civics
+            (
+                civics,
+                "What would have happened if John hadn't watched the football game?",
+                "He might have passed civics.",
+            ),
+            (
+                civics,
+                "What would have happened if John hadn't wanted to watch the football game?",
+                "He might have passed civics.",
+            ),
+            # nothing has failed
+            (john + ballet, no_ballet, "I don't know."),
+            (
+                john + game + channel,
+                "What would have happened if Mary hadn't wanted to watch the football game?",
+                "I don't know.",
+            ),
+            # this didn't make anything fail
+            (
+                john + ballet + channel,
+                "What would have happened if John hadn't wanted to watch the football game?",
+                "I don't know.",
+            ),
+        ]:
+            with self.subTest(story + " " + question):
+                DialogTester(self, [[story, "OK"], [question, answer]], create_system()).run()
+
     def test_choice(self):
         """
         "Why did he decide to" asks why this plan was chosen: another plan had failed. "Why did he" asks for the purpose

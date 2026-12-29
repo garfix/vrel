@@ -11,6 +11,14 @@ to(C1, E2) :- into(C1, E2).
 threaten(C1, E1, E2) :- plan(threaten(C1, E1, E2)).
 threaten(C1, E1, E2) :- plan(force(C1, E1, E2, E3)).
 
+# to have a goal is to want something; so a question about what someone wanted can be about a goal
+want(C1, E1, C2) :- goal(see(C2, E1, E2)).
+watch(C1, E1, E2) :- goal(see(C1, E1, E2)).
+
+# to tell or say something
+express(C1, E1, C2) :- tell(C1, E1, E2, C2).
+express(C1, E1, C2) :- say(C1, E1, C2).
+
 # what someone may respond to
 demand(C1, E1, E2, E3) :- plan(request(C1, E1, E2, E3)).
 demand(C1, E1, E2, E3) :- plan(bargain(C1, E1, E2, E3)).
@@ -28,6 +36,9 @@ tell(X, B, C, D) :- ask(Y, C, B, D).
 
 female(`person:Willa`).
 person(`person:Willa`).
+
+female(`person:Mary`).
+person(`person:Mary`).
 
 male(`person:John`).
 person(`person:John`).
@@ -47,6 +58,8 @@ resolve_noun(E1, 'summons') :- violation(E1).
 resolve_noun(E1, 'stereo') :- stereo(E1).
 resolve_noun(E1, 'television') :- television(E1).
 resolve_noun(E1, 'football game') :- football_game(E1).
+resolve_noun(E1, 'ballet') :- ballet(E1).
+resolve_noun(E1, 'civics') :- civics(E1).
 
 # someone owns a thing with this noun
 owns(E1, Noun) :- of(E2, E1), resolve_noun(E2, Noun).
@@ -78,16 +91,20 @@ fail(request(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(bargain(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(stop(C1, E2, E1)) :- plan(accept(C2, E2, E1, E3)).
 
-# the resources that plans need, and whose resources these are
+# the resources that plans need, whose resources these are, and what they are used for
 
-needs(watch(C1, E1, E2), 'time', E1).
-needs(write(C1, E1, E2), 'time', E1).
-needs(buy(C1, E1, N1), 'money', E1).
+needs(watch(C1, E1, E2), 'time', E1, E2).
+needs(write(C1, E1, E2), 'time', E1, E2).
+needs(buy(C1, E1, N1), 'money', E1, N1).
+# an assumption: there is one television, that everyone in the story shares
+needs(watch(C1, E1, E2), 'television', 'everyone', E2).
 
 # the resources that there is not enough of
 
 short('time', E1) :- have(C1, E1, E2), due(E2, 'next day').
 short('money', E1) :- money_for_one(C1, E1).
+# it shows one program at a time
+short('television', 'everyone').
 
 # ways to perform an action
 
@@ -100,6 +117,6 @@ leave(C1, E1) :- plan(walk_away(C2, E1)).
 
 theme(be_at(C1, E1, E2)).
 theme(pass(C1, E1, E2)).
-theme(see(C1, E1, E2)) :- want(C2, E1, C3), watch(C3, E1, E2).
+theme(see(C1, E1, E2)).
 # an assumption: who has just enough money to buy something, wants to have it
 theme(have(C1, E1, N1)) :- can_buy(C2, E1, E2), resolve_noun(E2, N1).

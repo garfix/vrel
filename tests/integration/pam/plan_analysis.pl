@@ -145,8 +145,11 @@ take(C1, E2, E3) => plan(accept(C2, E2, E1, E3)).
 # John wanted to watch the football game,
 
 want(C1, E1, C2), watch(C2, E1, E2) -> plan(watch(C3, E1, E2)) => goal(see(C4, E1, E2)).
+# who says that they want something, wants it
+express(C1, E1, C2), want(C2, E1, C3), watch(C3, E1, E2) -> plan(watch(C4, E1, E2)) => goal(see(C5, E1, E2)).
 plan(watch(C1, E1, E2)) => goal(see(C2, E1, E2)).
 watch(C1, E1, E2) => plan(watch(C2, E1, E2)).
+put_on(C1, E1, E2), channel(E2) => plan(watch(C2, E1, E3)).
 
 # but he had a paper due the next day.
 

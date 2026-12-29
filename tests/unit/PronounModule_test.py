@@ -484,10 +484,10 @@ class TestWritePronouns(unittest.TestCase):
         self.assertEqual(self.write("left", BILL), "Bill left")
 
     def test_answer_about_someone_else(self):
-        # the question doesn't mention a male person, so "he" is the one from the story
+        # Bill is the only male person in the story, but the question doesn't mention him
         self.tell_story_about_bill()
         self.dialog_context.add_mention(MARY, "sub")
-        self.assertEqual(self.write("left", BILL), "he left")
+        self.assertEqual(self.write("left", BILL), "Bill left")
 
     def test_owner_must_be_mentioned(self):
         self.dialog_context.add_mention(JOHN, "sub")

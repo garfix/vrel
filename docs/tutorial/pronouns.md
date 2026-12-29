@@ -240,7 +240,7 @@ owns(E1, Noun) :- of(E2, E1), resolve_noun(E2, Noun).
 
 Add a rule below it that uses a name or a description, for when the pronoun can't be used.
 
-A written sentence is taken to be the answer to a question. So only the entities in the question and the answer compete for the pronoun, not those in the story before it. See [Answers](../techniques/pronouns.md#answers).
+A written sentence is taken to be the answer to a question. So only the entities in the question and the answer compete for the pronoun, not those in the story before it. An entity that is only mentioned in the story, never gets a pronoun in the answer. See [Answers](../techniques/pronouns.md#answers).
 
 The mentions in a written sentence count just like those of the user. After the answer "Yes, John", the user can ask "Did he leave?". This only works if the phrase has a syntactic function. In a short answer, use the function that it has in the full sentence:
 

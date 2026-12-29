@@ -28,6 +28,11 @@ def get_write_grammar():
             "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
         {
+            "syn": "s() -> possible(Goal)+'.'",
+            "if": "last_output('possible', Goal)",
+            "post": lambda sentence: sentence[0].upper() + sentence[1:],
+        },
+        {
             "syn": "s() -> 'I don\\'t know.'",
             "if": "last_output('unknown')",
         },
@@ -51,6 +56,15 @@ def get_write_grammar():
         {
             "syn": "reason(Explanation) -> sub:desc(E1) 'didn\\'t' 'have' 'enough' literal(R1) 'to' aim(G1) 'and' aim(G2)",
             "if": "Explanation = conflict(R1, E1, G1, G2)",
+        },
+        # goals that could have been reached
+        {
+            "syn": "possible(Goal) -> sub:desc(E1) 'would' 'have' 'been' 'able' 'to' 'watch' 'the' literal(Noun)",
+            "if": "Goal = goal(State), State = see(Event, E1, E2), resolve_noun(E2, Noun)",
+        },
+        {
+            "syn": "possible(Goal) -> sub:desc(E1) 'might' 'have' 'passed' literal(Noun)",
+            "if": "Goal = goal(State), State = pass(Event, E1, E2), resolve_noun(E2, Noun)",
         },
         # aims: goals without a subject
         {

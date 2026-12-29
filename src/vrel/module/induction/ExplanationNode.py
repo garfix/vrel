@@ -11,6 +11,9 @@ class ExplanationNode:
     parent: ExplanationNode | None
     # the event or state that gave rise to this node; it can be the action of another actor
     cause: ExplanationNode | None
+    # the event or state that shows that this goal exists, like "he said he wanted it"; applies to goals only
+    # unlike a goal with a cause, this goal can have a purpose as well
+    origin: ExplanationNode | None
     # nothing in the story has been interpreted as this node yet; applies to plans only
     is_expected: bool
     # what became of the goal or plan; None: not known (yet)
@@ -23,6 +26,7 @@ class ExplanationNode:
         self.atom = atom
         self.parent = None
         self.cause = None
+        self.origin = None
         self.is_expected = False
         self.outcome = None
         self.outcome_plan = None

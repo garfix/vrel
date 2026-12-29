@@ -69,7 +69,7 @@ Use the same variable for the same person, so that the rule fits only one readin
 
 ### Conflicts
 
-If the plans for two goals need the same resource, and there is not enough of it, the analyzer adds a fact: `conflict(Resource, Owner, Goal1, Goal2)`. Which resources are needed and short is told by [deductions](#write-the-deductions). When one of the plans is carried out, the other one fails.
+If the plans for two goals need the same resource for a different use, and there is not enough of it, the analyzer adds a fact: `conflict(Resource, Owner, Goal1, Goal2)`. Which resources are needed and short is told by [deductions](#write-the-deductions). When one of the plans is carried out, the other one fails.
 
 Use the conflict on the right-hand side, as the cause of a goal:
 
@@ -156,12 +156,20 @@ Some knowledge about plans is needed as ordinary deductions, in `deductions.pl`.
     # plans that fail because of another plan
     fail(ask(C1, E1, E2, E3)) :- plan(refuse(C2, E2, E1, E3)).
 
-    # the resources that plans need, and whose resources these are
-    needs(watch(C1, E1, E2), 'time', E1).
-    needs(write(C1, E1, E2), 'time', E1).
+    # the resources that plans need, whose resources these are, and what they are used for
+    needs(watch(C1, E1, E2), 'time', E1, E2).
+    needs(write(C1, E1, E2), 'time', E1, E2).
+
+    # a shared resource
+    needs(watch(C1, E1, E2), 'television', 'everyone', E2).
 
     # the resources that there is not enough of; the conditions may be told anywhere in the story
     short('time', E1) :- have(C1, E1, E2), due(E2, 'next day').
+    short('television', 'everyone').
+
+    # allows for a question about what someone wanted, to be about a goal
+    want(C1, E1, C2) :- goal(see(C2, E1, E2)).
+    watch(C1, E1, E2) :- goal(see(C1, E1, E2)).
 
 The predicates that are used here must be relations of the event memory, or be defined by a deduction. `theme`, `fail`, `needs` and `short` are optional.
 
@@ -172,7 +180,7 @@ A plan can fail before it's carried out, if it is expected. But it can only fail
 
 ## Answer questions
 
-There are four predicates. Each has two arguments: the question and the result. They fail if there is no answer.
+There are five predicates. Each has two arguments: the question and the result. They fail if there is no answer.
 
     intent_explanation(Question) :-
         resolve_anaphora(Question, Resolved, Unresolved),
@@ -188,6 +196,7 @@ There are four predicates. Each has two arguments: the question and the result. 
 | `explain`           | why?                        | `goal([...])`; `fail([...])` for a goal that failed; or `conflict(...)` |
 | `explain_choice`    | why did he decide to?       | `fail([...], [...])`: the plan that failed, and the plan that made it fail; otherwise the result of `explain` |
 | `find_consequences` | what were the consequences? | one of the four below                           |
+| `find_prevented_goal` | what would have happened if not? | `goal([...])`: the goal that could have been reached |
 | `find_plan`         | how?                        | a list of steps, like `[[walk_to(...)]]`        |
 
 The results of `find_consequences`:

@@ -234,7 +234,11 @@ For a pronoun in a description, the reader uses the whole description. So "his b
 
 The last sentences of the story are about the cop, but the question is about John. An answer continues its question: whoever reads the answer has just asked it. So only the mentions in the question and in the answer itself count for the saliency. "He" is John, the subject of the question.
 
-If none of the candidates is mentioned there, all mentions count, as usual.
+Someone who isn't mentioned there gets no pronoun, even if there is no one else that it could be:
+
+> What would have happened if Mary hadn't wanted to watch the ballet? - **John** would have been able to watch the football game.
+
+The question is about Mary. "He" would make the reader search the story for a man.
 
 Without this rule, the answer would depend on how long ago the story was told. Asking the same question twice would give two different answers.
 

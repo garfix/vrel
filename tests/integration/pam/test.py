@@ -155,11 +155,17 @@ class TestPAM(unittest.TestCase):
                     "Because he failed to hand in an assignment.",
                 ],
             ],
-            # [
-            #     # Goal competition (8.1.1 Goal competition)
-            #     ["John told Mary he wanted to watch the football game. Mary said that she wanted to watch the Bolshoi ballet. Mary put on channel 3. John got out the lawnmower.", "OK"],
-            #     ["What would have happened if Mary hadn't wanted to watch the ballet?", "John would have been able to watch the football game."],
-            # ],
+            [
+                # Goal competition (8.1.1 Goal competition)
+                [
+                    "John told Mary he wanted to watch the football game. Mary said that she wanted to watch the Bolshoi ballet. Mary put on channel 3. John got out the lawnmower.",
+                    "OK",
+                ],
+                [
+                    "What would have happened if Mary hadn't wanted to watch the ballet?",
+                    "John would have been able to watch the football game.",
+                ],
+            ],
             # [
             #     # Anti-planning  9.3.2.1 A computer example
             #     ["John wanted to win the stockcar race. Bill also want to win the stockcar race. Before the race John cut Bill's ignition wire.", "OK"],

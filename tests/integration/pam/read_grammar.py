@@ -49,6 +49,10 @@ def get_read_grammar():
             "syn": "question() -> 'what' 'happened' 'when' decl_clause(C1)",
             "sem": lambda decl_clause: Atom("intent_happened", [decl_clause]),
         },
+        {
+            "syn": "question() -> 'what' 'would' 'have' 'happened' 'if' sub:np(E1) 'hadn\\'t' pred:vp(C1, E1)",
+            "sem": lambda np, vp: Atom("intent_what_if_not", [vp.mod(np)]),
+        },
         # continuous
         {
             # John's pulling over ...
@@ -234,6 +238,9 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2) -> 'ask' 'for'", "sem": lambda: Atom("ask_for", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'asked' 'for'", "sem": lambda: Atom("ask_for", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'take'", "sem": lambda: Atom("take", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'said'", "sem": lambda: Atom("say", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'put' 'on'", "sem": lambda: Atom("put_on", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'got' 'out'", "sem": lambda: Atom("get_out", C1, E1, E2)},
         # participle, with the arguments of the active verb
         {"syn": "participle(C1, E1, E2) -> 'pulled' 'over'", "sem": lambda: Atom("stop", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2) -> 'taken' 'away'", "sem": lambda: Atom("take_away", C1, E1, E2)},
@@ -374,6 +381,10 @@ def get_read_grammar():
         {"syn": "noun(E1) -> 'television' 'set'", "sem": lambda: Atom("television", E1)},
         {"syn": "noun(E1) -> 'extension'", "sem": lambda: Atom("extension", E1)},
         {"syn": "noun(E1) -> 'second' 'job'", "sem": lambda: Atom("job", E1)},
+        {"syn": "noun(E1) -> 'bolshoi' 'ballet'", "sem": lambda: Atom("ballet", E1)},
+        {"syn": "noun(E1) -> 'ballet'", "sem": lambda: Atom("ballet", E1)},
+        {"syn": "noun(E1) -> 'channel' '3'", "sem": lambda: Atom("channel", E1)},
+        {"syn": "noun(E1) -> 'lawnmower'", "sem": lambda: Atom("lawnmower", E1)},
         # a course in civics
         {"syn": "noun(E1) -> 'course' 'in' noun(E1)", "sem": lambda noun: noun},
         # pronoun

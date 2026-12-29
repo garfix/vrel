@@ -156,7 +156,7 @@ class DialogContext:
     def find_most_salient_in_answer(self, entities: list[DialogEntity]) -> list[DialogEntity]:
         """
         An answer continues its question, so only the mentions in these two sentences count.
-        If none of the entities is mentioned there, the whole dialog counts.
+        If none of the entities is mentioned there, a pronoun would not be clear.
         """
         question = self.sentence_number - 1
 
@@ -164,7 +164,7 @@ class DialogContext:
             if entity.get_saliency(self.sentence_number, question) > 0:
                 return self.find_most_salient(entities, question)
 
-        return self.find_most_salient(entities)
+        return []
 
     def is_one_of(self, entity: DialogEntity, ids: list[Id]) -> bool:
         for id in ids:

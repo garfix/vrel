@@ -107,7 +107,7 @@ class PlanAnalyzer:
                     self.record_prediction(step, context)
             self.store_outcomes(sentence, context)
 
-        self.store_conflicts()
+        self.store_conflicts(context)
 
     # extends the steps, that lead from the event to the subject, to a complete explanation; None: there isn't any
     # this is just a search: the results are recorded when the explanation is complete
@@ -267,6 +267,8 @@ class PlanAnalyzer:
             plan_node = self.add_expected_plan(step.plan, explanation)
             if step.rule.create_link:
                 node.parent = plan_node
+            else:
+                explanation.origin = node
 
         self.store_identities(step.bindings, context)
 
@@ -288,6 +290,8 @@ class PlanAnalyzer:
                 plan_node.atom = step.plan
             if step.rule.create_link:
                 node.parent = plan_node
+            else:
+                explanation.origin = node
 
         self.store_identities(step.bindings, context)
 
@@ -318,9 +322,9 @@ class PlanAnalyzer:
             if conflict.plan2 is plan and self.is_open(conflict.plan1):
                 conflict.plan1.set_outcome(FAILED, plan)
 
-    # two goals conflict if their plans need the same resource, and there is not enough of it
+    # two goals conflict if their plans need the same resource for different uses, and there is not enough of it
     # a conflict is a fact, so it can be the cause of a new goal
-    def store_conflicts(self):
+    def store_conflicts(self, context: ExecutionContext):
         if not self.has_relation("needs") or not self.has_relation("short"):
             return
 
@@ -329,10 +333,10 @@ class PlanAnalyzer:
             for plan2 in plans[i + 1 :]:
                 if plan1.parent is plan2.parent or self.has_conflict(plan1, plan2):
                     continue
-                scarce2 = self.find_scarce_resources(plan2)
-                for resource, owner in self.find_scarce_resources(plan1):
-                    if [resource, owner] in scarce2:
-                        self.store_conflict(resource, owner, plan1, plan2)
+                for resource1, owner1, use1 in self.find_scarce_resources(plan1):
+                    for resource2, owner2, use2 in self.find_scarce_resources(plan2):
+                        if resource1 == resource2 and owner1 == owner2 and not self.is_same(use1, use2, context):
+                            self.store_conflict(resource1, owner1, plan1, plan2)
 
     def store_conflict(self, resource: any, owner: any, plan1: PlanNode, plan2: PlanNode):
         goal1 = plan1.parent.atom.arguments[0]
@@ -341,14 +345,19 @@ class PlanAnalyzer:
         self.nodes.append(ConflictNode(len(self.nodes), atom, plan1, plan2))
         self.known_facts.append([atom])
 
-    # the rules `needs(plan, resource, owner)` and `short(resource, owner)` tell what a plan needs, that there is not enough of
+    def is_same(self, value1: any, value2: any, context: ExecutionContext) -> bool:
+        if isinstance(value1, Id) and isinstance(value2, Id):
+            return context.model.get_same_as_handler().same_as(value1, value2)
+        return value1 == value2
+
+    # the rules `needs(plan, resource, owner, use)` and `short(resource, owner)` tell what a plan needs, that there is not enough of
     def find_scarce_resources(self, plan: PlanNode) -> list[list]:
         populate(self.event_memory, self.dialog)
-        resource, owner = Variable("Resource"), Variable("Owner")
+        resource, owner, use = Variable("Resource"), Variable("Owner"), Variable("Use")
         bindings = Solver(self.induction_model).solve(
-            [Atom("needs", plan.atom.arguments[0], resource, owner), Atom("short", resource, owner)]
+            [Atom("needs", plan.atom.arguments[0], resource, owner, use), Atom("short", resource, owner)]
         )
-        return [[binding["Resource"], binding["Owner"]] for binding in bindings]
+        return [[binding["Resource"], binding["Owner"], binding["Use"]] for binding in bindings]
 
     # the known plans for a goal, that can still be carried out
     def get_open_plans(self) -> list[PlanNode]:
@@ -657,6 +666,46 @@ class PlanAnalyzer:
                 return self.describe_caused_goal(goal)
 
         return None
+
+    # what would have happened without this event or goal?
+    # a goal could have been reached, if a plan for it failed because of something that would not have been there
+    def find_prevented_goal(self, question: list[Atom], context: ExecutionContext) -> Atom | None:
+        event = self.find_event(question, context)
+        if event is None:
+            return None
+
+        dependents = self.find_dependents(event)
+        for plan in self.nodes:
+            if not isinstance(plan, PlanNode) or plan.outcome != FAILED or plan.parent is None or plan in dependents:
+                continue
+            if plan.outcome_plan in dependents and plan.parent.outcome != FULFILLED:
+                return self.find_highest_failure(plan.parent).atom
+
+        return None
+
+    # everything that is only there because of this event or goal, including itself
+    def find_dependents(self, event: ExplanationNode) -> list[ExplanationNode]:
+        dependents = [event]
+
+        # without the event, its plan would not have been carried out
+        if isinstance(event.parent, PlanNode):
+            dependents.append(event.parent)
+
+        # the list grows while it is being checked
+        i = 0
+        while i < len(dependents):
+            for node in self.nodes:
+                if node not in dependents and dependents[i] in [node.parent, node.cause, node.origin]:
+                    dependents.append(node)
+            i += 1
+
+        return dependents
+
+    # if a goal failed because this one failed, that is what matters most
+    def find_highest_failure(self, goal: ExplanationNode) -> ExplanationNode:
+        while goal.parent is not None and goal.parent.outcome == FAILED:
+            goal = goal.parent
+        return goal
 
     # enabled(State, Action): the state that was reached, and the plan or goal that it enabled
     # fulfilled(State): the state that was reached

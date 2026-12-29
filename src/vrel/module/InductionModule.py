@@ -85,6 +85,16 @@ class InductionModule(SomeModule):
                 query_function=self.find_plan,
             )
         )
+        self.add_relation(
+            Relation(
+                "find_prevented_goal",
+                parameters=[
+                    Parameter("body", list[Atom]),
+                    Parameter("goal", list[Atom]),
+                ],
+                query_function=self.find_prevented_goal,
+            )
+        )
         self.rules = {}
         self.variable_generator = VariableGenerator("ID")
 
@@ -176,6 +186,16 @@ class InductionModule(SomeModule):
             return []
 
         return [[None, [consequence]]]
+
+    def find_prevented_goal(self, arguments: list, context: ExecutionContext) -> list[list]:
+        question, _ = arguments
+
+        goal = self.plan_analyzer.find_prevented_goal(question, context)
+
+        if not goal:
+            return []
+
+        return [[None, [goal]]]
 
     def find_plan(self, arguments: list, context: ExecutionContext) -> list[list]:
         question, _ = arguments

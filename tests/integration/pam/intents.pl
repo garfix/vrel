@@ -52,3 +52,12 @@ intent_method(Question) :-
     ;
         out('unknown')
     ).
+
+intent_what_if_not(Question) :-
+    resolve_anaphora(Question, Resolved, Unresolved),
+    (
+        find_prevented_goal(Resolved, Goal),
+        out('possible', Goal)
+    ;
+        out('unknown')
+    ).
