@@ -37,11 +37,11 @@ def get_write_grammar():
         },
         # consequences
         {
-            "syn": "consequence(Consequence) -> 'this' 'enabled' action(Action)",
-            "if": "Consequence = enabled(be_near(Event, E1, E2), Action)",
+            "syn": "consequence(Consequence) -> state(State) 'which' 'enabled' action(Action)",
+            "if": "Consequence = enabled(State, Action), State = have(Event, E1, 'gun')",
         },
         {
-            "syn": "consequence(Consequence) -> state(State) 'which' 'enabled' action(Action)",
+            "syn": "consequence(Consequence) -> 'this' 'enabled' action(Action)",
             "if": "Consequence = enabled(State, Action)",
         },
         {
@@ -74,12 +74,16 @@ def get_write_grammar():
         },
         # goals
         {
-            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'the' 'distance' 'to' 'a' 'restaurant'",
-            "if": "Goal = know(E1, fact(distance('restaurant')))",
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' 'a' 'restaurant' 'was'",
+            "if": "Goal = know(Event, E1, location('restaurant'))",
         },
         {
             "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' was(E1)",
             "if": "Goal = know(Event, E1, location(E2))",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' 'to' 'a' 'restaurant'",
+            "if": "Goal = be_at(Event, E1, 'restaurant')",
         },
         {
             "syn": "was(E1) -> sub:desc(E1) 'was'",
@@ -126,6 +130,14 @@ def get_write_grammar():
         },
         # actions
         {
+            "syn": "action(Action) -> obj:desc_object(E1) 'to' 'read' 'the' 'Michelin' 'Guide'",
+            "if": "Action = read(Event, E1, E2)",
+        },
+        {
+            "syn": "action(Action) -> obj:desc_object(E1) 'to' 'drive' 'somewhere'",
+            "if": "Action = drive(Event, E1, E2, E3)",
+        },
+        {
             "syn": "action(Action) -> obj:desc_object(E1) 'to' ask(E1, E2, E3)",
             "if": "Action = ask(Event, E1, E2, E3)",
         },
@@ -165,6 +177,10 @@ def get_write_grammar():
         {
             "syn": "plan(Plan) -> sub:desc(E1) 'drove' 'over' 'to' obj:desc_object(E2)",
             "if": "Plan = use_vehicle(Event, E1, E2)",
+        },
+        {
+            "syn": "plan(Plan) -> sub:desc(E1) 'walked' 'to' obl:possession(E2)",
+            "if": "Plan = walk_to(Event, E1, E2), of(E2, E3)",
         },
         {
             "syn": "plan(Plan) -> sub:desc(E1) 'walked' 'to' obl:desc_object(E2)",
@@ -254,6 +270,10 @@ def get_write_grammar():
             "syn": "possessor(E1, Noun) -> 'his'",
             # the reader looks for someone who owns such a thing
             "if": "check_pronoun(E1, E2, (male(E2), owns(E2, Noun)))",
+        },
+        {
+            "syn": "possessor(E1, Noun) -> 'her'",
+            "if": "check_pronoun(E1, E2, (female(E2), owns(E2, Noun)))",
         },
         {
             "syn": "possessor(E1, Noun) -> possessor_name(E1)",

@@ -51,6 +51,16 @@ Some goals need no explanation. If John is lost, he wants to be somewhere else, 
 
 Rules are tried first, so if the story does give a reason for the theme, this reason is found.
 
+### Conditions
+
+> Willa was hungry. She picked up **the Michelin Guide**.
+
+Willa picked up the guide to read it, and she wants to read it to know where a restaurant is. Had she picked up a newspaper, this wouldn't make sense. So a rule may have **conditions**:
+
+    plan: read a thing, if it is a restaurant guide ⇒ goal: know where a restaurant is
+
+A rule explains one thing: an event, a plan or a goal. Its conditions are about the entities in it. They hold if the story has told them, in this event or in an earlier one, or if they can be deduced. If a condition doesn't hold, the rule can't be used.
+
 ## Purpose and cause
 
 A goal can be explained in two ways:
@@ -139,7 +149,7 @@ Nobody has lost anything yet, but John acts to keep it that way. A goal can be t
 
 If one event can cause another, a way to prevent the second is to prevent the first. This is a rule between two goals:
 
-    goal: not be fined ⇒ goal: not lose something
+    goal: not be fined, if you were told that you would lose something because of a violation ⇒ goal: not lose it
 
 The two goals explain the offer:
 
@@ -282,6 +292,7 @@ A rule for an event doesn't apply to a plan, even if the event can be deduced fr
 - A goal may be instrumental to an unknown plan, that is filled in later (p. 38-39).
 - A gun predicts a threat, and this prediction is why a polite request is understood as one (p. 21-22).
 - A _preservation goal_ like not getting hurt only becomes active when there is a threat (p. 61). It can be caused by someone else (p. 200), or by one's own plan (p. 131). In the robbery, John wants to preserve his freedom now that he has broken the law (p. 23).
+- The function of an object is a condition: someone may read a book to know something, if the book is a source of information about it (p. 64, 224).
 - To prevent an event, prevent what causes it (p. 3). In the story of the traffic violation, preserving the license is John's goal, and not getting a summons is instrumental to it (p. 2-4, 14).
 - The plan that fits an event determines who its pronouns refer to (section 13.6).
 - COMPLY is the plan of giving in to a threat (p. 200).
@@ -317,7 +328,6 @@ Differences:
 - **Each rule is used only once** in an explanation. So a plan can't contain another plan of the same kind through the same rule, like getting a key to get another key.
 - **Weak evidence.** If John wants money and enters a store, this is enough to infer a robbery, even without a gun.
 - **Failure.** Goals can't fail or be abandoned. If someone makes two requests, and the other refuses once, both fail.
-- **Conditions are not compared.** The rule "not be fined ⇒ not lose something" doesn't check that the warning was about a fine. If John was told that he would lose his license if he drank, the offer would be explained the same way.
 - **Preventing something** has no outcome. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized. Neither is it that John kept his license.
 - **A single explanation.** A goal has one purpose or cause.
 - **Identity.** People who never occur in the same clause can be mistaken for each other. If a customer had left the store, they could be taken for John.

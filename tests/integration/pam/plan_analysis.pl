@@ -1,68 +1,3 @@
-# She picked up the Michelin Guide
-
-# [['is', ['actor', '?x'], ['state', ['hunger', ['val', '?n']]]], ['pos-val', '?n']],
-# [['goal', ['planner', '?x'], ['objective', ['is', ['actor', '?x'], ['state', ['hunger', ['val', [0]]]]]]]]
-goal(not(hungry(E1))) => hungry(C1, E1).
-
-# [['goal', ['planner', '?x'], ['objective', ['is', ['actor', '?x'], ['state', ['hunger', ['val', [0]]]]]]]],
-# [['do-$restaurant-plan', ['planner', '?x'], ['restaurant', '?y']]]
-plan(do_restaurant(E1, E2)) => goal(not(hungry(E1))).
-
-# [['do-$restaurant-plan', ['planner', '?x'], ['restaurant', '?y']]],
-# [['goal', ['planner', '?x'],
-#             ['objective', ['prox', ['actor', '?x'], ['location', '?y']]]], ['isa', 'restaurant', '?y']]
-goal(prox(S1, E1, 'restaurant')) => plan(do_restaurant(E1, E2)).
-
-# [['goal', ['planner', '?x'], ['objective', ['prox', ['actor', '?x'], ['location', '?y']]]]],
-# [['goal', ['planner', '?x'],
-#           ['objective', ['know', ['actor', '?x'], ['fact', ['is', ['actor', '?y'], ['prox', '?z']]]]]]]
-goal(know(E1, fact(distance(E2)))) => goal(prox(S1, E1, E2)).
-
-# [['goal', ['planner', '?x'],
-#             ['objective', ['know', ['actor', '?x'],
-#                                     ['fact', ['is', ['actor', 'restaurant'], ['prox', '?z']]]]]]],
-# [['read-plan', ['planner', '?x'], ['object', '?w']], ['isa', 'restaurant-guide', '?w']]
-plan(read(S1, E1, E2), restaurant_guide(E2)) => goal(know(E1, fact(distance('restaurant')))).
-
-# [['goal', ['planner', '?x'], ['objective', ['enjoyment', ['actor', '?x']]]]],
-# [['read-plan', ['planner', '?x'], ['object', '?w']], ['isa', 'book', '?w']]
-plan(read(S1, E1, E2)) => goal(enjoyment(E1)).
-
-# [['read-plan', ['planner', '?x'], ['object', '?y']]],
-# [['goal', ['planner', '?x'],
-#             ['objective', ['poss', ['actor', '?x'], ['object', '?y']]]], ['isa', 'book', '?y']]
-goal(possess(S1, E1, E2)) => plan(read(S1, E1, E2)).
-
-# [['goal', ['planner', '?x'], ['objective', ['poss', ['actor', '?x'], ['object', '?y']]]]],
-# [['take-plan', ['planner', '?x'], ['object', '?y']]]
-plan(take(S1, E1, E2)) => goal(possess(S1, E1, E2)).
-
-# [['take-plan', ['planner', '?x'], ['object', '?y']]],
-# [['grasp', ['actor', '?x'], ['object', '?y']]]
-grasp(S1, E1, E2) => plan(take(S1, E1, E2)).
-
-
-# She got into her car
-
-# [['goal', ['planner', '?x'], ['objective', ['prox', ['actor', '?x'], ['location', '?y']]]]],
-# [['use-vehicle-plan', ['planner', '?x']]]
-plan(use_vehicle(E1, 'car')) => goal(prox(S1, E1, E3)).
-
-# [['use-vehicle-plan', ['planner', '?x'], ['object', '?y']]],
-# [['goal', ['planner', '?x'],
-#             ['objective', ['prox', ['actor', '?x'], ['location', '?y']]]], ['isa', 'car', '?y']]
-goal(prox(S1, E1, 'car')) => plan(use_vehicle(E1, 'car')).
-
-# [['goal', ['planner', '?x'], ['objective', ['prox', ['actor', '?x'], ['location', '?y']]]]],
-# [['walk-plan', ['planner', '?x'], ['location', '?y']]]
-plan(walk(S1, E1, E2)) => goal(prox(S2, E1, E2)).
-
-# [['walk-plan', ['planner', '?x'], ['location', '?y']]],
-# [['ptrans', ['actor', '?x'], ['object', '?x'], ['to', '?y']]]
-get_into(S1, E1, E2), car(E2) => plan(walk(S1, E1, 'car')).
-
-
-
 # John was lost.
 
 goal(know(C1, E1, location(L1))) => plan() => goal(be_at(C1, E1, L2)).
@@ -78,6 +13,29 @@ pull_over(C1, E1), to(C1, E2) => plan(use_vehicle(C2, E1, E2)).
 
 plan(ask(C1, E1, E2, F1)) => goal(know(C2, E1, F1)).
 ask(C1, E1, E2, F1) => plan(ask(C1, E1, E2, F1)).
+
+
+# Willa was hungry.
+
+goal(not(hungry(C1, E1))) => hungry(C2, E1).
+plan(eat_out(C1, E1, E2)) => goal(not(hungry(C2, E1))).
+goal(be_at(C1, E1, 'restaurant')) => plan(eat_out(C2, E1, E2)).
+
+# She picked up the Michelin Guide
+
+goal(know(C1, E1, location('restaurant'))) => goal(be_at(C2, E1, 'restaurant')).
+# reading a book tells what it is about
+plan(read(C1, E1, E2)), restaurant_guide(E2) => goal(know(C2, E1, location('restaurant'))).
+goal(have(C1, E1, E2)), book(E2) => plan(read(C2, E1, E2)).
+plan(take(C1, E1, E2)) => goal(have(C2, E1, E2)).
+pick_up(C1, E1, E2) => plan(take(C2, E1, E2)).
+
+# and got into her car.
+
+# [E3] is the destination
+plan(drive(C1, E1, E2, E3)) => goal(be_at(C2, E1, E3)).
+goal(be_in(C1, E1, E2)), car(E2) => plan(drive(C2, E1, E2, E3)).
+get_into(C1, E1, E2) => plan(walk_to(C2, E1, E2)).
 
 
 # John wanted money.
@@ -171,8 +129,9 @@ goal(not(lose(C1, E1, E3))) => tell(C2, E4, E1, C3), take_away(C3, E5, E3), of(E
 
 # He told the cop that he would give them to him if he would forget the whole incident.
 
-# a fine may have worse consequences
-goal(not(fine(C1, E2, E1))) => goal(not(lose(C2, E1, E3))).
+# a fine has worse consequences, if there was a warning that a violation would lead to these
+goal(not(fine(C1, E2, E1))), take_away(C3, E4, E3), if(C3, C4), get(C4, E1, E5), violation(E5)
+    => goal(not(lose(C2, E1, E3))).
 plan(dissuade(C1, E1, E2, E3)) => goal(not(fine(C2, E2, E1))).
 tell(C1, E1, E2, C2), give(C2, E1, E3, E2), if(C2, C3), forget(C3, E2, E4) => plan(dissuade(C4, E1, E2, E3)).
 

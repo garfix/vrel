@@ -349,7 +349,9 @@ class PlanAnalyzer:
         # the first atom is about the event itself, not about an embedded clause: "he asked if he would give it"
         populate(self.event_memory, subject[:1])
         for binding in Solver(self.induction_model).solve(rule.antecedent[:1]):
-            conditions = match(rule.antecedent[1:], subject, binding, self.induction_model, self.event_memory)
+            # the other atoms are conditions; these may have been told anywhere in the story
+            known = subject + self.dialog
+            conditions = match(rule.antecedent[1:], known, binding, self.induction_model, self.event_memory)
             if conditions is not None:
                 return binding | conditions
 

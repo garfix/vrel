@@ -18,7 +18,9 @@ class TestPAM(unittest.TestCase):
                 ["Willa was hungry. She picked up the Michelin guide. She got into her car.", "OK"],
                 [
                     "Why did Willa pick up a Michelin guide?",
-                    "Because she wanted to know the distance to a restaurant.",
+                    # original: Because she wanted to know the distance to a restaurant.
+                    # CHANGED: the same answer as in PAM, see below
+                    "Because she wanted to know where a restaurant was.",
                 ],
             ],
             [
@@ -152,16 +154,24 @@ class TestPAM(unittest.TestCase):
             #     ["John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure quietly.", "OK"],
             #     ["Why did John sneak over to the treasure?", "Because he was trying to get the treasure and he wanted to prevent the dragon from knowing where he was."],
             # ],
-            # [
-            #     # Objects (1.2 PAM (2) and 11.2.2 Computer example)
-            #     ["Willa was hungry. She picked up the Michelin guide and got into her car.", "OK"],
-            #     ["Why did Willa pick up the Michelin Guide?" , "Because Willa wanted to know where a restaurant was."],
-            #     ["Why did Willa get into her car?", "Because Willa wanted to get to a restaurant."],
-            #     ["What were the consequences of Willa picking up the Michelin Guide?", "This enabled Willa to read the Michelin Guide."],
-            #     ["What were the consequences of Willa getting into her automobile?", "This enabled Willa to drive somewhere."],
-            #     ["How did Willa get into her car?", "Wila walked to her automobile."],
-            #     ["The story from Willa's point of view", "I wanted to get something to eat, but I didn't know where a restaurant was. So I picked up the Michelin Guide and I got into my car."],
-            # ],
+            [
+                # Objects (1.2 PAM (2) and 11.2.2 Computer example)
+                ["Willa was hungry. She picked up the Michelin guide and got into her car.", "OK"],
+                # original: "Willa" instead of "she" and "her", in all answers
+                ["Why did Willa pick up the Michelin Guide?", "Because she wanted to know where a restaurant was."],
+                ["Why did Willa get into her car?", "Because she wanted to get to a restaurant."],
+                [
+                    "What were the consequences of Willa picking up the Michelin Guide?",
+                    "This enabled her to read the Michelin Guide.",
+                ],
+                [
+                    "What were the consequences of Willa getting into her automobile?",
+                    "This enabled her to drive somewhere.",
+                ],
+                # original: Willa walked to her automobile.
+                ["How did Willa get into her car?", "She walked to her car."],
+                # ["The story from Willa's point of view", "I wanted to get something to eat, but I didn't know where a restaurant was. So I picked up the Michelin Guide and I got into my car."],
+            ],
         ]
 
         for session in tests:

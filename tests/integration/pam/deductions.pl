@@ -1,6 +1,5 @@
-grasp(C1, E1, E2) :- pick_up(C1, E1, E2).
-
 restaurant_guide(E1) :- michelin_guide(E1).
+book(E1) :- michelin_guide(E1).
 
 go_over(C1, E1) :- pull_over(C1, E1).
 
@@ -40,6 +39,7 @@ several(E1) :- tickets(E1).
 
 # the nouns for things
 resolve_noun(E1, 'bicycle') :- bicycle(E1).
+resolve_noun(E1, 'car') :- car(E1).
 resolve_noun(E1, 'license') :- license(E1).
 resolve_noun(E1, 'summons') :- summons(E1).
 resolve_noun(E1, 'summons') :- violation(E1).
@@ -54,6 +54,7 @@ male(E1) :- cop(E1).
 # the effects of plans
 
 have(C1, E1, E2) :- plan(obtain(C2, E1, E2)).
+have(C1, E1, E2) :- plan(take(C2, E1, E2)).
 have(C1, E2, E3) :- plan(comply(C2, E1, E2, E3)).
 have(C1, E2, E3) :- plan(yield(C2, E1, E2, E3)).
 receive(C1, E2, E3, E1) :- plan(accept(C2, E2, E1, E3)).
@@ -72,6 +73,7 @@ fail(stop(C1, E2, E1)) :- plan(accept(C2, E2, E1, E3)).
 # ways to perform an action
 
 go(C1, E1) :- plan(walk_to(C2, E1, E2)).
+get_into(C1, E1, E2) :- plan(walk_to(C2, E1, E2)).
 go_over(C1, E1) :- plan(use_vehicle(C2, E1, E2)).
 leave(C1, E1) :- plan(walk_away(C2, E1)).
 

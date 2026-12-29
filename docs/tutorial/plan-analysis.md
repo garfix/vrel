@@ -53,7 +53,14 @@ Some things to keep in mind:
 - **End in something known.** A chain of rules must end in something that the story tells. So "John wanted money" is on the right-hand side of a rule, not on the left. If the chain doesn't end there, its goals and plans are not remembered. The exception is a chain that ends in a theme (see below).
 - **Defaults come first.** The last rule that applies is tried first. So place `leave(C1, E1) => plan(walk_away(C2, E1))` above the rules for more specific ways to leave.
 
-The first atom on the left-hand side is the event itself. The other atoms may be about an embedded clause. This rule tells who gives the bicycle to whom in "he asked him if he would give it to him":
+The first atom on the left-hand side is the event, plan or goal itself. The other atoms are conditions. They hold if they are told anywhere in the story, or can be deduced:
+
+    # the guide was mentioned when Willa picked it up
+    plan(read(C1, E1, E2)), restaurant_guide(E2) => goal(know(C2, E1, location('restaurant'))).
+
+Don't place a condition inside `plan()` or `goal()`: there it isn't checked.
+
+A condition may also be about an embedded clause. This rule tells who gives the bicycle to whom in "he asked him if he would give it to him":
 
     # Bill would give it to John
     ask(C1, E1, E2, C2), give(C2, E2, E3, E1) => plan(request(C3, E1, E2, E3)).
@@ -67,8 +74,9 @@ Use `not` for a goal to prevent something. Its cause can be a warning, in which 
     # he was told that his license would be taken away
     goal(not(lose(C1, E1, E3))) => tell(C2, E4, E1, C3), take_away(C3, E5, E3), of(E3, E1).
 
-    # prevent it by preventing the fine
-    goal(not(fine(C1, E2, E1))) => goal(not(lose(C2, E1, E3))).
+    # prevent it by preventing the fine, if he was told that a violation would lead to it
+    goal(not(fine(C1, E2, E1))), take_away(C3, E4, E3), if(C3, C4), get(C4, E1, E5), violation(E5)
+        => goal(not(lose(C2, E1, E3))).
 
 A goal with `not` is never fulfilled.
 

@@ -207,7 +207,10 @@ def get_read_grammar():
         {"syn": "participle(C1, E1, E2) -> 'pulled' 'over'", "sem": lambda: Atom("stop", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2) -> 'taken' 'away'", "sem": lambda: Atom("take_away", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2, E3) -> 'told'", "sem": lambda: Atom("tell", C1, E1, E2, E3)},
+        {"syn": "verb(C1, E1, E2) -> 'get' 'into'", "sem": lambda: Atom("get_into", C1, E1, E2)},
         # verb continuous
+        {"syn": "verb_continuous(C1, E1, E2) -> 'picking' 'up'", "sem": lambda: Atom("pick_up", C1, E1, E2)},
+        {"syn": "verb_continuous(C1, E1, E2) -> 'getting' 'into'", "sem": lambda: Atom("get_into", C1, E1, E2)},
         {"syn": "verb_continuous(C1, E1) -> 'walking' 'over'", "sem": lambda: Atom("walk_over", C1, E1)},
         {"syn": "verb_continuous(C1, E1, E2, E3) -> 'asking'", "sem": lambda: Atom("ask", C1, E1, E2, E3)},
         {"syn": "verb_continuous(C1, E1) -> 'standing'", "sem": lambda: Atom("stand", C1, E1)},
@@ -232,7 +235,6 @@ def get_read_grammar():
         # noun phrase
         {"syn": "np(E1) -> nbar(E1)", "sem": lambda nbar: nbar},
         {"syn": "np(E1) -> pronoun(E1)", "sem": lambda pronoun: pronoun},
-        {"syn": "np(E1) -> pronoun(E2) nbar(E1)", "sem": lambda pronoun, nbar: nbar.mod(pronoun)},
         {"syn": "np(E1) -> 'the' nbar(E1)", "sem": lambda nbar: nbar, "ref": Reference(E1)},
         {
             # Bill's bicycle
@@ -309,6 +311,7 @@ def get_read_grammar():
         {"syn": "noun(E1) -> proper_noun(E1)", "sem": lambda proper_noun: proper_noun},
         {"syn": "noun(E1) -> 'michelin' 'guide'", "sem": lambda: Atom("michelin_guide", E1)},
         {"syn": "noun(E1) -> 'car'", "sem": lambda: Atom("car", E1)},
+        {"syn": "noun(E1) -> 'automobile'", "sem": lambda: Atom("car", E1)},
         {"syn": "noun(E1) -> 'farmer'", "sem": lambda: Atom("farmer", E1)},
         {"syn": "noun(E1) -> 'side'", "sem": lambda: Atom("side", E1)},
         {"syn": "noun(E1) -> 'road'", "sem": lambda: Atom("road", E1)},
@@ -346,6 +349,11 @@ def get_read_grammar():
         {"syn": "pronoun(E1) -> 'him'", "sem": lambda: Atom("male", E1), "ref": Reference(E1, pronoun=True)},
         {"syn": "pronoun(E1) -> 'it'", "sem": lambda: Atom("thing", E1), "ref": Reference(E1, pronoun=True)},
         {"syn": "pronoun(E1) -> 'them'", "sem": lambda: Atom("several", E1), "ref": Reference(E1, pronoun=True)},
+        {
+            "syn": "possessive_pronoun(E1) -> 'her'",
+            "sem": lambda: Atom("female", E1),
+            "ref": Reference(E1, pronoun=True),
+        },
         {
             "syn": "possessive_pronoun(E1) -> 'his'",
             "sem": lambda: Atom("male", E1),

@@ -178,6 +178,36 @@ class TestStory(unittest.TestCase):
         ]
         DialogTester(self, session, create_system()).run()
 
+    def test_warning_about_something_else(self):
+        """
+        A warning is only a reason to avoid a fine if it is about a violation
+        """
+        warning = self.warning.replace("another violation", "another bicycle")
+        session = [
+            [" ".join([self.red_light, warning, self.tickets, self.offer]), "OK"],
+            ["Why did John offer the cop a couple of tickets?", "I don't know."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_condition(self):
+        """
+        Only a restaurant guide tells where a restaurant is
+        """
+        session = [
+            ["Willa was hungry. She picked up a summons.", "OK"],
+            ["Why did Willa pick up a summons?", "I don't know."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_condition_told_earlier(self):
+        """
+        That the man is a cop, was told in an earlier sentence
+        """
+        system = create_system()
+        system.enter(SentenceRequest("John walked over to a cop. John went through a red light and was pulled over by him."))
+        self.assertEqual(system.get_output(), "OK")
+        self.assertEqual(len(self.find_goals(system, "fine")), 1)
+
     def test_accepted_offer(self):
         """
         When the cop accepts the tickets, his plan to fine John fails
