@@ -1,5 +1,4 @@
 from vrel.core.functions.id_unification import id_unification
-from vrel.core.functions.helper import hash_it
 from vrel.core.functions.terms import bind_variables
 from vrel.core.functions.variables import generate_constants, reify_variable
 from vrel.entity.Atom import Atom
@@ -12,8 +11,9 @@ from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.ActionNode import ActionNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import FULFILLED, GoalNode
-from vrel.module.induction.Link import Link
+from vrel.module.induction.Inference import Inference
 from vrel.module.induction.PlanNode import PlanNode
+from vrel.module.induction.Prediction import Prediction
 from vrel.module.induction.clause_check import can_be_identical
 from vrel.module.induction.find_event import find_event
 from vrel.module.induction.match import match
@@ -31,8 +31,8 @@ class PlanAnalyzer:
 
     induction_model: SomeModel
     event_memory: PlainReadWriteModule
-    nodes = list[ExplanationNode]
-    try_check: dict
+    nodes: list[ExplanationNode]
+    known_facts: list[list[Atom]]
     variable_generator: VariableGenerator
     dialog: list[Atom]
 
@@ -40,58 +40,164 @@ class PlanAnalyzer:
         self.induction_model = induction_model
         self.event_memory = event_memory
         self.known_facts = []
-        self.try_check = {}
-        self.nodes: list[ExplanationNode] = []
+        self.nodes = []
         self.variable_generator = VariableGenerator("PA")
         self.dialog = []
 
-    def justify(
-        self,
-        sentence: list[Atom],
-        induction_rules: list[InductionRule],
-        context: ExecutionContext,
-    ):
-        chain: list[Link] = []
-        current_subject = sentence
-        node_count = len(self.nodes)
+    def justify(self, sentence: list[Atom], rules: list[InductionRule], context: ExecutionContext):
+        steps = self.find_explanation(sentence, [], rules, context)
+        self.known_facts.append(sentence)
 
-        while True:
-
-            # if current_subject is a known fact, an explanation is found
-            if self.predicted(current_subject, induction_rules, context):
-                break
-
-            # if current_subject carries out an expected plan, an explanation is found as well
-            if self.is_expected_plan(current_subject):
-                break
-
-            # an expected plan is a sufficient explanation, but only if its goal can't be explained any further
-            # a single step from the event to this goal is not enough
-            if (
-                len(chain) > 1
-                and self.has_expected_plan(current_subject)
-                and not self.has_explanation(current_subject, induction_rules)
-            ):
-                break
-
-            chain.append(Link(current_subject, induction_rules[:]))
-
-            current_subject = self.try_inference(chain, context)
-            if not current_subject:
-                break
-
-        if current_subject:
-            self.chain_to_nodes(current_subject, chain)
+        if steps is not None:
+            for step in steps:
+                if isinstance(step, Inference):
+                    self.record_inference(step, context)
+                else:
+                    self.record_prediction(step, context)
             self.store_outcomes(sentence)
-        else:
-            # a failed explanation leaves no traces
-            self.nodes = self.nodes[:node_count]
-            self.update_db(sentence)
 
-    def chain_to_nodes(self, current_subject: list[Atom], chain: list[Link]):
-        for link in reversed(chain):
-            self.update_db(link.atoms)
-        self.update_db(current_subject)
+    # extends the steps, that lead from the event to the subject, to a complete explanation; None: there isn't any
+    # this is just a search: the results are recorded when the explanation is complete
+    def find_explanation(
+        self,
+        subject: list[Atom],
+        steps: list[Inference],
+        rules: list[InductionRule],
+        context: ExecutionContext,
+    ) -> list[Inference | Prediction] | None:
+
+        prediction = self.predict(subject, rules, context)
+        if prediction is not None:
+            return steps + [prediction]
+
+        # use each rule only once, to avoid endless explanations
+        used_rules = [step.rule for step in steps]
+        has_rule = False
+
+        # specific rules are placed below general ones, so start with the last one
+        for rule in reversed(rules):
+            inference = self.infer(subject, rule, context)
+            if inference is None:
+                continue
+            has_rule = True
+
+            if rule in used_rules:
+                continue
+
+            # an expected plan is already part of an explanation
+            if inference.expected_plan is not None:
+                return steps + [inference]
+
+            explanation = self.find_explanation(inference.explanation, steps + [inference], rules, context)
+            if explanation is not None:
+                return explanation
+
+        # the goal of a plan that is now expected is a sufficient explanation, if it can't be explained any further
+        if not has_rule and len(steps) > 0 and steps[-1].rule.plan is not None:
+            return steps
+
+        return None
+
+    # X => B, or X => plan => B, for a known B: X was predicted
+    def predict(self, subject: list[Atom], rules: list[InductionRule], context: ExecutionContext) -> Prediction | None:
+        for rule in rules:
+            subject_binding = self.match_antecedent(rule, make_query(subject))
+            if subject_binding is None:
+                continue
+
+            for fact in self.known_facts:
+                prediction = self.predict_from_fact(subject, subject_binding, rule, fact, context)
+                if prediction is not None:
+                    return prediction
+
+        return None
+
+    def predict_from_fact(
+        self,
+        subject: list[Atom],
+        subject_binding: dict,
+        rule: InductionRule,
+        fact: list[Atom],
+        context: ExecutionContext,
+    ) -> Prediction | None:
+
+        constants = self.without_ids(subject_binding)
+        fact_binding = match(rule.consequent, make_query(fact), constants, self.induction_model, self.event_memory)
+        if fact_binding is None or not self.can_be_identical(subject_binding, fact_binding, context):
+            return None
+
+        if rule.plan is None:
+            return Prediction(subject, rule, fact, None, [subject_binding, fact_binding])
+
+        # the subject must fit the plan that is expected for the goal
+        goal = self.find_node(fact)
+        if goal is None:
+            return None
+
+        plans = self.get_children(goal, PlanNode)
+        if len(plans) == 0:
+            return None
+
+        plan_binding = self.plan_match(plans[0], rule.plan, subject_binding)
+        if plan_binding is None or not self.can_be_identical(subject_binding, plan_binding, context):
+            return None
+
+        return Prediction(subject, rule, fact, plans[0], [subject_binding, plan_binding, fact_binding])
+
+    # X => B, or X => plan => B, for a new B
+    def infer(self, subject: list[Atom], rule: InductionRule, context: ExecutionContext) -> Inference | None:
+        binding = self.match_antecedent(rule, make_query(subject))
+        if binding is None:
+            return None
+
+        variable_map = {}
+        explanation = generate_constants(
+            bind_variables(rule.consequent, binding), self.variable_generator, variable_map
+        )
+
+        plan = None
+        if rule.plan is not None and not is_unknown_plan(rule.plan):
+            plan = generate_constants(bind_variables(rule.plan[0], binding), self.variable_generator, variable_map)
+
+        expected_plan, bindings = self.find_expected_plan(explanation, context)
+
+        return Inference(subject, rule, explanation, plan, expected_plan, bindings)
+
+    def record_inference(self, step: Inference, context: ExecutionContext):
+        self.known_facts.append(step.explanation)
+
+        if step.expected_plan is not None:
+            step.expected_plan.recognize(step.explanation[0])
+
+        node = self.add_node(step.subject)
+        explanation = self.add_node(step.explanation)
+
+        if step.rule.plan is None:
+            self.link_explanation(step.rule, explanation, node)
+        else:
+            plan_node = PlanNode(len(self.nodes), step.plan, is_expected=True)
+            plan_node.parent = explanation
+            self.nodes.append(plan_node)
+            if step.rule.create_link:
+                node.parent = plan_node
+
+        self.store_identities(step.bindings, context)
+
+    def record_prediction(self, step: Prediction, context: ExecutionContext):
+        explanation = self.add_node(step.fact)
+        node = self.add_node(step.subject)
+
+        if step.rule.plan is None:
+            self.link_explanation(step.rule, explanation, node)
+        else:
+            # now it is known which plan it is
+            if step.plan_node.plan is None and not is_unknown_plan(step.rule.plan):
+                subject_binding, _, fact_binding = step.bindings
+                plan = bind_variables(step.rule.plan[0], fact_binding | subject_binding)
+                step.plan_node.plan = generate_constants(plan, self.variable_generator, {})
+            node.parent = step.plan_node
+
+        self.store_identities(step.bindings, context)
 
     # the event carries out a plan: which goals, of any actor, are fulfilled by the effects of this plan?
     def store_outcomes(self, sentence: list[Atom]):
@@ -116,22 +222,6 @@ class PlanAnalyzer:
         effect = match(state, make_query([plan.get_atom()]), {}, self.induction_model, self.event_memory)
         return effect is not None
 
-    # is the current subject a goal for which a plan is expected?
-    def has_expected_plan(self, current_subject: list[Atom]) -> bool:
-        goal = self.find_node(current_subject)
-        if goal is None:
-            return False
-
-        for plan in self.get_children(goal, PlanNode):
-            if plan.is_expected:
-                return True
-        return False
-
-    # an expected plan is already part of an explanation: it has a goal
-    def is_expected_plan(self, current_subject: list[Atom]):
-        node = self.find_node(current_subject)
-        return isinstance(node, PlanNode) and node.parent is not None
-
     def match_antecedent(self, rule: InductionRule, subject: list[Atom]) -> dict | None:
         # a rule for an event doesn't apply to a goal or plan, even if the event can be deduced from it
         if subject[0].predicate in ["goal", "plan"] and rule.antecedent[0].predicate not in ["goal", "plan"]:
@@ -139,105 +229,22 @@ class PlanAnalyzer:
 
         return match(rule.antecedent, subject, {}, self.induction_model, self.event_memory)
 
-    # is there a rule that explains this subject?
-    def has_explanation(self, current_subject: list[Atom], induction_rules: list[InductionRule]):
-        query = make_query(current_subject)
-        for rule in induction_rules:
-            if self.match_antecedent(rule, query) is not None:
-                return True
-        return False
-
-    def predicted(
-        self,
-        current_subject: list,
-        induction_rules: list[InductionRule],
-        context: ExecutionContext,
-    ):
-        # if Q is known, and there is a rule that induces P => Q, and the current subject is P,
-        # then P was predicted and may be added as a known fact
-
-        current_subject_query = make_query(current_subject)
-
-        # consider all known facts (item_list) and all rules (induction_rules)
-        for rule in induction_rules:
-
-            # match the antecedent to the current subject
-            subject_binding = self.match_antecedent(rule, current_subject_query)
-            if subject_binding is not None:
-
-                # bind constants, but not id's, because their identity has not yet been established, so they will seem different,
-                # even though they may be identical
-                sb = dict(filter(lambda kv: not isinstance(kv[1], Id), subject_binding.items()))
-
-                for item in self.known_facts:
-
-                    # match the consequent to the known item
-                    item_binding = match(rule.consequent, make_query(item), sb, self.induction_model, self.event_memory)
-
-                    if item_binding is not None and self.can_be_identical(subject_binding, item_binding, context):
-
-                        ib = dict(filter(lambda kv: not isinstance(kv[1], Id), item_binding.items()))
-
-                        # the equality between dialog variables that connect two sentences can now be stored
-                        # self.store_identity(subject_binding, item_binding, context)
-
-                        if rule.plan is not None:
-                            if self.predicted_plan(
-                                rule.plan, current_subject, subject_binding, item_binding, item, context
-                            ):
-                                return True
-                        else:
-                            if self.predicted_no_plan(
-                                rule, current_subject, subject_binding, item_binding, item, context
-                            ):
-                                return True
-
-        return False
-
-    def predicted_no_plan(self, rule: InductionRule, bottom, subject_binding, item_binding, top: list[Atom], context):
-        self.link_explanation(rule, self.add_node(top, context), self.add_node(bottom, context))
-        self.store_identity(subject_binding, item_binding, context)
-        return True
-
-    def predicted_plan(self, rule_plan, bottom, subject_binding, item_binding, top: list[Atom], context):
-        top_node = self.find_node(top)
-        bottom_node = self.find_node(bottom)
-        attempts = self.get_children(top_node, PlanNode)
-
-        if len(attempts) == 0:
-            return False
-
-        plan_node = attempts[0]
-
-        plan_binding = self.plan_match(plan_node, rule_plan, subject_binding)
-        if plan_binding is None:
-            return False
-
-        if not self.can_be_identical(subject_binding, plan_binding, context):
-            return False
-
-        # now it is known which plan it is
-        if plan_node.plan is None and not is_unknown_plan(rule_plan):
-            plan = bind_variables(rule_plan[0], item_binding | subject_binding)
-            plan_node.plan = generate_constants(plan, self.variable_generator, {})
-
-        bottom_node.parent = plan_node
-
-        self.store_identity(subject_binding, plan_binding, context)
-        self.store_identity(plan_binding, item_binding, context)
-        self.store_identity(subject_binding, item_binding, context)
-
-        return True
-
     def plan_match(self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict) -> dict | None:
 
         # an unknown plan can be any plan
         if plan_node.plan is None or is_unknown_plan(rule_plan):
             return {}
 
-        # leave out the ids, because their identity has not yet been established
-        sb = dict(filter(lambda kv: not isinstance(kv[1], Id), subject_binding.items()))
-        return match(rule_plan, [plan_node.plan], sb, self.induction_model, self.event_memory)
+        constants = self.without_ids(subject_binding)
+        return match(rule_plan, [plan_node.plan], constants, self.induction_model, self.event_memory)
+
+    # different ids may turn out to be the same entity, so they can't be used to match
+    def without_ids(self, binding: dict) -> dict:
+        constants = {}
+        for variable, value in binding.items():
+            if not isinstance(value, Id):
+                constants[variable] = value
+        return constants
 
     def can_be_identical(self, binding1: dict, binding2: dict, context: ExecutionContext) -> bool:
         return can_be_identical(binding1, binding2, self.dialog, context.model.get_same_as_handler())
@@ -253,77 +260,10 @@ class PlanAnalyzer:
                 if isinstance(subject_binding[variable], Id) and isinstance(item_binding[variable], Id):
                     context.solver.write_atom(Atom("same_as", subject_binding[variable], item_binding[variable]))
 
-    def try_inference(self, chain: list[Link], context: ExecutionContext):
-        # chain is a list of [cd, all_inference_rules]
-        # return the lhs of the first match, and extend the chain
-        current_subject = None
-        while len(chain) > 0:
-            last_link = chain.pop()
-            # try all inference rules in the cd
-            # if the cd matches a rule, add it to the chain
-            # and return the bound lhs of the rule
-            current_subject = self.try_rules(last_link.atoms, last_link.rules[:], chain, context)
-            if current_subject is not None:
-                break
-
-        if current_subject:
-            return current_subject
-
-        return None
-
-    def try_rules(self, current_subject, rules: list[InductionRule], chain: list[Link], context: ExecutionContext):
-        # match cd with the rhs of each of the rules
-        # if a match occurs, return a binding with the lhs of the rule
-        last_rule = None
-        binding = None
-        while len(rules) > 0:
-            last_rule = rules.pop()
-            cs = make_query(current_subject)
-            binding = self.match_antecedent(last_rule, cs)
-
-            # if the combination of antecedent and binding has happened before, skip it
-            hash = hash_it([last_rule.antecedent, binding])
-            if hash in self.try_check:
-                continue
-            else:
-                self.try_check[hash] = True
-
-            if binding is not None:
-                break
-
-        if binding is not None:
-            chain.append(Link(current_subject, rules))
-
-            variable_map = {}
-
-            c1 = bind_variables(last_rule.consequent, binding)
-            c2 = generate_constants(c1, self.variable_generator, variable_map)
-
-            node1 = self.add_node(current_subject, context)
-            node2 = self.add_node(c2, context)
-
-            if last_rule.plan:
-                plan = None
-                if not is_unknown_plan(last_rule.plan):
-                    plan = generate_constants(
-                        bind_variables(last_rule.plan[0], binding), self.variable_generator, variable_map
-                    )
-                plan_node = PlanNode(len(self.nodes), plan, is_expected=True)
-                self.nodes.append(plan_node)
-
-                plan_node.parent = node2
-                if last_rule.create_link:
-                    node1.parent = plan_node
-
-            else:
-                self.link_explanation(last_rule, node2, node1)
-
-            return c2
-
-        return None
-
-    def update_db(self, sentence: list[Atom]):
-        self.known_facts.append(sentence)
+    def store_identities(self, bindings: list[dict], context: ExecutionContext):
+        for i, binding1 in enumerate(bindings):
+            for binding2 in bindings[i + 1 :]:
+                self.store_identity(binding1, binding2, context)
 
     def find_node(self, atoms: list[Atom]) -> None | ExplanationNode:
         atom = atoms[0]
@@ -332,16 +272,16 @@ class PlanAnalyzer:
                 return node
         return None
 
-    def find_expected_plan(self, atoms: list[Atom], context: ExecutionContext) -> PlanNode | None:
+    # finds the expected plan that the subject may be, and the bindings that must be identical
+    def find_expected_plan(self, subject: list[Atom], context: ExecutionContext) -> tuple[PlanNode | None, list[dict]]:
         for node in self.nodes:
             if node.is_expected and node.plan is not None:
-                id_bindings = id_unification([node.plan], atoms, [])
+                id_bindings = id_unification([node.plan], subject, [])
                 if id_bindings is not None:
                     b1, b2 = self.process_id_unification_result(id_bindings)
                     if self.can_be_identical(b1, b2, context):
-                        self.store_identity(b1, b2, context)
-                        return node
-        return None
+                        return node, [b1, b2]
+        return None, []
 
     def process_id_unification_result(self, result: list[list[Atom, Atom]]):
         b1 = {}
@@ -354,14 +294,9 @@ class PlanAnalyzer:
 
         return b1, b2
 
-    def add_node(self, atoms: list[Atom], context) -> ExplanationNode:
+    def add_node(self, atoms: list[Atom]) -> ExplanationNode:
         node = self.find_node(atoms)
         if node is not None:
-            return node
-
-        node = self.find_expected_plan(atoms, context)
-        if node is not None:
-            node.recognize(atoms[0])
             return node
 
         atom = atoms[0]

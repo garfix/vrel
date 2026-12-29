@@ -167,13 +167,13 @@ The preparation is given if the plan is not a way to perform the action. If ther
 
 For each event of the story, from left to right. X is the thing to be explained; it starts as the event.
 
-1. **Prediction**. Is there a rule X ⇒ B, or X ⇒ plan ⇒ B, for which B is known, the plan can be the one that is expected for B, and the entities can be the same? Then connect X to B or to that plan. The explanation is complete.
-2. Is X a plan that was expected? Then the explanation is complete.
-3. Is X a goal for which a plan is expected, is it more than one step away from the event, and is there no rule that explains X? Then the explanation is complete as well.
-4. **Inference**. Otherwise, apply a rule X ⇒ B, or X ⇒ plan ⇒ B, and connect X to B. In the second case, the plan becomes expected. Continue with B as the new X.
-5. If there is no rule, go back to the last step that has another rule, and try that one. If there is none, the event isn't explained.
+1. Is X a plan that was **expected**? Then the explanation is complete.
+2. **Prediction**. Is there a rule X ⇒ B, or X ⇒ plan ⇒ B, for which B is known, the plan can be the one that is expected for B, and the entities can be the same? Then X is explained by B, or by that plan. The explanation is complete.
+3. **Inference**. Otherwise, apply a rule X ⇒ B, or X ⇒ plan ⇒ B. Then X is explained by B, and B must be explained in the same way. If this fails, try the next rule. Each rule is used only once in an explanation, because rules may lead back to each other.
+4. If no rule applies to X, but X is the goal of a plan in the previous step, the explanation is complete as well. This plan is now expected.
+5. If none of this succeeds, X can't be explained.
 
-If the event is explained, everything in the chain becomes known. If the event carries out a plan, the outcomes of the goals are determined. If the event isn't explained, only the event itself becomes known.
+This is a search: nothing is stored until the explanation is complete. Then its steps are recorded: they become known, are connected to each other, their plans become expected, and the entities that must be the same are identified. If the event carries out a plan, the outcomes of the goals are determined. If the event can't be explained, only the event itself becomes known.
 
 A rule for an event doesn't apply to a plan, even if the event can be deduced from that plan. Otherwise "leave ⇒ plan: walk away" would apply to its own result.
 
@@ -222,6 +222,7 @@ Differences:
 ## Limitations
 
 - **The first explanation is chosen.** Alternatives are only tried if a chain leads nowhere. An explanation is not withdrawn if a later event contradicts it.
+- **Each rule is used only once** in an explanation. So a plan can't contain another plan of the same kind through the same rule, like getting a key to get another key.
 - **Weak evidence.** If John wants money and enters a store, this is enough to infer a robbery, even without a gun.
 - **Failure.** Goals can't fail or be abandoned. A refusal has no meaning yet.
 - **Preventing something** has no outcome. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized.

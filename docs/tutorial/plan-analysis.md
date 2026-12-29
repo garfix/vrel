@@ -49,7 +49,7 @@ The rules are in `plan_analysis.pl`. `A => B` means that `A` can be explained by
 
 Some things to keep in mind:
 
-- **End in something known.** A chain of rules must end in something that the story tells. So "John wanted money" is on the right-hand side of a rule, not on the left. If the chain doesn't end there, its goals and plans are not remembered.
+- **End in something known.** A chain of rules must end in something that the story tells. So "John wanted money" is on the right-hand side of a rule, not on the left. If the chain doesn't end there, its goals and plans are not remembered. The exception is a chain that ends in the goal of an expected plan (see below), if no rule explains this goal.
 - **Defaults come first.** The last rule that applies is tried first. So place `leave(C1, E1) => plan(walk_away(C2, E1))` above the rules for more specific ways to leave.
 
 ### Expected plans
