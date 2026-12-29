@@ -9,8 +9,8 @@ def get_write_grammar():
             "if": "last_output('understood')",
         },
         {
-            "syn": "s() -> 'Because' reason(Explanation)+'.'",
-            "if": "last_output('explanation', Explanation)",
+            "syn": "s() -> 'Because' reasons(Reasons)+'.'",
+            "if": "last_output('explanation', Reasons)",
         },
         {
             "syn": "s() -> consequence(Consequence)+'.'",
@@ -35,6 +35,15 @@ def get_write_grammar():
         {
             "syn": "s() -> 'I don\\'t know.'",
             "if": "last_output('unknown')",
+        },
+        {
+            "syn": "reasons(Reasons) -> reason(Reasons)",
+            "list_element": Variable("Reasons"),
+            "list_combine": lambda reasons: " and ".join(reasons),
+        },
+        {
+            "syn": "reason(Explanation) -> sub:desc(E1) 'was' 'trying' 'to' 'get' 'the' 'treasure'",
+            "if": "Explanation = goal(E1, Goal), Goal = have(Event, E1, E2), treasure(E2)",
         },
         {
             # someone else's action
@@ -137,6 +146,10 @@ def get_write_grammar():
         {
             "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' 'to' 'a' 'restaurant'",
             "if": "Goal = be_at(Event, E1, 'restaurant')",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'prevent' obj:desc_object(E2) 'from' 'knowing' 'where' was(E1)",
+            "if": "Goal = not(know(Event, E2, location(E1)))",
         },
         {
             "syn": "was(E1) -> sub:desc(E1) 'was'",
@@ -310,6 +323,10 @@ def get_write_grammar():
         {
             "syn": "desc_object(E1) -> 'the' 'shopkeeper'",
             "if": "owner(E1)",
+        },
+        {
+            "syn": "desc_object(E1) -> 'the' 'dragon'",
+            "if": "dragon(E1)",
         },
         {
             "syn": "desc_object(E1) -> 'someone'",

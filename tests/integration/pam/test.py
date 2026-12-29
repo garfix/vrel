@@ -174,11 +174,17 @@ class TestPAM(unittest.TestCase):
                 ],
                 ["Why did John break an ignition wire?", "Because he was trying to prevent Bill from racing."],
             ],
-            # [
-            #     # Anti-planning  9.3.3.2.1 A Computer example
-            #     ["John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure quietly.", "OK"],
-            #     ["Why did John sneak over to the treasure?", "Because he was trying to get the treasure and he wanted to prevent the dragon from knowing where he was."],
-            # ],
+            [
+                # Anti-planning  9.3.3.2.1 A Computer example
+                [
+                    "John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure quietly.",
+                    "OK",
+                ],
+                [
+                    "Why did John sneak over to the treasure?",
+                    "Because he was trying to get the treasure and he wanted to prevent the dragon from knowing where he was.",
+                ],
+            ],
             [
                 # Objects (1.2 PAM (2) and 11.2.2 Computer example)
                 ["Willa was hungry. She picked up the Michelin guide and got into her car.", "OK"],

@@ -93,6 +93,11 @@ def get_read_grammar():
             "syn": "decl(C1) -> sub:np(E1) 'had' 'just' 'enough' 'money' 'to' 'buy' 'either' option(C1, E1) 'or' option(C2, E1)+',' 'but' decl_clause(C3)+'.'",
             "sem": lambda np, option1, option2, clause: Atom("intent_understand", [option1.mod(np), option2, clause]),
         },
+        {
+            # John walked over to the treasure quietly.
+            "syn": "decl(C1) -> sub:np(E1) pred:vp(C1, E1) adverb(C1, E1)+'.'",
+            "sem": lambda np, vp, adverb: Atom("intent_understand", [vp.mod(np), adverb]),
+        },
         # each option is an event of its own: John could buy a stereo, John could buy a television
         {"syn": "option(C1, sub:E1) -> obj:np(E2)", "sem": lambda np: Atom("can_buy", C1, E1, E2).mod(np)},
         # the order of the sentences is the order of the events
@@ -245,9 +250,17 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2) -> 'got' 'out'", "sem": lambda: Atom("get_out", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'win'", "sem": lambda: Atom("win", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'cut'", "sem": lambda: Atom("cut", C1, E1, E2)},
+        # to sneak is to walk quietly
+        {
+            "syn": "verb(C1, E1) -> 'sneak' 'over'",
+            "sem": lambda: Atom("walk_over", C1, E1).mod(Atom("quiet", C1, E1)),
+        },
+        # adverb: the way something is done
+        {"syn": "adverb(C1, E1) -> 'quietly'", "sem": lambda: Atom("quiet", C1, E1)},
         # participle, with the arguments of the active verb
         {"syn": "participle(C1, E1, E2) -> 'pulled' 'over'", "sem": lambda: Atom("stop", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2) -> 'taken' 'away'", "sem": lambda: Atom("take_away", C1, E1, E2)},
+        {"syn": "participle(C1, E1, E2) -> 'guarded'", "sem": lambda: Atom("guard", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2, E3) -> 'told'", "sem": lambda: Atom("tell", C1, E1, E2, E3)},
         {"syn": "verb(C1, E1, E2) -> 'get' 'into'", "sem": lambda: Atom("get_into", C1, E1, E2)},
         # verb continuous
@@ -389,6 +402,8 @@ def get_read_grammar():
         {"syn": "noun(E1) -> 'ballet'", "sem": lambda: Atom("ballet", E1)},
         {"syn": "noun(E1) -> 'channel' '3'", "sem": lambda: Atom("channel", E1)},
         {"syn": "noun(E1) -> 'lawnmower'", "sem": lambda: Atom("lawnmower", E1)},
+        {"syn": "noun(E1) -> 'treasure'", "sem": lambda: Atom("treasure", E1)},
+        {"syn": "noun(E1) -> 'dragon'", "sem": lambda: Atom("dragon", E1)},
         {"syn": "noun(E1) -> 'race'", "sem": lambda: Atom("race", E1)},
         {"syn": "noun(E1) -> 'stockcar' 'race'", "sem": lambda: Atom("race", E1)},
         {"syn": "noun(E1) -> 'ignition' 'wire'", "sem": lambda: Atom("ignition_wire", E1)},

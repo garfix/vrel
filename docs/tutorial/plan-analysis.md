@@ -110,6 +110,36 @@ Someone can also prevent the plan of an opponent. The deduction `opponent` finds
     # in plan_analysis.pl: it is the goal of E1 that E2 doesn't race
     goal(E1, not(race(C1, E2, E3))) => opponent(E1, E2, E3).
 
+Or keep the opponent from knowing something. What someone knows can be a part of a goal:
+
+    # an opponent can only act on what they know
+    goal(E1, not(know(C1, E2, location(E1)))) => opponent(E1, E2, E3).
+    # who hears someone, knows where they are
+    goal(E1, not(hear(C1, E2, E1))) => goal(E1, not(know(C2, E2, location(E1)))).
+
+### Manner
+
+The way in which something is done is explained separately. In the read grammar, add it to `intent_understand` as an event of its own, with the same event variable:
+
+    {
+        # John walked over to the treasure quietly.
+        "syn": "decl(C1) -> sub:np(E1) pred:vp(C1, E1) adverb(C1, E1)+'.'",
+        "sem": lambda np, vp, adverb: Atom("intent_understand", [vp.mod(np), adverb]),
+    },
+    {"syn": "adverb(C1, E1) -> 'quietly'", "sem": lambda: Atom("quiet", C1, E1)},
+
+It has its own rules:
+
+    plan(keep_quiet(C1, E1)) => goal(E1, not(hear(C2, E2, E1))).
+    quiet(C1, E1) => plan(keep_quiet(C2, E1)).
+
+A question that mentions the manner asks for both reasons. To sneak is to walk quietly:
+
+    {
+        "syn": "verb(C1, E1) -> 'sneak' 'over'",
+        "sem": lambda: Atom("walk_over", C1, E1).mod(Atom("quiet", C1, E1)),
+    },
+
 ### Failing
 
 Use `fail` on the right-hand side for an event that tells that a goal wasn't reached:
@@ -194,16 +224,16 @@ There are five predicates. Each has two arguments: the question and the result. 
     intent_explanation(Question) :-
         resolve_anaphora(Question, Resolved, Unresolved),
         (
-            explain(Resolved, Explanation),
-            out('explanation', Explanation)
+            explain(Resolved, Reasons),
+            out('explanation', Reasons)
         ;
             out('unknown')
         ).
 
 | Predicate           | Question                    | Result                                          |
 | ------------------- | --------------------------- | ----------------------------------------------- |
-| `explain`           | why?                        | `goal(Person, [...])`; `fail([...])` for a goal that failed; or `conflict(...)` |
-| `explain_choice`    | why did he decide to?       | `fail([...], [...])`: the plan that failed, and the plan that made it fail; otherwise the result of `explain` |
+| `explain`           | why?                        | a list of reasons, one for the event and one for its manner, like `[[goal(...)], [goal(...)]]`. Each is `goal(Person, [...])`; `fail([...])` for a goal that failed; or `conflict(...)` |
+| `explain_choice`    | why did he decide to?       | a list with one reason. `fail([...], [...])`: the plan that failed, and the plan that made it fail; otherwise the reason that `explain` gives for the event |
 | `find_consequences` | what were the consequences? | one of the four below                           |
 | `find_prevented_goal` | what would have happened if not? | `goal(Person, [...])`: the goal that could have been reached |
 | `find_plan`         | how?                        | a list of steps, like `[[walk_to(...)]]`        |
@@ -228,7 +258,7 @@ In the write grammar, use `=` (unification) to select a rule by the form of the 
 },
 ```
 
-The answer to "how?" is a list of one or more steps, in the order of the story. Use `list_element` to write each step with the `plan` rules, and `list_combine` to connect them:
+The answer to "how?" is a list of one or more steps, in the order of the story. The answer to "why?" is a list of one or more reasons, and works the same way. Use `list_element` to write each step with the `plan` rules, and `list_combine` to connect them:
 
 ```python
 {

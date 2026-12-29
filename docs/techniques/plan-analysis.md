@@ -6,6 +6,16 @@ The story doesn't say that this is a robbery. It doesn't mention a threat, and i
 
 The technique uses general knowledge about what people want, and what they do to get it. It follows the work of Robert Wilensky (1978) on the program PAM, from which the story is taken.
 
+The technique describes people the way people themselves do: by what they know, want and plan.
+
+| Concept       | Meaning                                                 | In this technique                                                   |
+| ------------- | ------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Belief**    | what someone takes to be true                           | what someone knows; it only occurs in goals (see [Knowledge](#knowledge)) |
+| **Desire**    | what someone would like to be the case                  | a theme, or a goal that the story tells about                       |
+| **Goal**      | a state that someone wants to bring about               | a goal                                                              |
+| **Plan**      | a method to reach a goal                                | a plan                                                              |
+| **Intention** | a plan that someone has decided to carry out            | no element of its own: a plan is either expected or carried out     |
+
 ## Rules
 
 1. **Explanation**. An event is explained by a plan, a plan by a goal, and a goal by a purpose or a cause.
@@ -16,6 +26,7 @@ The technique uses general knowledge about what people want, and what they do to
 6. **Outcome**. A plan has effects. A goal is fulfilled if it is an effect of a plan that was carried out.
 7. **Conflict**. Two goals, of one or two persons, conflict if their plans need the same resource for a different use, and there is not enough of it. If one plan is carried out, the other fails.
 8. **Failure**. A plan can make another plan fail. A goal has failed if the story tells so, and a plan for it has failed.
+9. **Manner**. The way in which something is done is a fact of its own, with its own explanation.
 
 ## Explanation
 
@@ -68,6 +79,17 @@ Willa picked up the guide to read it, and she wants to read it to know where a r
     plan: read a thing, if it is a restaurant guide ⇒ goal: know where a restaurant is
 
 A rule explains one thing: an event, a plan or a goal. Its conditions are about the entities in it. They hold if the story has told them, in this event or in an earlier one, or if they can be deduced. If a condition doesn't hold, the rule can't be used.
+
+### Manner
+
+> John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure **quietly**.
+
+John walked over to the treasure to get it. That doesn't explain why he did it quietly. The sentence tells two facts about the same event, and each has its own explanation:
+
+    John walked over to the treasure    ⇒ ... ⇒ goal: have the treasure
+    it was done quietly                 ⇒ ... ⇒ goal: the dragon doesn't know where he is
+
+So one event can have two reasons, while each fact still has a single explanation.
 
 ## Purpose and cause
 
@@ -331,6 +353,26 @@ A way to make a plan fail is to take away something that it needs. You need a wo
 
 Only an opponent has this reason. If Mary had cut the wire, the story wouldn't explain it.
 
+### Knowledge
+
+> John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure quietly.
+
+Someone who guards a thing wants to keep it. Only one of them can have the treasure, so this is a conflict, and the dragon is John's opponent.
+
+John doesn't make the plan of the dragon fail. He makes sure that it isn't used against him. An opponent can only act on what they **know**. So what the other knows can be the subject of a goal:
+
+    conflict: only one can have the treasure
+      goal (John): have the treasure
+      goal (dragon): keep the treasure
+
+      caused   goal (John): the dragon doesn't know where John is
+        goal (John): the dragon doesn't hear John
+          plan: keep quiet                              it was done quietly
+
+Knowledge comes from perception: who hears someone, knows where they are. To prevent the knowledge, prevent the perception. This is the same step as in [Prevention](#prevention): if one event can cause another, prevent the first.
+
+Without the dragon, the story doesn't tell why John is quiet.
+
 ### Goals that fail
 
 > John watched the football game. John failed civics.
@@ -386,6 +428,13 @@ Five types of questions are answered by following its links in different directi
 **Why?** Go up from the event. The first goal is usually obvious: John got a gun because he wanted to have a gun. So the answer is the second goal. But if the first goal has a cause, that goal is the answer: the owner gave the money because they didn't want to get hurt.
 
 If the first goal is to have more of something, because of a conflict, the conflict is the answer: John asked for an extension because he didn't have enough time to see the game and hand in an assignment.
+
+If the question also mentions the manner of the event, this is explained in the same way. To sneak is to walk quietly, so the question about sneaking has two reasons:
+
+| Question                                 | Asks about              | Answer                                                                                     |
+| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
+| Why did John walk over to the treasure?  | the event               | because he was trying to get the treasure                                                  |
+| Why did John sneak over to the treasure? | the event and its manner | because he was trying to get the treasure and he wanted to prevent the dragon from knowing where he was |
 
 If the event is explained by the failure of a goal, go down instead. That John didn't pass is obvious, so the answer is the goal below it that failed: he failed to hand in an assignment.
 
@@ -471,6 +520,7 @@ A rule for an event doesn't apply to a plan, even if the event can be deduced fr
 - The questions "What would have happened if Mary hadn't wanted to watch the ballet?" (p. 162) and "What would have happened if John hadn't watched the football game?" (p. 110) are his. He tells what must be inferred to answer them, but not how the answer is found.
 - Two people who want to win the same race are in competition (p. 167, 185). Someone may sabotage the plan of an opponent, by taking away what it needs (rule S6, p. 181-182). The story of the race is his (p. 183-187). He calls this an _anti-plan_.
 - Each goal has a planner: the person whose goal it is (p. 185).
+- The story of the dragon is his (p. 192-197). Someone who fears the reaction of an opponent, may act in such a way that the opponent doesn't notice (rule ANTICIPATE1 and the plan AVOID-DETECTION, p. 189-190). That the treasure is guarded means that the dragon has the goal to keep it (p. 194). The answer gives both reasons for the event (p. 197).
 - A conflict explains what someone does next (p. 133): get more of what is short (p. 137), like an extension of the deadline (p. 136) or a second job (p. 145).
 - If there isn't enough money for two goals, a person can change to a plan that doesn't need it (p. 145). In the example, this explains why John _decided_ to steal the television (p. 146). The thesis doesn't point out the difference with asking for the purpose.
 - When a plan fails, a new plan for the same goal is predicted. The bicycle story is his main example (p. 36-42).
@@ -481,8 +531,10 @@ Differences:
 - **Outcome.** In the thesis goals can also be abandoned: the owner gives up the goal of keeping the money (p. 23), and so does anyone who gives in to a threat (p. 200-201). Our goals can be fulfilled or fail, but not be abandoned. Bill's goal to keep the bicycle was fulfilled by his refusal, and this isn't undone when he gives it away.
 - **Themes.** In the thesis, a theme like hunger or fondness is something else than a goal, and gives rise to it. For us it's just a goal at the end of an explanation.
 - **Defaults.** A default plan can be stored with a goal: buying is the default for getting an object (p. 115). We store it with the event, because the analysis starts there.
-- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We only cover conflicts that are caused by a shortage. Goals can also conflict because their states exclude each other, like living in two places, or because a plan puts something else at risk (p. 111-112). Some of these we treat as a shortage: in the thesis, winning the same race is an example of states that exclude each other (p. 167); for us, there is only one first place. For us, _conflict_ (one person) and _competition_ (several persons) are one concept. That a resource is shared is derived from its owner in the thesis (p. 164-167); we just assume it. Concurring and recurring goals are not covered yet.
+- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We only cover conflicts that are caused by a shortage. Goals can also conflict because their states exclude each other, like living in two places, or because a plan puts something else at risk (p. 111-112). Some of these we treat as a shortage: in the thesis, winning the same race (p. 167) and having the same treasure (p. 195) are examples of states that exclude each other; for us, there is only one first place, and only one can have the treasure. For us, _conflict_ (one person) and _competition_ (several persons) are one concept. That a resource is shared is derived from its owner in the thesis (p. 164-167); we just assume it. Concurring and recurring goals are not covered yet.
 - **Questions.** The questions and most of the answers are from the thesis (p. 24-25), but it doesn't explain how the answers are found. Our method is an interpretation. One answer is different: in the thesis, the gun enables John to rob the store; here, to threaten the owner. The gun is needed for the threat, and the threat for the robbery.
+- **Manner.** In the thesis, walking quietly is one event, for which PAM finds two explanations (p. 195-196). For us, the quietness is a separate fact. So we can tell which reason belongs to the walking, and which to the quietness.
+- **Fear.** In the thesis, John avoids the attention of the dragon because it would want to hurt him (p. 189-190). For us, the conflict about the treasure is reason enough. We don't tell what John is afraid of.
 - **Readings.** In PAM, a pronoun matches anyone it could be, while a rule is applied. We list the readings beforehand, and apply the rules to each of them. So the rules need not know about pronouns, and there is a preferred reading if no rule applies.
 - **Identity.** The use of the clause rule and of names to reject an explanation is our addition.
 
@@ -496,6 +548,10 @@ Differences:
 
 **Hobbs, Stickel, Appelt and Martin (1993)** interpret a text by finding the best explanation of why it would be true. This is _abduction_: reasoning from an observation to its explanation. Our inference is abductive as well, since a rule tells what _can_ explain an event, not what must. Their method also resolves references as a by-product, and weighs alternative explanations by their cost, which we don't.
 
+**Davidson (1967)** treats an adverb as a statement about an event: there was a walking, it was done by John, and it was quiet. Our manner is such a statement. That it can have its own explanation is our addition.
+
+**Premack and Woodruff (1978)** introduced the term _theory of mind_: attributing mental states, like purpose and knowledge, to oneself and others, to predict what they will do. The reader does this for John, and John does it for the dragon.
+
 ## Limitations
 
 - **The first explanation is chosen.** Alternatives are only tried if a chain leads nowhere. An explanation is not withdrawn if a later event contradicts it.
@@ -504,10 +560,12 @@ Differences:
 - **Weak evidence.** If John wants money and enters a store, this is enough to infer a robbery, even without a gun.
 - **Failure.** Goals can't be abandoned. When John gets out the lawnmower, he has given up on watching the game, but this isn't recognized. Also, the story must tell that a goal has failed. If someone makes two requests, and the other refuses once, both fail.
 - **Conflicts.** Amounts are not calculated: there is enough of something, or there isn't. A conflict doesn't end when it is solved, so if John gets his extension, watching the game still makes his plan to write the paper fail. And if he writes the paper first, his plan to watch the game is taken to have failed until he watches it anyway.
-- **Opponents.** The story must tell that both people have the goal. In the thesis, sabotage itself can show that there is a hidden goal (p. 183). Persuading an opponent, or physically stopping them, is not covered.
+- **Opponents.** If the story doesn't tell that someone has the goal, it isn't inferred from the sabotage. "John learned that Bill wanted to marry Mary. John began spreading nasty rumors about Bill." In the thesis, the rumors show that John has a goal that competes with Bill's (p. 183). Persuading an opponent, or physically stopping them, is not covered.
+- **Knowledge** only occurs in goals. The technique doesn't keep track of who knows what. If the story tells that the dragon heard John, his goal doesn't fail. That someone may be mistaken is not covered either. Distracting or overpowering a guard (p. 191-192) isn't recognized.
+- **Exceptions to a default.** Some goals can be expected without being told: who takes part in a race, normally wants to win. A rule can express this, but the story can't overrule it. "Bill didn't care about winning" would not take the goal away.
 - **What would have happened if not?** Only goals that would have become possible are found, not what would no longer have happened. That another plan could still have failed for a different reason is not considered.
 - **Preventing something** only has an outcome if it is a plan that is prevented. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized. Neither is it that John kept his license.
-- **A single explanation.** A goal has one purpose or cause.
+- **A single explanation.** An event or goal has one purpose or cause. If someone goes to town both to buy bread and to see a friend, only one of these is found. If a question asks about an event and its manner, and only the reason of one is known, the answer doesn't tell that the other is unknown. If the event itself can't be explained, neither is its manner.
 - **Identity.** People who never occur in the same clause can be mistaken for each other, unless both have a name. And someone with two names is taken for two people. If a customer had left the store, they could be taken for John.
 - **Assumptions** are not marked. The answer is "he walked", not "he probably walked".
 - **Time** plays no role, except for the order of the events. If John leaves days later, it is still an escape.
@@ -516,9 +574,11 @@ Differences:
 
 ## References
 
+- Davidson, D. (1967). The Logical Form of Action Sentences. In N. Rescher (ed.), _The Logic of Decision and Action_. University of Pittsburgh Press, 81-95.
 - Fikes, R. and Nilsson, N. (1971). [STRIPS: A New Approach to the Application of Theorem Proving to Problem Solving](https://ijcai.org/proceedings/1971/63). _Artificial Intelligence_ 2, 189-208.
 - Hobbs, J., Stickel, M., Appelt, D. and Martin, P. (1993). [Interpretation as Abduction](https://www.sri.com/publication/speech-natural-language-pubs/interpretation-as-abduction/). _Artificial Intelligence_ 63, 69-142.
 - Kautz, H. and Allen, J. (1986). [Generalized Plan Recognition](https://mlanthology.org/aaai/1986/kautz1986aaai-generalized). _Proceedings of AAAI-86_, 32-37.
+- Premack, D. and Woodruff, G. (1978). [Does the chimpanzee have a theory of mind?](https://doi.org/10.1017/S0140525X00076512) _Behavioral and Brain Sciences_ 1, 515-526.
 - Schank, R. and Abelson, R. (1977). _Scripts, Plans, Goals, and Understanding_. Lawrence Erlbaum.
 - Schank, R. and Riesbeck, C. (1981). _Inside Computer Understanding: Five Programs Plus Miniatures_. Lawrence Erlbaum.
 - Wilensky, R. (1978). _Understanding Goal-Based Stories_. PhD thesis, Yale University. Research Report 140.

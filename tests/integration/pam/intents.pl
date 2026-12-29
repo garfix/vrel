@@ -11,8 +11,8 @@ intent_understand(Story) :-
 intent_explanation(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
     (
-        explain(Resolved, Explanation),
-        out('explanation', Explanation)
+        explain(Resolved, Reasons),
+        out('explanation', Reasons)
     ;
         out('unknown')
     ).
@@ -20,8 +20,8 @@ intent_explanation(Question) :-
 intent_choice(Question) :-
     resolve_anaphora(Question, Resolved, Unresolved),
     (
-        explain_choice(Resolved, Explanation),
-        out('explanation', Explanation)
+        explain_choice(Resolved, Reasons),
+        out('explanation', Reasons)
     ;
         out('unknown')
     ).

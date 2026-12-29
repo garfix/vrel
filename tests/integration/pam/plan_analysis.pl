@@ -199,3 +199,19 @@ goal(E1, not(race(C1, E2, E3))) => opponent(E1, E2, E3).
 goal(E1, broken(C1, E4)), car_part(E4), of(E4, E2) => goal(E1, not(race(C2, E2, E3))).
 plan(damage(C1, E1, E2)) => goal(E1, broken(C2, E2)).
 cut(C1, E1, E2) => plan(damage(C2, E1, E2)).
+
+
+# John wanted to get the treasure, but it was guarded by a dragon.
+
+want(C1, E1, C2), get(C2, E1, E2), treasure(E2) -> plan(take(C3, E1, E2)) => goal(E1, have(C4, E1, E2)).
+plan(protect(C1, E1, E2)) => goal(E1, keep(C2, E1, E2, E3)).
+guard(C1, E1, E2) => plan(protect(C2, E1, E2)).
+
+# John walked over to the treasure quietly.
+
+# an opponent can only act on what they know
+goal(E1, not(know(C1, E2, location(E1)))) => opponent(E1, E2, E3).
+# who hears someone, knows where they are
+goal(E1, not(hear(C1, E2, E1))) => goal(E1, not(know(C2, E2, location(E1)))).
+plan(keep_quiet(C1, E1)) => goal(E1, not(hear(C2, E2, E1))).
+quiet(C1, E1) => plan(keep_quiet(C2, E1)).

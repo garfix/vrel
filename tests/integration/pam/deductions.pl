@@ -52,11 +52,13 @@ male(`person:Bill`).
 person(`person:Bill`).
 
 thing(E1) :- bicycle(E1).
+thing(E1) :- treasure(E1).
 several(E1) :- tickets(E1).
 
 # the nouns for things
 resolve_noun(E1, 'bicycle') :- bicycle(E1).
 resolve_noun(E1, 'car') :- car(E1).
+resolve_noun(E1, 'treasure') :- treasure(E1).
 resolve_noun(E1, 'license') :- license(E1).
 resolve_noun(E1, 'summons') :- summons(E1).
 resolve_noun(E1, 'summons') :- violation(E1).
@@ -106,6 +108,8 @@ needs(buy(C1, E1, N1), 'money', E1, N1).
 # an assumption: there is one television, that everyone in the story shares
 needs(watch(C1, E1, E2), 'television', 'everyone', E2).
 needs(race(C1, E1, E2), 'first place', E2, E1).
+needs(take(C1, E1, E2), 'possession', E2, E1).
+needs(protect(C1, E1, E2), 'possession', E2, E1).
 
 # the resources that there is not enough of
 
@@ -115,6 +119,8 @@ short('money', E1) :- money_for_one(C1, E1).
 short('television', 'everyone').
 # a race has one winner
 short('first place', E1) :- race(E1).
+# only one can have it
+short('possession', E1) :- treasure(E1).
 
 # people whose goals are in conflict are opponents, in the race or whatever else they need
 
@@ -134,5 +140,7 @@ theme(be_at(C1, E1, E2)).
 theme(pass(C1, E1, E2)).
 theme(see(C1, E1, E2)).
 theme(win(C1, E1, E2)).
+theme(have(C1, E1, E2)) :- treasure(E2).
+theme(keep(C1, E1, E2, E3)) :- guard(C2, E1, E2).
 # an assumption: who has just enough money to buy something, wants to have it
 theme(have(C1, E1, N1)) :- can_buy(C2, E1, E2), resolve_noun(E2, N1).

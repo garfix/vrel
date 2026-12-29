@@ -619,11 +619,32 @@ class PlanAnalyzer:
 
         return event
 
-    def explain(self, question: list[Atom], context: ExecutionContext):
+    # the reasons for an event, and for the manner in which it was done, if the question mentions it: "why did he sneak?"
+    def explain(self, question: list[Atom], context: ExecutionContext) -> list[Atom]:
         event = self.find_event(question, context)
+        if event is None:
+            return []
 
+        reasons = []
+        for node in [event] + self.find_manners(question, event):
+            reason = self.explain_node(node)
+            if reason is not None:
+                reasons.append(reason)
+        return reasons
+
+    # the manner of an event is another fact about the same event; only the ones that are mentioned in the question
+    def find_manners(self, question: list[Atom], event: ExplanationNode) -> list[ExplanationNode]:
+        predicates = [atom.predicate for atom in make_query(question)]
+        manners = []
+        for node in self.nodes:
+            if isinstance(node, ActionNode) and isinstance(event, ActionNode) and node is not event:
+                if node.atom.arguments[0] == event.atom.arguments[0] and node.atom.predicate in predicates:
+                    manners.append(node)
+        return manners
+
+    def explain_node(self, event: ExplanationNode) -> Atom | None:
         # that the goal failed is obvious; tell which goal below it failed
-        if event is not None and event.cause is not None and event.cause.outcome == FAILED:
+        if event.cause is not None and event.cause.outcome == FAILED:
             for goal in self.get_children(event.cause, GoalNode):
                 if goal.outcome == FAILED:
                     return Atom("fail", goal.get_content())
@@ -657,7 +678,7 @@ class PlanAnalyzer:
         plan = event if isinstance(event, PlanNode) else event.parent
         failed_plan = self.find_replaced_plan(plan)
         if failed_plan is None:
-            return self.explain(question, context)
+            return self.explain_node(event)
 
         return Atom("fail", failed_plan.get_content(), failed_plan.outcome_plan.get_content())
 

@@ -812,6 +812,53 @@ class TestStory(unittest.TestCase):
         ]
         DialogTester(self, session, create_system()).run()
 
+    def test_manner(self):
+        """
+        The manner of an event has its own explanation, and is only explained if the question mentions it
+        """
+        treasure = "Because he was trying to get the treasure."
+        for story, question, answer in [
+            (
+                "John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure quietly.",
+                "Why did John walk over to the treasure?",
+                treasure,
+            ),
+            # there is no one who may not know it
+            (
+                "John wanted to get the treasure. John walked over to the treasure quietly.",
+                "Why did John sneak over to the treasure?",
+                treasure,
+            ),
+            # he didn't sneak
+            (
+                "John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure.",
+                "Why did John sneak over to the treasure?",
+                "I don't know.",
+            ),
+        ]:
+            with self.subTest(story=story, question=question):
+                DialogTester(self, [[story, "OK"], [question, answer]], create_system()).run()
+
+    def test_goal_about_knowledge(self):
+        """
+        It is John's goal that the dragon doesn't know where he is, because the dragon is his opponent
+        """
+        system = create_system()
+        system.enter(
+            SentenceRequest(
+                "John wanted to get the treasure, but it was guarded by a dragon. John walked over to the treasure quietly."
+            )
+        )
+        goals = [goal for goal in self.find_goals(system, "not") if goal.cause is not None]
+        self.assertEqual(len(goals), 1)
+        self.assertEqual(goals[0].cause.atom.predicate, "conflict")
+
+        know = goals[0].get_content()[0].arguments[0][0]
+        self.assertEqual(know.predicate, "know")
+        dragons = Solver(system.model).solve([Atom("dragon", E1)])
+        self.assertEqual(len(dragons), 1)
+        self.assertTrue(system.model.get_same_as_handler().same_as(know.arguments[1], dragons[0]["E1"]))
+
     def find_goals(self, system, predicate: str) -> list:
         goals = []
         for node in self.find_analyzer(system).nodes:
