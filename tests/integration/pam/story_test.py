@@ -117,7 +117,7 @@ class TestStory(unittest.TestCase):
         goals = self.find_goals(system, "not")
         self.assertEqual(len(goals), 1)
         self.assertIsNone(goals[0].parent)
-        self.assertEqual(goals[0].cause.get_atom().arguments[0][0].predicate, "threaten")
+        self.assertEqual(goals[0].cause.atom.arguments[0][0].predicate, "threaten")
 
         # no gun, no threat, no fear
         system = create_system()
@@ -185,17 +185,17 @@ class TestStory(unittest.TestCase):
         # being in the store is needed for some plan to rob it
         system.enter(SentenceRequest("John wanted money. He walked into the liquor store."))
         plan = self.find_goals(system, "be_in")[0].parent
-        self.assertIsNone(plan.plan)
+        self.assertIsNone(plan.atom)
         self.assertTrue(plan.is_expected)
 
         # the gun shows which plan it is
         system.enter(SentenceRequest("He got a gun."))
-        self.assertEqual(plan.plan.arguments[0][0].predicate, "threaten")
+        self.assertEqual(plan.atom.arguments[0][0].predicate, "threaten")
         self.assertTrue(plan.is_expected)
 
         # John carries it out
         system.enter(SentenceRequest("He told the owner he wanted some money."))
-        self.assertEqual(plan.plan.arguments[0][0].predicate, "threaten")
+        self.assertEqual(plan.atom.arguments[0][0].predicate, "threaten")
         self.assertFalse(plan.is_expected)
 
     def test_expected_plan_has_not_happened(self):
@@ -230,9 +230,9 @@ class TestStory(unittest.TestCase):
         )
         have_gun, have_money = self.find_goals(system, "have")
         self.assertEqual(have_gun.outcome, FULFILLED)
-        self.assertEqual(have_gun.outcome_plan.get_atom().arguments[0][0].predicate, "obtain")
+        self.assertEqual(have_gun.outcome_plan.atom.arguments[0][0].predicate, "obtain")
         self.assertEqual(have_money.outcome, FULFILLED)
-        self.assertEqual(have_money.outcome_plan.get_atom().arguments[0][0].predicate, "comply")
+        self.assertEqual(have_money.outcome_plan.atom.arguments[0][0].predicate, "comply")
 
         # nothing is known about the outcome of the robbery itself, and of not getting hurt
         self.assertIsNone(self.find_goals(system, "rob")[0].outcome)
@@ -349,7 +349,7 @@ class TestStory(unittest.TestCase):
     def find_goals(self, system, predicate: str) -> list:
         goals = []
         for node in self.find_analyzer(system).nodes:
-            if isinstance(node, GoalNode) and node.get_atom().arguments[0][0].predicate == predicate:
+            if isinstance(node, GoalNode) and node.atom.arguments[0][0].predicate == predicate:
                 goals.append(node)
         return goals
 

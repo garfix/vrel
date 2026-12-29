@@ -25,7 +25,7 @@ def find_event(
         if node.is_expected:
             continue
 
-        bindings = match_event(query, make_query(node.get_atom()), induction_model, event_memory, dialog)
+        bindings = match_event(query, make_query(node.atom), induction_model, event_memory, dialog)
         if len(bindings) > 0:
             return node, bindings[0]
 

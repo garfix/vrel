@@ -162,11 +162,11 @@ class BasicGenerator(SomeGenerator):
                 binding[variable] = value
 
             # no condition
-            if not rule.sem:
+            if rule.condition is None:
                 return rule, binding
 
             # match the condition; this binds the E2 in the example
-            match_bindings = self.solver.solve(bind_variables(rule.sem, binding))
+            match_bindings = self.solver.solve(bind_variables(rule.condition, binding))
             if len(match_bindings) > 0:
                 return rule, binding | match_bindings[0]
 

@@ -240,8 +240,9 @@ class TestDSL(unittest.TestCase):
             ["a(1).\nb(2)\nc(3).", "rule that starts on line 2"],
             # missing parenthesis; comments and empty lines count
             ["a(1).\n# remark\n\nb(E1) :-\n    c(E1),\n    d(E1.\n", "rule that starts on line 4"],
-            # a string of two lines
-            ["a('one\ntwo').\nb(1", "rule that starts on line 3"],
+            # missing quote; a string can't contain a line break
+            ["a(1).\nb('one).\nc('two').", "Unexpected character ''' on line 2: 'one"],
+            ['a(1).\nb("one).\nc("two").', "Unexpected character '\"' on line 2: \"one"],
             # unknown character
             ["a(1).\nb(E1) :-\n    c(-1).\nd(1).", "Unexpected character '-' on line 3: -1\\)\\.$"],
         ]
@@ -264,7 +265,6 @@ class TestDSL(unittest.TestCase):
                 DeductionModule().import_rules,
                 inductions.import_fact_induction_rules,
                 inductions.import_plan_analyzer_rules,
-                inductions.import_deduction_rules,
             ]:
                 for text in ["\na(E1) b(E1).", "\na(-1)."]:
                     path.write_text(text)

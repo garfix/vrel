@@ -59,7 +59,7 @@ class TestExplanation(unittest.TestCase):
         node = analyzer.find_node([Atom(event, JOHN)])
         while node is not None and node.parent is not None:
             node = node.parent
-            path.append(node.get_atom().arguments[0][0].predicate)
+            path.append(node.atom.arguments[0][0].predicate)
         return path
 
     def test_try_next_rule(self):

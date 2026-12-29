@@ -10,8 +10,10 @@ class GrammarRule:
 
     antecedent: RuleConstituent
     consequents: list[RuleConstituent]
-    # sem: also used as "if" in generation
-    sem: Callable
+    # read rules: the semantics of the phrase
+    sem: Callable | None
+    # write rules: the rule is only used if these atoms succeed
+    condition: list[Atom] | None
     # reference
     ref: BasicReference | None
     # combine consequent results using Python code
@@ -33,7 +35,8 @@ class GrammarRule:
         self,
         antecedent: RuleConstituent,
         consequents: list[RuleConstituent],
-        sem: Callable = None,
+        sem: Callable | None = None,
+        condition: list[Atom] | None = None,
         ref: BasicReference = None,
         format: Callable = None,
         combine: Callable = None,
@@ -45,6 +48,7 @@ class GrammarRule:
         self.antecedent = antecedent
         self.consequents = consequents
         self.sem = sem
+        self.condition = condition
         self.ref = ref
         self.format = format
         self.combine = combine
@@ -74,6 +78,7 @@ class GrammarRule:
             antecedent=self.antecedent,
             consequents=self.consequents,
             sem=self.sem,
+            condition=self.condition,
             ref=self.ref,
             format=self.format,
             combine=self.combine,

@@ -59,15 +59,17 @@ class SimpleGrammarRulesParser:
         antecedent, consequents = self.parse_syntax(simple_rule["syn"], write_rules)
 
         sem = None
-        if write_rules:
-            if "if" in simple_rule:
-                condition = simple_rule["if"]
-                if not isinstance(condition, str):
-                    raise Exception(f"The 'if' value must be a string: {simple_rule['syn']}")
-                sem = self.condition_parser.parse_condition(condition)
-        else:
+        if not write_rules:
             if "sem" in simple_rule:
                 sem = simple_rule["sem"]
+
+        condition = None
+        if write_rules:
+            if "if" in simple_rule:
+                text = simple_rule["if"]
+                if not isinstance(text, str):
+                    raise Exception(f"The 'if' value must be a string: {simple_rule['syn']}")
+                condition = self.condition_parser.parse_condition(text)
 
         ref = None
         if "ref" in simple_rule:
@@ -106,6 +108,7 @@ class SimpleGrammarRulesParser:
             antecedent,
             consequents,
             sem=sem,
+            condition=condition,
             ref=ref,
             format=format,
             post=post,

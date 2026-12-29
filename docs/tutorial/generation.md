@@ -45,7 +45,7 @@ which produces the word `starts`.
 
 ## The condition
 
-The value of `if` is a text with one or more atoms, in the same notation as the body of a rule in a `.pl` file, but without the closing period. Names that start with a capital are variables, and strings are placed between quotes. The rule applies if all atoms succeed.
+The value of `if` is a text with one or more atoms, in the same notation as the body of a rule in a `.pl` file, but without the closing period. Names that start with a capital are variables, and strings are placed between quotes, on a single line. The rule applies if all atoms succeed.
 
 ```python
 {

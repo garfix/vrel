@@ -23,7 +23,6 @@ class InductionModule(SomeModule):
     plan_analyzer: PlanAnalyzer
     fact_induction_rules: list[InductionRule]
     plan_analyzer_rules: list[InductionRule]
-    deduction_rules: list[InductionRule]
     variable_generator: VariableGenerator
     induction_model: SomeModel
 
@@ -80,7 +79,6 @@ class InductionModule(SomeModule):
         self.plan_analyzer = PlanAnalyzer(induction_model, event_memory)
         self.fact_induction_rules = []
         self.plan_analyzer_rules = []
-        self.deduction_rules = []
 
     def import_fact_induction_rules(self, path: str):
         parser = SimpleInferenceRuleParser(path)
@@ -97,14 +95,6 @@ class InductionModule(SomeModule):
             rules = parser.parse_induction_rules(content)
             for rule in rules:
                 self.plan_analyzer_rules.append(rule)
-
-    def import_deduction_rules(self, path: str):
-        parser = SimpleInferenceRuleParser(path)
-        with open(path) as rule_file:
-            content = rule_file.read()
-            rules = parser.parse_rules(content)
-            for rule in rules:
-                self.deduction_rules.append(rule)
 
     # ('induce_facts', [body-atoms])
     def induce_facts(self, arguments: list, context: ExecutionContext) -> list[list]:

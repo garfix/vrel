@@ -191,10 +191,10 @@ class PlanAnalyzer:
             self.link_explanation(step.rule, explanation, node)
         else:
             # now it is known which plan it is
-            if step.plan_node.plan is None and not is_unknown_plan(step.rule.plan):
+            if step.plan_node.atom is None and not is_unknown_plan(step.rule.plan):
                 subject_binding, _, fact_binding = step.bindings
                 plan = bind_variables(step.rule.plan[0], fact_binding | subject_binding)
-                step.plan_node.plan = generate_constants(plan, self.variable_generator, {})
+                step.plan_node.atom = generate_constants(plan, self.variable_generator, {})
             node.parent = step.plan_node
 
         self.store_identities(step.bindings, context)
@@ -207,7 +207,7 @@ class PlanAnalyzer:
 
         plan = event.parent
         for goal in self.get_goals():
-            if goal.outcome is None and self.has_effect(plan, goal.get_atom().arguments[0]):
+            if goal.outcome is None and self.has_effect(plan, goal.atom.arguments[0]):
                 goal.set_outcome(FULFILLED, plan)
 
     # can the state be deduced from the plan?
@@ -219,7 +219,7 @@ class PlanAnalyzer:
             if len(self.induction_model.find_relations(atom.predicate)) == 0:
                 return False
 
-        effect = match(state, make_query([plan.get_atom()]), {}, self.induction_model, self.event_memory)
+        effect = match(state, make_query([plan.atom]), {}, self.induction_model, self.event_memory)
         return effect is not None
 
     def match_antecedent(self, rule: InductionRule, subject: list[Atom]) -> dict | None:
@@ -232,11 +232,11 @@ class PlanAnalyzer:
     def plan_match(self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict) -> dict | None:
 
         # an unknown plan can be any plan
-        if plan_node.plan is None or is_unknown_plan(rule_plan):
+        if plan_node.atom is None or is_unknown_plan(rule_plan):
             return {}
 
         constants = self.without_ids(subject_binding)
-        return match(rule_plan, [plan_node.plan], constants, self.induction_model, self.event_memory)
+        return match(rule_plan, [plan_node.atom], constants, self.induction_model, self.event_memory)
 
     # different ids may turn out to be the same entity, so they can't be used to match
     def without_ids(self, binding: dict) -> dict:
@@ -268,15 +268,15 @@ class PlanAnalyzer:
     def find_node(self, atoms: list[Atom]) -> None | ExplanationNode:
         atom = atoms[0]
         for node in self.nodes:
-            if not node.is_expected and node.get_atom() == atom:
+            if not node.is_expected and node.atom == atom:
                 return node
         return None
 
     # finds the expected plan that the subject may be, and the bindings that must be identical
     def find_expected_plan(self, subject: list[Atom], context: ExecutionContext) -> tuple[PlanNode | None, list[dict]]:
         for node in self.nodes:
-            if node.is_expected and node.plan is not None:
-                id_bindings = id_unification([node.plan], subject, [])
+            if node.is_expected and node.atom is not None:
+                id_bindings = id_unification([node.atom], subject, [])
                 if id_bindings is not None:
                     b1, b2 = self.process_id_unification_result(id_bindings)
                     if self.can_be_identical(b1, b2, context):
@@ -350,7 +350,7 @@ class PlanAnalyzer:
             if isinstance(event, GoalNode):
                 goal_count += 1
                 if goal_count == 2 or event.cause is not None:
-                    cause = event.get_atom()
+                    cause = event.atom
                     break
             event = event.parent
 
@@ -377,24 +377,24 @@ class PlanAnalyzer:
     # enabled(State, Action): the state that was reached, and the plan or goal that it enabled
     # fulfilled(State): the state that was reached
     def describe_fulfilled_goal(self, goal: GoalNode) -> Atom:
-        state = goal.get_atom().arguments[0]
+        state = goal.atom.arguments[0]
         enabled = goal.parent
 
         if enabled is None or enabled.is_expected:
             return Atom("fulfilled", state)
 
-        return Atom("enabled", state, enabled.get_atom().arguments[0])
+        return Atom("enabled", state, enabled.atom.arguments[0])
 
     # caused(Goal, Action): what someone wanted because of the event, and what they did about it
     # caused(Goal): what someone wanted because of the event
     def describe_caused_goal(self, goal: GoalNode) -> Atom:
-        content = goal.get_atom().arguments[0]
+        content = goal.atom.arguments[0]
 
         action = self.find_first_action(goal)
         if action is None:
             return Atom("caused", content)
 
-        return Atom("caused", content, [action.get_atom()])
+        return Atom("caused", content, [action.atom])
 
     # the first action that was performed for a goal or plan, or for one of the steps below it
     def find_first_action(self, node: GoalNode | PlanNode) -> ExplanationNode | None:
@@ -428,7 +428,7 @@ class PlanAnalyzer:
 
         # a plan is not a way to perform itself
         if event is not plan and self.is_way_to(plan, question[0]):
-            return [plan.get_atom().arguments[0]]
+            return [plan.atom.arguments[0]]
 
         # the plan doesn't tell how it was done; tell what was done to make it possible
         return self.get_preparation(plan)
@@ -442,5 +442,5 @@ class PlanAnalyzer:
         steps = []
         for goal in self.get_children(plan, GoalNode):
             if goal.outcome == FULFILLED:
-                steps.append(goal.outcome_plan.get_atom().arguments[0])
+                steps.append(goal.outcome_plan.atom.arguments[0])
         return steps

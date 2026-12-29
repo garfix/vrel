@@ -3,7 +3,6 @@ from vrel.core.functions.unification import unification
 from vrel.core.functions.variables import generate_variables
 from vrel.entity.Atom import Atom
 from vrel.entity.Relation import Parameter, Relation
-from vrel.entity.Variable import Variable
 from vrel.interface import SomeSolver
 from vrel.interface.SomeModule import SomeModule
 from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser

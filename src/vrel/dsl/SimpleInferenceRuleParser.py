@@ -34,8 +34,8 @@ class SimpleInferenceRuleParser:
                     "\\d+\\.\\d+",
                     "\\d+",
                     "`\\w+:\\w+`",
-                    "'(?:\\\\'|[^'])*'",
-                    '"(?:\\\\"|[^"])*"',
+                    "'(?:\\\\'|[^'\\n])*'",
+                    '"(?:\\\\"|[^"\\n])*"',
                     "[A-Z]\\w*",
                     "\\w+",
                     "#.*",
@@ -118,12 +118,7 @@ class SimpleInferenceRuleParser:
                 rules.append(rule)
                 pos = new_pos
             else:
-                rule, new_pos = self.parse_plan_induction_rule(tokens, pos)
-                if rule:
-                    rules.append(rule)
-                    pos = new_pos
-                else:
-                    break
+                break
 
         # the place where the parser stops may be past the error, but the start of the rule is certain
         if pos != len(tokens):
@@ -157,6 +152,8 @@ class SimpleInferenceRuleParser:
         return InferenceRule(antecedent, consequents), pos
 
     # female(X), cow(X), young(X) => heifer(X).
+    # near(E1, E2) => ask(E1, E1, F1) => know(E1, F1).
+    # lost(C1, E1) -> plan(ask(C2, E1, E2, location(L1))) => goal(know(C2, E1, location(L1))).
     def parse_induction_rule(self, tokens: list[str], pos: int):
 
         antecedents, new_pos = self.parse_atoms(tokens, pos)
@@ -164,62 +161,33 @@ class SimpleInferenceRuleParser:
             return None, new_pos
         pos = new_pos
 
-        consequents = []
-        implies, new_pos = self.parse_token(tokens, pos)
-        if implies == "=>" or implies == "->":
-            pos = new_pos
-            consequents, new_pos = self.parse_atoms(tokens, pos)
-            if not consequents:
-                return None, new_pos
-            pos = new_pos
-        else:
-            return None, new_pos
-
-        dot, new_pos = self.parse_token(tokens, pos)
-
-        if not dot == ".":
+        arrow, new_pos = self.parse_token(tokens, pos)
+        if arrow != "=>" and arrow != "->":
             return None, new_pos
         pos = new_pos
 
-        return InductionRule(antecedents, consequents, None, implies == "=>"), pos
-
-    # near(E1, E2) => ask(E1, E1, F1) => know(E1, F1).
-    # lost(C1, E1) -> plan(ask(C2, E1, E2, location(L1))) => goal(know(C2, E1, location(L1))).
-    def parse_plan_induction_rule(self, tokens: list[str], pos: int):
-
-        antecedents, new_pos = self.parse_atoms(tokens, pos)
-        if not antecedents:
+        consequents, new_pos = self.parse_atoms(tokens, pos)
+        if not consequents:
             return None, new_pos
         pos = new_pos
 
+        # a second arrow: the atoms in the middle are the plan
         plan = None
-        implies1, new_pos = self.parse_token(tokens, pos)
-        if implies1 == "=>" or implies1 == "->":
-            plan, new_pos = self.parse_atoms(tokens, new_pos)
-            if not plan:
-                return None, new_pos
+        second_arrow, new_pos = self.parse_token(tokens, pos)
+        if second_arrow == "=>":
             pos = new_pos
-        else:
-            return None, new_pos
-
-        consequents = []
-        implies2, new_pos = self.parse_token(tokens, pos)
-        if implies2 == "=>":
-            pos = new_pos
+            plan = consequents
             consequents, new_pos = self.parse_atoms(tokens, pos)
             if not consequents:
                 return None, new_pos
             pos = new_pos
-        else:
-            return None, new_pos
 
         dot, new_pos = self.parse_token(tokens, pos)
-
-        if not dot == ".":
+        if dot != ".":
             return None, new_pos
         pos = new_pos
 
-        return InductionRule(antecedents, consequents, plan, implies1 == "=>"), pos
+        return InductionRule(antecedents, consequents, plan, arrow == "=>"), pos
 
     # ( parent(X, Y), parent(Y, Z) )
     # parent(X, Y), parent(Y, Z)
