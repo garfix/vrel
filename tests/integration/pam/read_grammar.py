@@ -71,6 +71,11 @@ def get_read_grammar():
             "sem": lambda clause1, clause2: Atom("intent_understand", [clause1, clause2]),
         },
         {
+            # John offered money, but Bill refused.
+            "syn": "decl(C1) -> decl_clause(C1)+',' 'but' decl_clause(C2)+'.'",
+            "sem": lambda clause1, clause2: Atom("intent_understand", [clause1, clause2]),
+        },
+        {
             # a clause of its own, with the same subject
             "syn": "and_vp(C1, sub:E1) -> 'and' vp(C1, E1)",
             "sem": lambda vp: vp,
@@ -102,6 +107,20 @@ def get_read_grammar():
             "syn": "vp(C1, E1) -> verb_double_object(C1, E1, E2, E3) iobj:np(E3) obj:np(E2)",
             "sem": lambda verb, np1, np2: verb.mod(np1).mod(np2),
         },
+        {
+            # give [E2:it] to [E3:him]
+            "syn": "vp(C1, E1) -> verb_double_object(C1, E1, E2, E3) obj:np(E2) 'to' obl:np(E3)",
+            "sem": lambda verb, np1, np2: verb.mod(np1).mod(np2),
+        },
+        {
+            # let [E3:John] have [E2:the bicycle]
+            "syn": "vp(C1, E1) -> 'let' obj:np(E3) 'have' obj:np(E2)",
+            "sem": lambda np1, np2: Atom("give", C1, E1, E2, E3).mod(np1).mod(np2),
+        },
+        #  auxiliaries
+        {"syn": "vp(C1, E1) -> 'would' vp(C1, E1)", "sem": lambda vp: vp},
+        {"syn": "vp(C1, E1) -> 'didn\\'t' vp(C1, E1)", "sem": lambda vp: vp.mod(Atom("negated", C1))},
+        {"syn": "vp(C1, E1) -> 'would' 'not' 'agree'", "sem": lambda: Atom("refuse", C1, E1)},
         #  implementations
         {"syn": "vp(C1, E1) -> verb(C1, E1)", "sem": lambda verb: verb},
         {"syn": "vp(C1, E1, E2) -> verb(C1, E1, E2)", "sem": lambda verb: verb},
@@ -114,6 +133,11 @@ def get_read_grammar():
         {
             "syn": "vp_continuous(C1, E1) -> verb_continuous(C1, E1, E2) obj:np(E2)",
             "sem": lambda verb_continuous, np: verb_continuous.mod(np),
+        },
+        {
+            # asking [E2:Bill] [[E2] to give him the bicycle]
+            "syn": "vp_continuous(C1, E1) -> verb_continuous(C1, E1, E2, E3) obj:nominal(E2) iobj:nominal(E3, E2)",
+            "sem": lambda verb, nominal1, nominal2: verb.mod(nominal1).mod(nominal2),
         },
         {
             # double object: giving [E3:John] [E2:the money]
@@ -142,7 +166,13 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2, E3) -> 'told'", "sem": lambda: Atom("tell", C1, E1, E2, E3)},
         {"syn": "verb_double_object(C1, E1, E2, E3) -> 'give'", "sem": lambda: Atom("give", C1, E1, E2, E3)},
         {"syn": "verb_double_object(C1, E1, E2, E3) -> 'gave'", "sem": lambda: Atom("give", C1, E1, E2, E3)},
+        {"syn": "verb(C1, E1) -> 'walked' 'over'", "sem": lambda: Atom("walk_over", C1, E1)},
+        {"syn": "verb(C1, E1) -> 'walk' 'over'", "sem": lambda: Atom("walk_over", C1, E1)},
+        {"syn": "verb(C1, E1) -> 'refused'", "sem": lambda: Atom("refuse", C1, E1)},
+        {"syn": "verb(C1, E1, E2) -> 'break'", "sem": lambda: Atom("break", C1, E1, E2)},
         # verb continuous
+        {"syn": "verb_continuous(C1, E1) -> 'walking' 'over'", "sem": lambda: Atom("walk_over", C1, E1)},
+        {"syn": "verb_continuous(C1, E1, E2, E3) -> 'asking'", "sem": lambda: Atom("ask", C1, E1, E2, E3)},
         {"syn": "verb_continuous(C1, E1) -> 'standing'", "sem": lambda: Atom("stand", C1, E1)},
         {"syn": "verb_continuous(C1, E1) -> 'pulling' 'over'", "sem": lambda: Atom("pull_over", C1, E1)},
         {"syn": "verb_continuous(C1, E1, E2) -> 'getting'", "sem": lambda: Atom("get", C1, E1, E2)},
@@ -166,6 +196,18 @@ def get_read_grammar():
         {"syn": "np(E1) -> pronoun(E1)", "sem": lambda pronoun: pronoun},
         {"syn": "np(E1) -> pronoun(E2) nbar(E1)", "sem": lambda pronoun, nbar: nbar.mod(pronoun)},
         {"syn": "np(E1) -> 'the' nbar(E1)", "sem": lambda nbar: nbar, "ref": Reference(E1)},
+        {
+            # Bill's bicycle
+            "syn": "np(E1) -> np(E2)+'\\'s' nbar(E1)",
+            "sem": lambda np, nbar: nbar.mod(Atom("of", E1, E2)).mod(np),
+            "ref": Reference(E1),
+        },
+        {
+            # his arm
+            "syn": "np(E1) -> possessive_pronoun(E2) nbar(E1)",
+            "sem": lambda pronoun, nbar: nbar.mod(Atom("of", E1, E2)).mod(pronoun),
+            "ref": Reference(E1),
+        },
         {"syn": "np(E1) -> det(E1) nbar(E1)", "sem": lambda det, nbar: nbar.with_determiner(det)},
         # prepositional phase
         {"syn": "pp(E1) -> preposition(E1, E2) obl:np(E2)", "sem": lambda preposition, np: preposition.mod(np)},
@@ -174,6 +216,7 @@ def get_read_grammar():
         {"syn": "preposition(E1, E2) -> 'into'", "sem": lambda: Atom("into", E1, E2)},
         {"syn": "preposition(E1, E2) -> 'by'", "sem": lambda: Atom("by", E1, E2)},
         {"syn": "preposition(E1, E2) -> 'of'", "sem": lambda: Atom("of", E1, E2)},
+        {"syn": "preposition(E1, E2) -> 'for'", "sem": lambda: Atom("for", E1, E2)},
         # nbar
         {"syn": "nbar(E1) -> noun(E1)", "sem": lambda noun: noun},
         {"syn": "nbar(E1) -> nbar(E1) pp(E1)", "sem": lambda nbar, pp: nbar.mod(pp)},
@@ -197,6 +240,16 @@ def get_read_grammar():
             "syn": "noun_clause(C1) -> decl_clause(C1)",
             "sem": lambda decl_clause: decl_clause,
         },
+        {
+            # he asked him [if he would give it to him]
+            "syn": "noun_clause(C1) -> 'if' decl_clause(C1)",
+            "sem": lambda decl_clause: decl_clause,
+        },
+        {
+            # he told him [he would break his arm if he didn't give it to him]
+            "syn": "noun_clause(C1) -> decl_clause(C1) 'if' decl_clause(C2)",
+            "sem": lambda clause1, clause2: clause1.mod(Atom("if", C1, C2)).mod(clause2),
+        },
         # determiner
         {"syn": "det(E1) -> 'a'", "sem": lambda: None},
         {"syn": "det(E1) -> 'an'", "sem": lambda: None},
@@ -213,6 +266,10 @@ def get_read_grammar():
         {"syn": "noun(E1) -> 'liquor' 'store'", "sem": lambda: Atom("liquor_store", E1)},
         {"syn": "noun(E1) -> 'owner'", "sem": lambda: Atom("owner", E1)},
         {"syn": "noun(E1) -> 'shopkeeper'", "sem": lambda: Atom("owner", E1)},
+        {"syn": "noun(E1) -> 'bicycle'", "sem": lambda: Atom("bicycle", E1)},
+        {"syn": "noun(E1) -> 'arm'", "sem": lambda: Atom("arm", E1)},
+        # "five dollars for it" is a single phrase
+        {"syn": "noun(E1) -> 'five' 'dollars'", "sem": lambda: Atom("dollars", E1)},
         # pronoun
         {
             "syn": "pronoun(E1) -> 'she'",
@@ -226,6 +283,12 @@ def get_read_grammar():
             "ref": Reference(E1, pronoun=True),
         },
         {"syn": "pronoun(E1) -> 'him'", "sem": lambda: Atom("male", E1), "ref": Reference(E1, pronoun=True)},
+        {"syn": "pronoun(E1) -> 'it'", "sem": lambda: Atom("thing", E1), "ref": Reference(E1, pronoun=True)},
+        {
+            "syn": "possessive_pronoun(E1) -> 'his'",
+            "sem": lambda: Atom("male", E1),
+            "ref": Reference(E1, pronoun=True),
+        },
         # proper noun
         {"syn": "proper_noun(E1) -> /\\w+/", "sem": lambda token: Atom("name", E1, token)},
     ]

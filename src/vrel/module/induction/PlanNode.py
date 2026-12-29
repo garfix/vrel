@@ -2,6 +2,9 @@ from vrel.entity.Atom import Atom
 from vrel.module.induction.ExplanationNode import ExplanationNode
 
 
+FAILED = "failed"
+
+
 class PlanNode(ExplanationNode):
     """
     unknown:     atom = None, is_expected = True      there is a plan, but not known which one
@@ -19,4 +22,4 @@ class PlanNode(ExplanationNode):
         self.is_expected = False
 
     def __repr__(self):
-        return f"Plan {self.id} {self.atom}\n expected: {self.is_expected}"
+        return f"Plan {self.id} {self.atom}\n expected: {self.is_expected}\n outcome: {self.outcome}"

@@ -18,14 +18,15 @@ model = Model([facts, inferences, inductions, same_as, pronouns])
 
 ## Analyze a story
 
-Call `analyze_plans` with the events of a sentence. The events must be reified, so that each entity has an id. A sentence may describe several events, as in "He got a gun **and** walked into the liquor store". They are analyzed one by one, from left to right.
+Call `analyze_plans` with the readings of a sentence. A reading tells who the pronouns refer to; `find_readings` lists all possibilities (see [Pronouns](pronouns.md#stories)). `analyze_plans` chooses the first one that it can explain, and returns its identities: the `same_as` atoms that must be stored. A sentence may describe several events, as in "He got a gun **and** walked into the liquor store". They are analyzed one by one, from left to right.
 
     intent_understand(Story) :-
         reify(Story, Reified),
         create_records(Reified, Records),
         store(Records),
-        resolve_anaphora(Reified, Resolved, Unresolved),
-        analyze_plans(Reified),
+        find_readings(Story, Readings),
+        analyze_plans(Readings, Identities),
+        store(Identities),
         out('understood').
 
 Call `log_nodes()` after it to see the resulting events, plans and goals.
@@ -49,8 +50,15 @@ The rules are in `plan_analysis.pl`. `A => B` means that `A` can be explained by
 
 Some things to keep in mind:
 
-- **End in something known.** A chain of rules must end in something that the story tells. So "John wanted money" is on the right-hand side of a rule, not on the left. If the chain doesn't end there, its goals and plans are not remembered. The exception is a chain that ends in the goal of an expected plan (see below), if no rule explains this goal.
+- **End in something known.** A chain of rules must end in something that the story tells. So "John wanted money" is on the right-hand side of a rule, not on the left. If the chain doesn't end there, its goals and plans are not remembered. The exception is a chain that ends in a theme (see below).
 - **Defaults come first.** The last rule that applies is tried first. So place `leave(C1, E1) => plan(walk_away(C2, E1))` above the rules for more specific ways to leave.
+
+The first atom on the left-hand side is the event itself. The other atoms may be about an embedded clause. This rule tells who gives the bicycle to whom in "he asked him if he would give it to him":
+
+    # Bill would give it to John
+    ask(C1, E1, E2, C2), give(C2, E2, E3, E1) => plan(request(C3, E1, E2, E3)).
+
+Use the same variable for the same person, so that the rule fits only one reading. And be precise: a rule that also fits the wrong reading, causes the wrong referents.
 
 ### Expected plans
 
@@ -90,7 +98,18 @@ Some knowledge about plans is needed as ordinary deductions, in `deductions.pl`.
     threaten(C1, E1, E2) :- plan(threaten(C1, E1, E2)).
     crime(C1, E1) :- threaten(C1, E1, E2).
 
-The predicates that are used here must be relations of the event memory, or be defined by a deduction.
+    # themes: goals that need no explanation
+    theme(be_at(C1, E1, E2)).
+
+    # plans that fail because of another plan
+    fail(ask(C1, E1, E2, E3)) :- plan(refuse(C2, E2, E1, E3)).
+
+The predicates that are used here must be relations of the event memory, or be defined by a deduction. `theme` and `fail` are optional.
+
+A plan can only fail if it's clear whose plan it is. "Bill refused" doesn't tell whom he refused. The rules must connect this to the request, so mention all participants in the goal between them:
+
+    goal(keep(C1, E2, E3, E1)) => ask(C2, E1, E2, E3).
+    plan(refuse(C1, E2, E1, E3)) => goal(keep(C2, E2, E3, E1)).
 
 ## Answer questions
 

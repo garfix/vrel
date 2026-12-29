@@ -67,6 +67,62 @@ class TestStory(unittest.TestCase):
 
         DialogTester(self, session, create_system()).run()
 
+    def test_goal_determines_reading(self):
+        """
+        Who gives the bicycle to whom, depends on what John wants
+        """
+        john, bill = Id("John", "person"), Id("Bill", "person")
+
+        for start, giver, receiver in [
+            ("John wanted Bill's bicycle.", bill, john),
+            # nothing explains the question, so the most salient reading is used
+            ("John was hungry.", john, bill),
+        ]:
+            system = create_system()
+            system.enter(
+                SentenceRequest(start + " He walked over to Bill and asked him if he would give it to him.")
+            )
+            self.assertEqual(system.get_output(), "OK")
+
+            solver = Solver(system.model)
+            self.assertEqual(len(solver.solve([Atom("give", E1, giver, E2, receiver)])), 1, start)
+            self.assertEqual(len(solver.solve([Atom("give", E1, receiver, E2, giver)])), 0, start)
+
+    def test_possessive_pronoun(self):
+        """
+        "His bicycle" is the bicycle of the one who is known to have a bicycle
+        """
+        story = "John wanted Bill's bicycle. John asked Bill if he would give it to him."
+        session = [
+            [story, "OK"],
+            # John is more salient than Bill
+            ["Why did John ask Bill to give him his bicycle?", "Because he wanted to get his bicycle."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+        # if both have a bicycle, "his" would be John's
+        session = [
+            ["Bill wanted John's bicycle. " + story, "OK"],
+            ["Why did John ask Bill to give him Bill's bicycle?", "Because he wanted to get Bill's bicycle."],
+        ]
+        DialogTester(self, session, create_system()).run()
+
+    def test_embedded_event_has_not_happened(self):
+        """
+        "He asked if he would give it" is not an event of giving
+        """
+        story = (
+            "John wanted Bill's bicycle. John told Bill he would break his arm if he didn't let him have it. "
+            + "John asked Bill if he would give it to him."
+        )
+        session = [
+            [story, "OK"],
+            ["Why did Bill give his bicycle to John?", "I don't know."],
+        ]
+        system = create_system()
+        DialogTester(self, session, system).run()
+        self.assertEqual(self.find_goals(system, "not"), [])
+
     def test_question_mentions_story_entity(self):
         """
         "a farmer" in a question is the farmer from the story, so it keeps him salient enough for "him"

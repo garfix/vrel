@@ -10,7 +10,6 @@ from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
-from vrel.module.transform.query import make_query
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
 
 
@@ -39,7 +38,11 @@ class InductionModule(SomeModule):
             Relation("induce_facts", parameters=[Parameter("body", list[Atom])], query_function=self.induce_facts)
         )
         self.add_relation(
-            Relation("analyze_plans", parameters=[Parameter("body", list[Atom])], query_function=self.analyze_plans)
+            Relation(
+                "analyze_plans",
+                parameters=[Parameter("readings", list[Atom]), Parameter("identities", list[Atom])],
+                query_function=self.analyze_plans,
+            )
         )
         self.add_relation(Relation("log_nodes", parameters=[], query_function=self.log_nodes))
         self.add_relation(
@@ -113,21 +116,17 @@ class InductionModule(SomeModule):
                 context.solver.write_atoms(bound_consequent)
         return [[None]]
 
-    # ('analyze_plans', [body-atoms])
+    # ('analyze_plans', [readings], result-variable)
+    # chooses a reading of the sentence, and returns its identities
     def analyze_plans(self, arguments: list, context: ExecutionContext) -> list[list]:
-        atoms = arguments[0]
+        readings = arguments[0]
 
-        if has_variables(atoms):
-            raise Exception(f"Cannot induce facts based on unbound atoms. Please reify {atoms}")
+        if has_variables(readings):
+            raise Exception(f"Cannot analyze plans based on unbound atoms. Please reify {readings}")
 
-        query = make_query(atoms)
-        self.plan_analyzer.dialog.extend(query)
+        reading = self.plan_analyzer.analyze(readings, self.plan_analyzer_rules, context)
 
-        # a sentence may describe several events
-        for atom in atoms:
-            self.plan_analyzer.justify([atom], self.plan_analyzer_rules, context)
-
-        return [[None]]
+        return [[None, reading.arguments[1]]]
 
     # ('log_nodes')
     def log_nodes(self, arguments: list, context: ExecutionContext) -> list[list]:

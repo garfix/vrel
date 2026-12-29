@@ -6,7 +6,7 @@ A reader has no trouble finding out who "he" and "him" are, although both could 
 
 A **definite description**, like "the farmer", works the same way. It also describes an entity that the reader can find; a pronoun just says less about it.
 
-The technique uses syntax, the features of entities, and the history of the dialog. It does not reason about what is likely to happen in the world.
+The technique uses syntax, the features of entities, and the history of the dialog. It does not reason about what is likely to happen in the world. For stories, it can leave the choice to a technique that does; see [Readings](#readings).
 
 ## Rules
 
@@ -15,7 +15,8 @@ The technique uses syntax, the features of entities, and the history of the dial
 3. **Clause**. A pronoun or description can't be the same entity as another participant in its clause. A reflexive pronoun must be.
 4. **Choice**. The referent is the most salient candidate. If there is no single most salient candidate, the phrase remains unresolved. A pronoun needs a candidate that was mentioned recently; a description does not.
 5. **Substitution**. The phrase is replaced by its referent, before the sentence is executed.
-6. **Writing**. A pronoun can be written only if a reader would resolve it to the intended entity.
+6. **Readings**. In a story, the other candidates remain possible. The events may show that one of them is meant.
+7. **Writing**. A pronoun can be written only if a reader would resolve it to the intended entity.
 
 ## Saliency
 
@@ -83,6 +84,20 @@ Since this says more than a pronoun, the referent need not have been mentioned. 
 | Grasp **the pyramid**.                       | two, both with saliency 0        | none: ambiguous  |
 | John walked into **the store**.              | none                             | none: a new entity |
 
+### Pronouns in a description
+
+> Bill has a bicycle. John walked over to Bill, because he wanted to get **his** bicycle.
+
+John is more salient than Bill, but "his" is Bill. The reader looks for the referent of the whole phrase, "his bicycle", and Bill is the only one who is known to have a bicycle.
+
+So if a pronoun is a part of a description, the candidates for which the whole description fits something that is known, are preferred. In "his bicycle" these are the persons x for which male(x), bicycle(E1), of(E1, x) holds. Saliency chooses between them. If there are none, it chooses between all candidates, as usual: in "John got into **his** car" we may not have known that John has a car.
+
+This is a preference, not a requirement. In a story, the other candidates are used in the next [readings](#readings).
+
+Saliency by itself can't explain this example. One could say that Bill became more salient, since the sentence before was about walking over to him. But then "**he** wanted" would be Bill as well, and using "he" for John makes John even more salient. And compare "he wanted to **sell** his bicycle", where "his" is John: the persons are just as salient as before.
+
+### References in a description
+
 A description may contain another reference. In "the block in **the box**", the box is resolved first. The block must be in that box.
 
 In a story, a description without a candidate introduces a new entity, just like "a store" does.
@@ -114,6 +129,27 @@ A reference may have no candidates, or several that are equally salient. The tec
 A question or command should not be executed as long as it has unresolved references. In "grasp **it**", the only thing that is left of "it" is that it is a thing. The command would mean: grasp anything.
 
 A dependent description, like "the thing that supports it", is not in the list.
+
+## Readings
+
+> John wanted Bill's bicycle. He walked over to Bill and asked him if **he** would give it to **him**.
+
+Bill would give the bicycle to John. But John is the most salient one, so by the rules above "he" would be John, who offers the bicycle to Bill. Nothing in the form of the sentence is wrong with that. It is John's goal that tells who is meant.
+
+A **reading** of a sentence is one choice of a referent for each of its references. This technique lists the readings; [plan analysis](plan-analysis.md#readings) chooses the first one that it can explain. The last sentence has two:
+
+| Reading | "he" | "him" |
+| ------- | ---- | ----- |
+| 1       | John | Bill  |
+| 2       | Bill | John  |
+
+The features and the clause rule apply within each reading. "He" and "him" are participants of the same clause, so there is no reading in which both are John.
+
+The first reading takes the most salient candidate for each reference. This is the reading that is used if no other knowledge is available. In the next readings the last reference is varied first, and then the one before it: the order of a depth-first search. A choice for one reference may change the candidates of the ones after it, so these are determined again.
+
+If several candidates are equally salient, the first reading leaves the reference unresolved. Each of the candidates has a reading of its own.
+
+A question or command has only the first reading. If it is unclear, the system can ask what is meant.
 
 ## Clause
 
@@ -176,16 +212,21 @@ Finding the referent of a pronoun or description:
 3. Apply the clause rule:
    - If the pronoun is reflexive, keep only the other participants of the clause.
    - Otherwise, if the phrase has a syntactic function, remove the other participants of the clause.
-4. If one candidate is more salient than all others, it is the referent. Otherwise, add the phrase and its candidates to the unresolved references.
-5. Replace the variable of the phrase by the referent.
+4. If the phrase is a pronoun in a description, and this description fits something known for some of the candidates, prefer these.
+5. If one candidate is more salient than all others, it is the referent. Otherwise, add the phrase and its candidates to the unresolved references.
+6. Replace the variable of the phrase by the referent.
 
 A description that contains a reference to another entity in the same sentence is not resolved.
 
-An unresolved pronoun is not an error. Another technique, that does use knowledge of the world, may resolve it later. The system may also ask the user.
+To find the next reading of a sentence, start again from the state before the sentence, make the same choices up to the last reference that has another candidate, and take that candidate in step 5. The candidates are ordered by saliency. For a pronoun in a description, the ones for which the description fits come first, followed by the others.
+
+An unresolved pronoun is not an error. Plan analysis may resolve it later. The system may also ask the user.
 
 ## Writing
 
 To decide if a pronoun can be written for an entity, find the referent of the pronoun at that place in the sentence, using the same algorithm. If the result is the intended entity, the pronoun can be used. Otherwise, write a name or a description.
+
+For a pronoun in a description, the reader uses the whole description. So "his bicycle" can be written for Bill's bicycle if Bill is the most salient male person _who owns a bicycle_. If John is more salient and owns one too, it must be "Bill's bicycle".
 
 The phrases that are already written count as mentions, because the reader has seen them. In "John saw **himself**", John may be mentioned for the first time.
 
@@ -216,6 +257,8 @@ This requires that John and the farmer are known to be male.
 
 They found the values of the weights to be arbitrary; it is the relation between them that counts.
 
+**Wilensky (1978)** resolves pronouns without any rules for them (section 13.6). In his program PAM, "he" matches every person that it _could_ be, and the plan that fits the event determines who it is. He suggests that there may be no separate problem of reference. We share the idea that the explanation of the story decides. But we keep the rules for pronouns, to exclude impossible readings, to try the most likely one first, and to have an answer when no plan fits.
+
 **Centering Theory** (Grosz, Joshi and Weinstein, 1995) describes how the focus of attention moves through a text. It ranks entities in the same order: subject, object, others. It looks only at the previous sentence, while saliency looks further back. Their Rule 1 says that if anything in a sentence is written as a pronoun, the center of attention must be as well. Our writing rule does not guarantee this.
 
 **Grosz and Sidner (1986)** describe the attentional state of a discourse, which records what is salient at each point. It belongs to the discourse, not to one of the speakers. In the same way, we keep a single history of mentions for the user and the system.
@@ -240,6 +283,7 @@ They found the values of the weights to be arbitrary; it is the relation between
 
 ## Limitations
 
+- **What someone wants** is not used to find the referent in a question or an answer. If both John and Bill have a bicycle, "he wanted to sell **his** bicycle" and "he wanted to get **his** bicycle" are treated the same: "his" is the most salient of them.
 - **Bridging** is not covered: in "John walked into the store. He asked **the owner**", the owner is not related to the store.
 - **The answer to "which one?"**: the user can't answer "the green one". They must repeat the command.
 - **Nearly equal candidates**: only equally salient candidates are ambiguous. If one is just a little more salient, it is chosen without any sign of doubt.
@@ -253,8 +297,10 @@ They found the values of the weights to be arbitrary; it is the relation between
 - **Writing "He saw himself"** is not possible. "He" can't be used, because the entity is also another participant in the clause. The result is "John saw himself".
 - **Forward references** are not covered: "When **he** arrived, John was tired".
 - **Prepositions of place** are an exception to the clause rule: in "John saw a snake near **him**", "him" can be John.
-- **Plurals** and **"it"** are not covered. "It" does not always refer to an entity: "it is raining".
-- **Knowledge of the world** is not used. In "John hit Bill. He fell.", "he" is resolved to John.
+- **Plurals**, like "they", are not covered.
+- **"It"** is only covered when it refers to an entity. It doesn't in "it is raining".
+- **Knowledge of the world** is only used if plan analysis has rules for the event. Without rules about hitting and falling, "he" is resolved to John in "John hit Bill. He fell."
+- **The number of readings** grows quickly with the number of pronouns and candidates in a sentence.
 - **Several answers**: after "What does the box contain? - The blue pyramid and the red pyramid", both are equally salient, and "the pyramid" is ambiguous.
 
 ## References
@@ -272,3 +318,4 @@ They found the values of the weights to be arbitrary; it is the relation between
 - Reinhart, T. (1983). Coreference and Bound Anaphora: A Restatement of the Anaphora Questions. _Linguistics and Philosophy_ 6, 47-88.
 - Russell, B. (1905). On Denoting. _Mind_ 14, 479-493.
 - Vieira, R. and Poesio, M. (2000). [An Empirically Based System for Processing Definite Descriptions](https://aclanthology.org/J00-4003/). _Computational Linguistics_ 26(4), 539-593.
+- Wilensky, R. (1978). _Understanding Goal-Based Stories_. PhD thesis, Yale University. Research Report 140.

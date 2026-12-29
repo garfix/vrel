@@ -2,35 +2,6 @@
 
 Create an interactive React application that shows the inner workings.
 
-Zelfs al zeg ik dat farmers altijd male zijn, dan staat farmer(..) nog niet in de database om te checken.
-Kan "him" nu niet meer resolven, omdat er niet bekend is dat the farmer een man is
-
-function van $11 is None op het moment dat de Reference geresolved wordt, omdat die bij een hoger liggende node hoort
-
-hoe kom ik (ook al weer) aan de dialog variabele die bij een child node hoort
-sub:nominal(E1)
-"He ($10) asked him ($11) where he was"
-$11 mag niet naar $10 verwijzen, want $10 is een subject, en $11 is niet reflexief
-
-he = farmer = he (!error)
-
-SAME AS REFERENCE `entity:$10`, `person:John`
-SAME AS REFERENCE `entity:$11`, `entity:$10`
-SAME AS REFERENCE `entity:$14`, `entity:$10`
-
-- the "he" (which is John) in "where he was", is not linked to John yet (it's a separate and unlinked entity `DLG:13`)
-- onderscheid maken tussen syn subject en object, zodat je kunt kijken of the referent van de subject matched met die van de object
-- if an object reference is not reflexive, it can't be the same as the subject
-
-RESULTS [[`entity:$4`, `person:John`], [`entity:$5`, `entity:PA3`], [`person:John`, `person:John`], [`entity:$4`, `person:John`], [`entity:$4`, `person:John`], [`entity:PA1`, `entity:$9`], [`person:John`, `entity:$10`], [`entity:PA3`, `entity:$11`], [`entity:$10`, `person:John`], [`entity:$10`, `person:John`], [`entity:$11`, `person:John`], [`entity:$14`, `person:John`]]
-
-waar komen die laatste 2 vandaan? John is the farmer !?
-
-- problem: the entities are considered ambiguous, because there are multiple ids in the result
-  - these ids are the same, but the algorithm doesn't know that
-
-===
-
 TestDeductionModule veel tests uitgeschakeld
 
 - `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
@@ -43,32 +14,10 @@ Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als
 
 - format parse tree with colors
 
-- ik heb location aangepast zodat die entiteit er weer in terug komt.
-- ik ben verward: in sommige write constructies komt location voor en in andere niet
-  - in plans en goals kan location voorkomen (want die komen uit een inductie rule), maar in een action niet want die komt uit de input
-
 - link an Atom to its Relation
 
 ===
 
-- OK (sort of) question: how does PAM create the dummy plan between two goals?
-
-- OK should be able to introduce a new variable in the RHS
-- OK Maak een Node klasse voor plans/goals/themes
-- OK implement ... => Plan => ...
-- OK make the chain more transparent (add a command?)
-- OK add nodes in the try_rules function (but no link)
-- OK should the nodes be added already? i didn't even implement check_init_req
-- OK add links between nodes
-- OK Add the plan to the chain
-- OK implement check_init_req
-- OK check the nodes of the sentence John.
-- OK relate is not presented goals because only plans lead to goals (but not here)
-- OK be_near is linked directly to know_loc, while the plan above it should be linked
-- OK story actions should be added as actions to plans, not as plans
-- OK ask plan should have a link to ask-as-action, but these links are only created when justify is done
-- OK can the `known_links` be removed?
-- OK link the third sentence
 - sommige identifiers voor locations zijn variabelen voor location atoms; dat werkt niet goed
 - have the pronouns been resolved completely?
 - store both the plans and the plan-ids in the goal (etc), to make reasoning about them easier
@@ -78,18 +27,6 @@ Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als
 - he/him => male (semantics)
 
 later
-
-- node 9 is not needed
-- node 4 doesn't say anything about using a vehicle, like in PAM's example
-- `DLG11` must be replaced by `where he was` (?) same for all variables: pass them over at inference
-- node 2 has action 0 => this follows logically from the implementation. "lost" is not part of the objects in pages 304/305
-- 'John is lost' is now a kind of "plan" with a goal (attempt)
-
-SAME AS C2, `entity:PA1`
-SAME AS DLG3, `person:John`
-SAME AS L1, `entity:PA2`
-SAME AS C2, `entity:PA1`
-SAME AS DLG9, `person:John`
 
 - change license
 - PAM next test
@@ -274,6 +211,24 @@ optimize isolate independent parts:
 Write an MCP server to make Vrel interact with an LLM.
 
 ## done
+
+- OK (sort of) question: how does PAM create the dummy plan between two goals?
+- OK should be able to introduce a new variable in the RHS
+- OK Maak een Node klasse voor plans/goals/themes
+- OK implement ... => Plan => ...
+- OK make the chain more transparent (add a command?)
+- OK add nodes in the try_rules function (but no link)
+- OK should the nodes be added already? i didn't even implement check_init_req
+- OK add links between nodes
+- OK Add the plan to the chain
+- OK implement check_init_req
+- OK check the nodes of the sentence John.
+- OK relate is not presented goals because only plans lead to goals (but not here)
+- OK be_near is linked directly to know_loc, while the plan above it should be linked
+- OK story actions should be added as actions to plans, not as plans
+- OK ask plan should have a link to ask-as-action, but these links are only created when justify is done
+- OK can the `known_links` be removed?
+- OK link the third sentence
 
 - remove bindings from ExecutionContext?
 

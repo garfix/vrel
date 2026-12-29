@@ -119,14 +119,42 @@ plan(walk_away(C1, E1)) => goal(be_away(C2, E1)).
 leave(C1, E1) => plan(walk_away(C2, E1)).
 
 
+# John wanted Bill's bicycle.
 
-# know_location: goal(know(C1, E1, location(C2, E1, L1)))
-# at_location: goal(be_at(C1, E1, L2))
+goal(have(C1, E1, E3)) => want(C2, E1, E3), bicycle(E3).
 
-# know_location => Plan => at_location.
-# lost(C1, E1) => know_location.
+# He walked over to Bill
 
-# todo: options; note: these are just potential plans, they are only actuated when the link is made
+# being near someone is needed for some plan to get something from them
+goal(be_near(C1, E1, E2)) => plan() => goal(have(C2, E1, E3)).
+plan(approach(C1, E1, E2)) => goal(be_near(C2, E1, E2)).
+walk_over(C1, E1), to(C1, E2) => plan(approach(C2, E1, E2)).
 
-# goal(be_near(C1, E1, E2)) => Plan[ ask(C2, E1, E2, F1) ] => goal(know(C3, E1, F1)).
+# and asked him if he would give it to him.
+
+# the goal tells who gives it to whom
+plan(request(C1, E1, E2, E3)) => goal(have(C2, E1, E3)).
+ask(C1, E1, E2, C2), give(C2, E2, E3, E1) => plan(request(C3, E1, E2, E3)).
+
+# Bill refused.
+
+goal(keep(C1, E2, E3, E1)) => demand(C2, E1, E2, E3).
+plan(decline(C1, E2, E1, E3)) => goal(keep(C2, E2, E3, E1)).
+refuse(C1, E2) => plan(decline(C2, E2, E1, E3)).
+
+# John told Bill he would give him five dollars for it
+
+plan(bargain(C1, E1, E2, E3)) => goal(have(C2, E1, E3)).
+tell(C1, E1, E2, C2), give(C2, E1, E4, E2), for(E4, E3) => plan(bargain(C3, E1, E2, E3)).
+
+# John told Bill he would break his arm if he didn't let him have it.
+
+plan(force(C1, E1, E2, E3)) => goal(have(C2, E1, E3)).
+tell(C1, E1, E2, C2), break(C2, E1, E4), of(E4, E2), if(C2, C3), give(C3, E2, E3, E1) => plan(force(C4, E1, E2, E3)).
+
+# Bill let John have the bicycle.
+
+goal(not(hurt(C1, E2))) => danger(C2, E1, E2, E3).
+plan(yield(C1, E2, E1, E3)) => goal(not(hurt(C2, E2))).
+give(C1, E2, E3, E1), bicycle(E3) => plan(yield(C2, E2, E1, E3)).
 

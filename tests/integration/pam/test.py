@@ -85,20 +85,32 @@ class TestPAM(unittest.TestCase):
                 # ],
             ],
             [
+                # Inference (2.2 Sample story)
+                [
+                    # original: Bill he would give him five dollars for it (a typo)
+                    "John wanted Bill's bicycle. He walked over to Bill and asked him if he would give it to him. Bill refused. John told Bill he would give him five dollars for it, but Bill would not agree. John told Bill he would break his arm if he didn't let him have it. Bill let John have the bicycle.",
+                    "OK",
+                ],
+                ["Why did John walk over to Bill?", "Because he wanted to get his bicycle."],
+                ["Why did Bill give his bicycle to John?", "Because he didn't want to get hurt."],
+                [
+                    "What were the consequences of John's walking over to Bill?",
+                    "This enabled him to ask him to give him Bill's bicycle.",
+                ],
+                [
+                    "What were the consequences of John's asking Bill to give him Bill's bicycle?",
+                    # original: Bill told him that Bill wouldn't give him Bill's bicycle.
+                    # CHANGED: this is the same type of answer as "The shopkeeper didn't want to get hurt so ..."
+                    "Bill wanted to keep his bicycle so he refused.",
+                ],
+                # ["Tell the story from John's point of view", "I wanted to get Bill's bicycle. So I walked over to him, and I asked him to hand it over. He told me that he wouldn't hand it over. So I asked him to sell It to me for five dollars. Then he told me that he wouldn't hand over his bicycle. I told him that If he didn't hand it over then I would break his arm. He handed over his bicycle."],
+                # ["Tell the story from Bill's point of view", "John came over. He asked me to give him my bicycle. I wanted to keep the bicycle, so I told him that I wouldn't give it to him. Then he offered to buy it for five bucks. I wanted to keep the bicycle , so I told him that I wouldn't give it to him . He told me that if I didn't give it to him then he would break my arm. I didn't want to get hurt. So I gave him my bicycle."],
+            ],
+            [
                 # Inference (1.1 Introduction; 1.4 Goals)
                 # ["One day, John went through a red light and was pulled over. John had just gotten a summons for speeding by a cop the previous week, and was told that if he got another violation, his license would be taken away. Then John remembered that he had two tickets for the Giants' game on him. He told the cop that he would give them to him if he would forget the whole incident. The cop happened to be a terrific football fan. He took John's tickets and drove away.", "OK"],
                 # ["Why did John offer the cop a couple of tickets?", "Because he was afraid he was going to lose his license if he got another summons."],
             ],
-            # [
-            #     # Inference (2.2 Sample story)
-            #     ["John wanted Bill's bicycle. He walked over to Bill and asked him if he would give it to him. Bill refused. Bill he would give him five dollars for it, but Bill would not agree. John told Bill he would break his arm if he didn't let him have it. Bill let John have the bicycle.", "OK"],
-            #     ["Why did John walk over to Bill?", "Because he wanted to get his bicycle."],
-            #     ["Why did Bill give his bicycle to John", "Because he didn't want to get hurt."],
-            #     ["What were the consequences of John's walking over to Bill?", "This enabled him to ask him to give him Bill's bicycle."],
-            #     ["What were the consequences of John's asking Bill to give him Bill's bicycle?", "Bill told him that Bill wouldn't give hiw Bill's bicycle."],
-            #     ["Tell the story from John's point of view", "I wanted to get Bill's bicycle. So I walked over to him, and I asked him to hand it over. He told me that he wouldn't hand it over. So I asked him to sell It to me for five dollars. Then he told me that he wouldn't hand over his bicycle. I told him that If he didn't hand it over then I would break his arm. He handed over his bicycle."],
-            #     ["Tell the story from Bill's point of view", "John came over. He asked me to give him my bicycle. I wanted to keep the bicycle, so I told him that I wouldn't give it to him. Then he offered to buy it for five bucks. I wanted to keep the bicycle , so I told him that I wouldn't give it to him . He told me that if I didn't give it to him then he would break my arm. I didn't want to get hurt. So I gave him my bicycle."],
-            # ],
             # [
             #     # Goal subsumption (5.2 Goal subsumption state establishment)
             #     ["John loved drinking hot coffee. He bought a thermos.", "OK"],

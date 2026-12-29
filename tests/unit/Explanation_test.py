@@ -7,6 +7,7 @@ from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
 from vrel.entity.Relation import Parameter, Relation
+from vrel.module.DeductionModule import DeductionModule
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.SameAsModule import SameAsModule
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
@@ -17,7 +18,7 @@ JOHN = Id("John", "person")
 class EventModule(PlainReadWriteModule):
     def __init__(self) -> None:
         super().__init__()
-        for predicate in ["shout", "wave", "goal", "plan"]:
+        for predicate in ["shout", "wave", "promise", "goal", "plan"]:
             self.add_relation(
                 Relation(predicate, parameters=[Parameter("argument", None)], query_function=self.common_query)
             )
@@ -41,13 +42,16 @@ class TestExplanation(unittest.TestCase):
     Tests the algorithm in docs/techniques/plan-analysis.md
     """
 
-    def explain(self, rules: str, events: list[str]) -> PlanAnalyzer:
+    def explain(self, rules: str, events: list[str | Atom], deductions: str = "") -> PlanAnalyzer:
         event_memory = EventModule()
-        model = Model([event_memory, SameAsModule()])
+        deduction_rules = SimpleInferenceRuleParser().parse_rules(deductions)
+        model = Model([event_memory, DeductionModule(deduction_rules), SameAsModule()])
         analyzer = PlanAnalyzer(model, event_memory)
         for event in events:
-            analyzer.justify(
-                [Atom(event, JOHN)], SimpleInferenceRuleParser().parse_induction_rules(rules), ModelContext(model)
+            atom = event if isinstance(event, Atom) else Atom(event, JOHN)
+            reading = Atom("reading", [atom], [])
+            analyzer.analyze(
+                [reading], SimpleInferenceRuleParser().parse_induction_rules(rules), ModelContext(model)
             )
         return analyzer
 
@@ -80,6 +84,24 @@ class TestExplanation(unittest.TestCase):
         # wave, shout, call, get attention
         self.assertEqual(len(analyzer.nodes), 4)
 
+    def test_rule_is_about_event_itself(self):
+        """
+        Who promises to shout, has not shouted yet
+        """
+        rules = """
+            goal(get_attention(E1)) => wave(E1).
+            plan(call(E1)) => goal(get_attention(E1)).
+            shout(E1) => plan(call(E1)).
+            """
+        promise = Atom("promise", JOHN).mod(Atom("shout", JOHN))
+
+        # nothing is explained, so there are no nodes
+        self.assertEqual(self.explain(rules, ["wave", promise]).nodes, [])
+
+        # other atoms of the rule may be about the embedded clause
+        rules += "promise(E1), shout(E1) => plan(call(E1))."
+        self.assertGreater(len(self.explain(rules, ["wave", promise]).nodes), 0)
+
     def test_no_explanation(self):
         analyzer = self.explain(
             """
@@ -106,15 +128,25 @@ class TestExplanation(unittest.TestCase):
         )
         self.assertEqual(analyzer.nodes, [])
 
-    def test_goal_of_expected_plan(self):
+    def test_theme(self):
         """
-        An expected plan completes the explanation, but only if its goal can't be explained any further
+        A theme is a goal that needs no explanation
         """
         rules = "shout(E1) => plan(call(E1)) => goal(get_attention(E1))."
+        theme = "theme(get_attention(E1))."
 
+        # the explanation leads to a goal, but not to something that is known
         analyzer = self.explain(rules, ["shout"])
+        self.assertEqual(analyzer.nodes, [])
+
+        analyzer = self.explain(rules, ["shout"], theme)
         self.assertEqual(self.get_path(analyzer, "shout"), ["call", "get_attention"])
 
-        # there is a rule for this goal, but it leads nowhere
-        analyzer = self.explain(rules + "goal(get_attention(E1)) => goal(be_famous(E1)).", ["shout"])
-        self.assertEqual(analyzer.nodes, [])
+        # an extra rule that leads nowhere makes no difference
+        analyzer = self.explain(rules + "goal(get_attention(E1)) => goal(be_famous(E1)).", ["shout"], theme)
+        self.assertEqual(self.get_path(analyzer, "shout"), ["call", "get_attention"])
+
+        # a theme can be explained, if there is a reason for it in the story
+        analyzer = self.explain(rules + "goal(get_attention(E1)) => wave(E1).", ["wave", "shout"], theme)
+        goal = analyzer.get_goals()[0]
+        self.assertEqual(goal.cause.atom, Atom("wave", JOHN))

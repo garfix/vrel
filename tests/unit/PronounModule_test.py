@@ -4,7 +4,8 @@ from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
 from vrel.core.Solver import Solver
-from vrel.core.constants import E1
+from vrel.core.constants import E1, E2
+from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser
 from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
@@ -14,6 +15,7 @@ from vrel.entity.Relation import Parameter, Relation
 from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.entity.Variable import Variable
 from vrel.interface.SomeModule import SomeModule
+from vrel.module.DeductionModule import DeductionModule
 from vrel.module.PronounModule import PronounModule
 from vrel.module.SameAsModule import SameAsModule
 from vrel.processor.parser.BasicParser import BasicParser
@@ -24,6 +26,7 @@ JOHN = Id("John", "person")
 BILL = Id("Bill", "person")
 MIKE = Id("Mike", "person")
 MARY = Id("Mary", "person")
+HOUSE = Id("house", "building")
 
 
 class PersonModule(SomeModule):
@@ -36,10 +39,27 @@ class PersonModule(SomeModule):
                 query_function=self.resolve_name,
             )
         )
+        self.add_relation(
+            Relation("house", parameters=[Parameter("id", Id), Parameter("owner", Id)], query_function=self.house)
+        )
+        self.add_relation(
+            Relation("boat", parameters=[Parameter("id", Id), Parameter("owner", Id)], query_function=self.boat)
+        )
         self.add_relation(Relation("male", parameters=[Parameter("id", Id)], query_function=self.male))
 
     def resolve_name(self, arguments: list, context: ExecutionContext) -> list[list]:
         return [[Id(arguments[1], "person"), None]]
+
+    # only Bill has a house
+    def house(self, arguments: list, context: ExecutionContext) -> list[list]:
+        for argument, value in zip(arguments, [HOUSE, BILL]):
+            if not isinstance(argument, Variable) and argument != value:
+                return []
+        return [[HOUSE, BILL]]
+
+    # nobody has a boat
+    def boat(self, arguments: list, context: ExecutionContext) -> list[list]:
+        return []
 
     def male(self, arguments: list, context: ExecutionContext) -> list[list]:
         return [[None]] if arguments[0] in [JOHN, BILL, MIKE] else []
@@ -67,13 +87,17 @@ class TestReadPronouns(unittest.TestCase):
 
     def setUp(self):
         self.same_as = SameAsModule()
-        model = Model([PersonModule(), self.same_as, PronounModule()])
+        intents = SimpleInferenceRuleParser().parse_rules(
+            "intent_read(Story) :- find_readings(Story, Readings), out('readings', Readings)."
+        )
+        model = Model([PersonModule(), self.same_as, PronounModule(), DeductionModule(intents)])
         self.model = model
 
         generator = BasicGenerator(model)
         generator.add_grammar_rules(
             [
                 {"syn": "s() -> 'OK'", "if": "last_output('ok')"},
+                {"syn": "s() -> 'OK'", "if": "last_output('readings', Readings)"},
                 {"syn": "s() -> 'Yes,' sub:name(E1)", "if": "last_output('yes', E1)"},
                 {"syn": "name(E1) -> format(E1)", "format": lambda id: id.id},
             ]
@@ -83,6 +107,10 @@ class TestReadPronouns(unittest.TestCase):
         parser.add_grammar_rules(
             [
                 {"syn": "s() -> clause()", "sem": lambda clause: Atom("resolve_anaphora", clause, Variable("Resolved"), Variable("Unresolved"))},
+                {
+                    "syn": "s() -> 'once' clause()",
+                    "sem": lambda clause: Atom("intent_read", [clause]),
+                },
                 {"syn": "clause() -> sub:np(E1) vp()", "sem": join},
                 {"syn": "vp() -> 'was' 'lost'", "sem": join},
                 {"syn": "vp() -> 'left'", "sem": join},
@@ -103,6 +131,16 @@ class TestReadPronouns(unittest.TestCase):
                 {"syn": "infinitive(sub:E1) -> 'to' 'help' obj:np(E2)", "sem": join},
                 {"syn": "np(E1) -> pronoun(E1)", "sem": join},
                 {"syn": "np(E1) -> pronoun(E2) 'car'", "sem": join},
+                {
+                    "syn": "np(E1) -> pronoun(E2) 'house'",
+                    "sem": lambda pronoun: pronoun + [Atom("house", E1, E2)],
+                    "ref": Reference(E1),
+                },
+                {
+                    "syn": "np(E1) -> pronoun(E2) 'boat'",
+                    "sem": lambda pronoun: pronoun + [Atom("boat", E1, E2)],
+                    "ref": Reference(E1),
+                },
                 {"syn": "np(E1) -> /[A-Z]\\w+/", "sem": lambda token: [Atom("name", E1, token)]},
                 male_pronoun("he"),
                 male_pronoun("him"),
@@ -258,6 +296,59 @@ class TestReadPronouns(unittest.TestCase):
         # both are the subject of a clause in the first sentence
         self.assertEqual(self.read("John said that Bill left", "Mary left", "he left"), [None])
 
+    # pronouns in a description
+
+    def test_owner_of_known_thing(self):
+        # John is more salient, but only Bill is known to have a house
+        self.assertEqual(self.read("John saw Bill", "he saw his house"), ["John", None, "Bill"])
+
+    def test_owner_of_unknown_thing(self):
+        self.assertEqual(self.read("John saw Bill", "he saw his boat"), ["John", None, "John"])
+
+    def test_owner_is_a_preference(self):
+        # John may have a house that we don't know of
+        self.assertEqual(
+            [reading[:2] for reading in self.find_readings("John saw Bill", "Mike saw his house")],
+            [["Bill", "house"], ["Mike"], ["John"]],
+        )
+
+    # readings
+
+    def find_readings(self, *sentences: str) -> list[list[str]]:
+        """
+        Returns the referents of the references in the last sentence, for each reading
+        """
+        for sentence in sentences[:-1]:
+            self.system.enter(SentenceRequest(sentence))
+        self.system.enter(SentenceRequest("once " + sentences[-1]))
+
+        result = Solver(self.model).solve([Atom("last_output", "readings", Variable("Readings"))])
+        readings = []
+        for reading in result[0]["Readings"]:
+            readings.append([identity.arguments[1].id for identity in reading.arguments[1]])
+        return readings
+
+    def test_readings(self):
+        # the most salient one first; the clause rule applies within each reading
+        self.assertEqual(
+            self.find_readings("John saw Bill", "he called him"), [["John", "Bill"], ["Bill", "John"]]
+        )
+        self.assertEqual(
+            self.find_readings("John saw Bill", "he said that he saw him"),
+            [["John", "John", "Bill"], ["John", "Bill", "John"], ["Bill", "Bill", "John"], ["Bill", "John", "Bill"]],
+        )
+
+    def test_readings_of_ambiguous_pronoun(self):
+        # the first reading leaves it unresolved
+        self.assertEqual(
+            self.find_readings("John said that Bill left", "Mary left", "he left"),
+            [[], ["John"], ["Bill"]],
+        )
+
+    def test_readings_are_not_stored(self):
+        self.find_readings("John saw Bill", "he called him")
+        self.assertEqual(Solver(self.model).solve([Atom("same_as", Variable("X"), Variable("Y"))]), [])
+
     # all rules together
 
     def test_example(self):
@@ -318,6 +409,16 @@ class TestWritePronouns(unittest.TestCase):
                 {"syn": "car(E1) -> owner(E1) 'car'"},
                 {"syn": "owner(E1) -> 'his'", "if": "check_pronoun(E1, E2, male(E2))"},
                 {"syn": "owner(E1) -> name(E1)"},
+                {
+                    "syn": "s() -> sub:name(E1) 'saw' obj:house(E2)",
+                    "if": "last_output('saw_house', E1, E2)",
+                },
+                {"syn": "house(E1) -> house_owner(E2) 'house'", "if": "house(E1, E2)"},
+                {
+                    "syn": "house_owner(E1) -> 'his'",
+                    "if": "check_pronoun(E1, E2, (male(E2), house(E3, E2)))",
+                },
+                {"syn": "house_owner(E1) -> name(E1)"},
                 {"syn": "name(E1) -> format(E1)", "format": lambda id: id.id},
             ]
         )
@@ -357,6 +458,16 @@ class TestWritePronouns(unittest.TestCase):
         self.dialog_context.add_mention(JOHN, "sub")
         self.dialog_context.add_mention(BILL, "obj")
         self.assertEqual(self.write("saw", MARY, JOHN), "Mary saw him")
+
+    def test_owner_of_known_thing(self):
+        # John is more salient, but the reader knows that only Bill has a house
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.dialog_context.add_mention(BILL, "obj")
+        self.assertEqual(self.write("saw_house", MARY, HOUSE), "Mary saw his house")
+
+    def test_owner_must_be_mentioned(self):
+        self.dialog_context.add_mention(JOHN, "sub")
+        self.assertEqual(self.write("saw_house", MARY, HOUSE), "Mary saw Bill house")
 
     def test_same_participant_twice(self):
         self.dialog_context.add_mention(JOHN, "sub")

@@ -1,3 +1,4 @@
+from vrel.core.Solver import Solver
 from vrel.core.functions.id_unification import id_unification
 from vrel.core.functions.terms import bind_variables
 from vrel.core.functions.variables import generate_constants, reify_variable
@@ -12,11 +13,12 @@ from vrel.module.induction.ActionNode import ActionNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import FULFILLED, GoalNode
 from vrel.module.induction.Inference import Inference
-from vrel.module.induction.PlanNode import PlanNode
+from vrel.module.induction.PlanNode import FAILED, PlanNode
 from vrel.module.induction.Prediction import Prediction
 from vrel.module.induction.clause_check import can_be_identical
 from vrel.module.induction.find_event import find_event
 from vrel.module.induction.match import match
+from vrel.module.induction.populate import populate
 from vrel.module.transform.query import make_query
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
 
@@ -24,6 +26,11 @@ from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGe
 # in a rule, `plan()` means: there is a plan, but it's not known which one
 def is_unknown_plan(plan: list[Atom]) -> bool:
     return plan[0].predicate == "plan" and len(plan[0].arguments) == 0
+
+
+# a goal or plan explains the purpose of something; an event or state explains its cause
+def is_purpose(rule: InductionRule) -> bool:
+    return rule.consequent[0].predicate in ["goal", "plan"]
 
 
 # Based on MicroPAM (see https://github.com/garfix/micropam)
@@ -44,8 +51,46 @@ class PlanAnalyzer:
         self.variable_generator = VariableGenerator("PA")
         self.dialog = []
 
-    def justify(self, sentence: list[Atom], rules: list[InductionRule], context: ExecutionContext):
-        steps = self.find_explanation(sentence, [], rules, context)
+    # explains the events of a sentence, one by one, and returns the reading that was chosen: reading(atoms, identities)
+    def analyze(self, readings: list[Atom], rules: list[InductionRule], context: ExecutionContext) -> Atom:
+        earlier_dialog = self.dialog
+
+        for i in range(len(readings[0].arguments[0])):
+            reading, steps = self.choose_reading(readings, i, earlier_dialog, rules, context)
+            self.record(self.get_events(reading)[i : i + 1], steps, context)
+
+            # from now on, only consider the readings that agree with this choice
+            events = self.get_events(reading)[: i + 1]
+            readings = [other for other in readings if self.get_events(other)[: i + 1] == events]
+
+        self.dialog = earlier_dialog + make_query(self.get_events(readings[0]))
+        return readings[0]
+
+    # the first reading in which the event can be explained; if there isn't any: the first reading
+    def choose_reading(
+        self,
+        readings: list[Atom],
+        event_index: int,
+        earlier_dialog: list[Atom],
+        rules: list[InductionRule],
+        context: ExecutionContext,
+    ) -> tuple[Atom, list[Inference | Prediction] | None]:
+
+        for reading in readings:
+            events = self.get_events(reading)
+            self.dialog = earlier_dialog + make_query(events)
+            steps = self.find_explanation([events[event_index]], [], rules, context)
+            if steps is not None:
+                return reading, steps
+
+        self.dialog = earlier_dialog + make_query(self.get_events(readings[0]))
+        return readings[0], None
+
+    def get_events(self, reading: Atom) -> list[Atom]:
+        return reading.arguments[0]
+
+    # records the event, and the steps that explain it, if there are any
+    def record(self, sentence: list[Atom], steps: list[Inference | Prediction] | None, context: ExecutionContext):
         self.known_facts.append(sentence)
 
         if steps is not None:
@@ -54,7 +99,7 @@ class PlanAnalyzer:
                     self.record_inference(step, context)
                 else:
                     self.record_prediction(step, context)
-            self.store_outcomes(sentence)
+            self.store_outcomes(sentence, context)
 
     # extends the steps, that lead from the event to the subject, to a complete explanation; None: there isn't any
     # this is just a search: the results are recorded when the explanation is complete
@@ -72,16 +117,14 @@ class PlanAnalyzer:
 
         # use each rule only once, to avoid endless explanations
         used_rules = [step.rule for step in steps]
-        has_rule = False
 
         # specific rules are placed below general ones, so start with the last one
         for rule in reversed(rules):
-            inference = self.infer(subject, rule, context)
-            if inference is None:
-                continue
-            has_rule = True
-
             if rule in used_rules:
+                continue
+
+            inference = self.infer(subject, rule, rules, context)
+            if inference is None:
                 continue
 
             # an expected plan is already part of an explanation
@@ -92,8 +135,8 @@ class PlanAnalyzer:
             if explanation is not None:
                 return explanation
 
-        # the goal of a plan that is now expected is a sufficient explanation, if it can't be explained any further
-        if not has_rule and len(steps) > 0 and steps[-1].rule.plan is not None:
+        # a theme needs no explanation
+        if self.is_theme(subject):
             return steps
 
         return None
@@ -105,7 +148,8 @@ class PlanAnalyzer:
             if subject_binding is None:
                 continue
 
-            for fact in self.known_facts:
+            # an event is most likely a reaction to the latest fact
+            for fact in reversed(self.known_facts):
                 prediction = self.predict_from_fact(subject, subject_binding, rule, fact, context)
                 if prediction is not None:
                     return prediction
@@ -126,26 +170,49 @@ class PlanAnalyzer:
         if fact_binding is None or not self.can_be_identical(subject_binding, fact_binding, context):
             return None
 
+        # what is finished has no use for a new goal, plan or action; but it can still be the cause of one
+        node = self.find_node(fact)
+        if is_purpose(rule) and node is not None and not self.is_open(node):
+            return None
+
         if rule.plan is None:
-            return Prediction(subject, rule, fact, None, [subject_binding, fact_binding])
+            return Prediction(subject, rule, fact, None, None, [subject_binding, fact_binding])
 
-        # the subject must fit the plan that is expected for the goal
-        goal = self.find_node(fact)
-        if goal is None:
+        if node is None:
             return None
 
-        plans = self.get_children(goal, PlanNode)
-        if len(plans) == 0:
-            return None
+        plan = self.create_plan(rule, fact_binding | subject_binding, {})
 
-        plan_binding = self.plan_match(plans[0], rule.plan, subject_binding)
-        if plan_binding is None or not self.can_be_identical(subject_binding, plan_binding, context):
-            return None
+        # does the subject fit in a plan for this goal?
+        for plan_node in self.get_children(node, PlanNode):
+            if self.is_open(plan_node):
+                plan_binding = self.plan_match(plan_node, rule.plan, subject_binding)
+                if plan_binding is not None and self.can_be_identical(subject_binding, plan_binding, context):
+                    return Prediction(
+                        subject, rule, fact, plan, plan_node, [subject_binding, plan_binding, fact_binding]
+                    )
 
-        return Prediction(subject, rule, fact, plans[0], [subject_binding, plan_binding, fact_binding])
+        # it's a new plan for this goal
+        return Prediction(subject, rule, fact, plan, None, [subject_binding, fact_binding])
+
+    # a goal is finished when its outcome is known; a plan is finished when it has failed, or when its goal is finished
+    def is_open(self, node: ExplanationNode) -> bool:
+        if node.outcome is not None:
+            return False
+        if isinstance(node, PlanNode) and node.parent is not None:
+            return self.is_open(node.parent)
+        return True
+
+    # the plan in the middle of a rule; None: not known which one
+    def create_plan(self, rule: InductionRule, binding: dict, variable_map: dict) -> Atom | None:
+        if is_unknown_plan(rule.plan):
+            return None
+        return generate_constants(bind_variables(rule.plan[0], binding), self.variable_generator, variable_map)
 
     # X => B, or X => plan => B, for a new B
-    def infer(self, subject: list[Atom], rule: InductionRule, context: ExecutionContext) -> Inference | None:
+    def infer(
+        self, subject: list[Atom], rule: InductionRule, rules: list[InductionRule], context: ExecutionContext
+    ) -> Inference | None:
         binding = self.match_antecedent(rule, make_query(subject))
         if binding is None:
             return None
@@ -156,10 +223,12 @@ class PlanAnalyzer:
         )
 
         plan = None
-        if rule.plan is not None and not is_unknown_plan(rule.plan):
-            plan = generate_constants(bind_variables(rule.plan[0], binding), self.variable_generator, variable_map)
+        if rule.plan is not None:
+            plan = self.create_plan(rule, binding, variable_map)
 
         expected_plan, bindings = self.find_expected_plan(explanation, context)
+        if expected_plan is None:
+            expected_plan, bindings = self.find_unknown_plan(explanation, rules, context)
 
         return Inference(subject, rule, explanation, plan, expected_plan, bindings)
 
@@ -175,9 +244,7 @@ class PlanAnalyzer:
         if step.rule.plan is None:
             self.link_explanation(step.rule, explanation, node)
         else:
-            plan_node = PlanNode(len(self.nodes), step.plan, is_expected=True)
-            plan_node.parent = explanation
-            self.nodes.append(plan_node)
+            plan_node = self.add_expected_plan(step.plan, explanation)
             if step.rule.create_link:
                 node.parent = plan_node
 
@@ -190,17 +257,25 @@ class PlanAnalyzer:
         if step.rule.plan is None:
             self.link_explanation(step.rule, explanation, node)
         else:
-            # now it is known which plan it is
-            if step.plan_node.atom is None and not is_unknown_plan(step.rule.plan):
-                subject_binding, _, fact_binding = step.bindings
-                plan = bind_variables(step.rule.plan[0], fact_binding | subject_binding)
-                step.plan_node.atom = generate_constants(plan, self.variable_generator, {})
-            node.parent = step.plan_node
+            plan_node = step.plan_node
+            if plan_node is None:
+                plan_node = self.add_expected_plan(step.plan, explanation)
+            elif plan_node.atom is None:
+                # now it is known which plan it is
+                plan_node.atom = step.plan
+            if step.rule.create_link:
+                node.parent = plan_node
 
         self.store_identities(step.bindings, context)
 
-    # the event carries out a plan: which goals, of any actor, are fulfilled by the effects of this plan?
-    def store_outcomes(self, sentence: list[Atom]):
+    def add_expected_plan(self, plan: Atom | None, goal: ExplanationNode) -> PlanNode:
+        plan_node = PlanNode(len(self.nodes), plan, is_expected=True)
+        plan_node.parent = goal
+        self.nodes.append(plan_node)
+        return plan_node
+
+    # the event carries out a plan: which goals, of any actor, does it fulfill, and which plans does it make fail?
+    def store_outcomes(self, sentence: list[Atom], context: ExecutionContext):
         event = self.find_node(sentence)
         if event is None or not isinstance(event.parent, PlanNode):
             return
@@ -210,13 +285,57 @@ class PlanAnalyzer:
             if goal.outcome is None and self.has_effect(plan, goal.atom.arguments[0]):
                 goal.set_outcome(FULFILLED, plan)
 
+        for failed_plan in self.find_failed_plans(plan, context):
+            failed_plan.outcome = FAILED
+
+    # the rules `fail(plan1) :- plan(plan2)` tell which plans fail because of this plan
+    def find_failed_plans(self, plan: PlanNode, context: ExecutionContext) -> list[PlanNode]:
+        if not self.has_relation("fail"):
+            return []
+
+        populate(self.event_memory, make_query([plan.atom]))
+        bindings = Solver(self.induction_model).solve([Atom("fail", Variable("Plan"))])
+
+        failed_plans = []
+        for node in self.nodes:
+            if isinstance(node, PlanNode) and not node.is_expected and self.is_open(node):
+                for binding in bindings:
+                    if self.is_same_action(binding["Plan"][0], node.atom.arguments[0][0], context):
+                        failed_plans.append(node)
+                        break
+        return failed_plans
+
+    # a variable in the pattern stands for any value
+    def is_same_action(self, pattern: Atom, action: Atom, context: ExecutionContext) -> bool:
+        if pattern.predicate != action.predicate or len(pattern.arguments) != len(action.arguments):
+            return False
+
+        same_as_handler = context.model.get_same_as_handler()
+        for value1, value2 in zip(pattern.arguments, action.arguments):
+            if isinstance(value1, Variable) or value1 == value2:
+                continue
+            if not isinstance(value1, Id) or not isinstance(value2, Id) or not same_as_handler.same_as(value1, value2):
+                return False
+        return True
+
+    # a goal that needs no explanation
+    def is_theme(self, subject: list[Atom]) -> bool:
+        if subject[0].predicate != "goal" or not self.has_relation("theme"):
+            return False
+
+        theme = Atom("theme", subject[0].arguments[0])
+        return match([theme], make_query(subject), {}, self.induction_model, self.event_memory) is not None
+
+    def has_relation(self, predicate: str) -> bool:
+        return len(self.induction_model.find_relations(predicate)) > 0
+
     # can the state be deduced from the plan?
     def has_effect(self, plan: PlanNode, state: list[Atom]) -> bool:
         for atom in state:
             # that something is not known to be the case, does not mean that the plan prevented it
             if atom.predicate == "not":
                 return False
-            if len(self.induction_model.find_relations(atom.predicate)) == 0:
+            if not self.has_relation(atom.predicate):
                 return False
 
         effect = match(state, make_query([plan.atom]), {}, self.induction_model, self.event_memory)
@@ -227,7 +346,14 @@ class PlanAnalyzer:
         if subject[0].predicate in ["goal", "plan"] and rule.antecedent[0].predicate not in ["goal", "plan"]:
             return None
 
-        return match(rule.antecedent, subject, {}, self.induction_model, self.event_memory)
+        # the first atom is about the event itself, not about an embedded clause: "he asked if he would give it"
+        populate(self.event_memory, subject[:1])
+        for binding in Solver(self.induction_model).solve(rule.antecedent[:1]):
+            conditions = match(rule.antecedent[1:], subject, binding, self.induction_model, self.event_memory)
+            if conditions is not None:
+                return binding | conditions
+
+        return None
 
     def plan_match(self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict) -> dict | None:
 
@@ -283,6 +409,21 @@ class PlanAnalyzer:
                         return node, [b1, b2]
         return None, []
 
+    # the first plan for a goal with an unknown plan is that plan
+    def find_unknown_plan(
+        self, subject: list[Atom], rules: list[InductionRule], context: ExecutionContext
+    ) -> tuple[PlanNode | None, list[dict]]:
+
+        if subject[0].predicate == "plan":
+            prediction = self.predict(subject, rules, context)
+            if prediction is not None and prediction.rule.plan is None:
+                goal = self.find_node(prediction.fact)
+                if goal is not None:
+                    for node in self.get_children(goal, PlanNode):
+                        if node.is_expected and node.atom is None:
+                            return node, prediction.bindings
+        return None, []
+
     def process_id_unification_result(self, result: list[list[Atom, Atom]]):
         b1 = {}
         b2 = {}
@@ -312,8 +453,7 @@ class PlanAnalyzer:
         return new_node
 
     def link_explanation(self, rule: InductionRule, explanation: ExplanationNode, node: ExplanationNode):
-        # a goal or plan explains the purpose of the node; an event or state explains its cause
-        if rule.consequent[0].predicate in ["goal", "plan"]:
+        if is_purpose(rule):
             node.parent = explanation
         else:
             node.cause = explanation

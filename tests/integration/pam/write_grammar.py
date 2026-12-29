@@ -104,6 +104,14 @@ def get_write_grammar():
             "syn": "goal(Goal) -> sub:desc(E1) 'didn\\'t' 'want' 'to' 'get' 'caught'",
             "if": "Goal = not(caught(Event, E1))",
         },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' obj:possession(E2)",
+            "if": "Goal = have(Event, E1, E2), bicycle(E2)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'keep' obj:possession(E2)",
+            "if": "Goal = keep(Event, E1, E2, E3)",
+        },
         # actions
         {
             "syn": "action(Action) -> obj:desc_object(E1) 'to' ask(E1, E2, E3)",
@@ -115,6 +123,17 @@ def get_write_grammar():
         },
         {
             "syn": "ask(sub:E1, E2, E3) -> 'ask' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
+        },
+        {
+            "syn": "action(Action) -> obj:desc_object(E1) 'to' request(E1, E2, E3)",
+            "if": "Action = request(Event, E1, E2, E3)",
+        },
+        {
+            "syn": "request(sub:E1, E2, E3) -> 'ask' obj:desc_object(E2) 'to' give(E2, E1, E3)",
+        },
+        {
+            # not "him to give him his bicycle": that's hard to follow
+            "syn": "give(sub:E1, E2, E3) -> 'give' iobj:desc_object(E2) obj:named_possession(E3)",
         },
         # methods
         {
@@ -155,6 +174,10 @@ def get_write_grammar():
         {
             "syn": "event(Event) -> sub:desc(E1) 'left'",
             "if": "Event = leave(Action, E1)",
+        },
+        {
+            "syn": "event(Event) -> sub:desc(E1) 'refused'",
+            "if": "Event = refuse(Action, E1)",
         },
         {
             "syn": "tell(sub:E1, E2, E3) -> 'tell' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
@@ -209,6 +232,27 @@ def get_write_grammar():
         },
         {
             "syn": "desc_object(E1) -> 'them'",
+        },
+        # possessions
+        {
+            "syn": "possession(E1) -> possessor(E2, Noun) literal(Noun)",
+            "if": "of(E1, E2), resolve_noun(E1, Noun)",
+        },
+        {
+            "syn": "possessor(E1, Noun) -> 'his'",
+            # the reader looks for someone who owns such a thing
+            "if": "check_pronoun(E1, E2, (male(E2), owns(E2, Noun)))",
+        },
+        {
+            "syn": "possessor(E1, Noun) -> possessor_name(E1)",
+        },
+        {
+            "syn": "named_possession(E1) -> possessor_name(E2) literal(Noun)",
+            "if": "of(E1, E2), resolve_noun(E1, Noun)",
+        },
+        {
+            "syn": "possessor_name(E1) -> literal(Name)+'\\'s'",
+            "if": "resolve_name(E1, Name)",
         },
         # indirect objects
         {

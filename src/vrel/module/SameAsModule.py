@@ -142,6 +142,12 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
 
 
 class DummySameAsHandler(SomeSameAsHandler):
+    def get_same_as(self, id: Id) -> list[Id]:
+        return [id]
+
+    def same_as(self, id1: Id, id2: Id) -> bool:
+        return id1 == id2
+
     def get_same_as_variants(self, bound_arguments: list, relation: Relation) -> list[list]:
         return [bound_arguments]
 

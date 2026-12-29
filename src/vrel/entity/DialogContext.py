@@ -30,6 +30,16 @@ class DialogContext:
         self.output_clause = Clause()
         self.output_participant = None
 
+    def copy(self) -> "DialogContext":
+        """
+        A copy to try out a reading of a sentence
+        """
+        dialog_context = DialogContext()
+        dialog_context.sentence_number = self.sentence_number
+        dialog_context.entities = [DialogEntity([*entity.ids], [*entity.mentions]) for entity in self.entities]
+        dialog_context.descriptions = {**self.descriptions}
+        return dialog_context
+
     def start_sentence(self):
         """
         Starts a sentence of the user or the system. A sentence without mentions ("OK") doesn't count
@@ -72,6 +82,18 @@ class DialogContext:
         entity = self.find_entity(id)
         return [id] if entity is None else entity.ids
 
+    def identify(self, id: Id, referent_ids: list[Id]):
+        """
+        The phrase that is known by `id` refers to the entity that is known by `referent_ids`
+        """
+        entity = self.find_entity(referent_ids[0])
+        if entity is None:
+            entity = DialogEntity([*referent_ids], [])
+            self.entities.append(entity)
+
+        if id not in entity.ids:
+            entity.ids.append(id)
+
     def consolidate_entities(self, model):
         """
         Merges entities whose ids are same_as.
@@ -98,28 +120,33 @@ class DialogContext:
         solver: SomeSolver,
     ) -> list[DialogEntity]:
         """
-        Finds the most salient entity that has the features (atoms about `variable`).
-        If several entities are equally salient, it returns them all.
+        Finds the entities that have the features (atoms about `variable`), the most salient one first.
         A reflexive pronoun refers to one of the other participants in its clause, any other phrase does not.
         """
         candidates = []
-        highest_saliency = 0
 
         for entity in self.entities:
-            saliency = entity.get_saliency(self.sentence_number)
-            if saliency == 0 or saliency < highest_saliency:
+            if entity.get_saliency(self.sentence_number) == 0:
                 continue
             if self.is_one_of(entity, other_participants) != reflexive:
                 continue
             if not self.has_features(entity, variable, features, solver):
                 continue
-
-            if saliency > highest_saliency:
-                candidates = []
-                highest_saliency = saliency
             candidates.append(entity)
 
+        candidates.sort(key=lambda entity: entity.get_saliency(self.sentence_number), reverse=True)
         return candidates
+
+    def find_most_salient(self, entities: list[DialogEntity]) -> list[DialogEntity]:
+        """
+        If several entities are equally salient, it returns them all.
+        The entities are sorted, the most salient one first.
+        """
+        most_salient = []
+        for entity in entities:
+            if entity.get_saliency(self.sentence_number) == entities[0].get_saliency(self.sentence_number):
+                most_salient.append(entity)
+        return most_salient
 
     def is_one_of(self, entity: DialogEntity, ids: list[Id]) -> bool:
         for id in ids:

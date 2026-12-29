@@ -68,6 +68,16 @@ The `sem` of this rule is used to search for the referent, so it must contain th
 
 The predicates in the description must be relations in the model.
 
+The same goes for a possessive pronoun. The `sem` must contain the relation between the owner and the thing, here `of`. If only Bill is known to have a bicycle, "his bicycle" will be Bill's, even if John is more salient:
+
+```python
+{
+    "syn": "np(E1) -> possessive_pronoun(E2) nbar(E1)",
+    "sem": lambda pronoun, nbar: nbar.mod(Atom("of", E1, E2)).mod(pronoun),
+    "ref": Reference(E1),
+},
+```
+
 A command has an understood subject, "you". Give it one, so that it is a clause of its own. Without it, "it" can't be the block in "grasp a block and put it into the box":
 
 ```python
@@ -129,7 +139,7 @@ Each element is an atom `unresolved(Phrase, Candidates)`. The phrase is a text, 
 
 ### Stories
 
-In a story, call `resolve_anaphora` after the sentence is stored:
+If you don't use [plan analysis](plan-analysis.md), call `resolve_anaphora` after the sentence is stored:
 
 ```prolog
 intent_understand(Story) :-
@@ -141,6 +151,21 @@ intent_understand(Story) :-
 ```
 
 The entities in the reified sentence have ids already, so `Resolved` is the same as `Reified` here. The references are stored as `same_as` relations.
+
+With plan analysis, call `find_readings` instead. It returns all [readings](../techniques/pronouns.md#readings) of the sentence, and stores nothing. `analyze_plans` chooses one of them:
+
+```prolog
+intent_understand(Story) :-
+    reify(Story, Reified),
+    create_records(Reified, Records),
+    store(Records),
+    find_readings(Story, Readings),
+    analyze_plans(Readings, Identities),
+    store(Identities),
+    out('understood').
+```
+
+Note that `find_readings` takes `Story`, not `Reified`. Each reading is an atom `reading(Atoms, Identities)`. The atoms are the reified sentence, in which the references have been replaced by their referents. The identities are the `same_as` atoms that belong to it. Don't forget to store them.
 
 ### How it works
 
@@ -173,6 +198,35 @@ This holds for the read grammar as well.
     "syn": "desc(E1) -> 'he'",
     "if": "check_pronoun(E1, E2, male(E2))",
 },
+```
+
+The first argument is the entity that you want to write about. The variable stands for the entity that the reader looks for: each candidate is tried in its place. The features are what the pronoun tells the reader about it.
+
+"His bicycle" tells the reader more than "his": this is someone who owns a bicycle. So pass the noun to the rule for the pronoun, and add it to the features:
+
+```python
+{
+    "syn": "possession(E1) -> possessor(E2, Noun) literal(Noun)",
+    "if": "of(E1, E2), resolve_noun(E1, Noun)",
+},
+{
+    "syn": "possessor(E1, Noun) -> 'his'",
+    "if": "check_pronoun(E1, E2, (male(E2), owns(E2, Noun)))",
+},
+{
+    "syn": "possessor(E1, Noun) -> literal(Name)+'\\'s'",
+    "if": "resolve_name(E1, Name)",
+},
+```
+
+The first rule finds the actual owner. `owns` is tried on all candidates: if another, more salient person owns a bicycle as well, "his" can't be used, and the name is written.
+
+`resolve_noun` and `owns` are rules of the application. Each noun needs its own `resolve_noun`; the grammar remains the same:
+
+```prolog
+resolve_noun(E1, 'bicycle') :- bicycle(E1).
+
+owns(E1, Noun) :- of(E2, E1), resolve_noun(E2, Noun).
 ```
 
 `check_reflexive_pronoun` does the same for reflexive pronouns. Use it only for phrases that can't be the subject:

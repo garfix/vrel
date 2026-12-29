@@ -56,6 +56,32 @@ class PronounModule(SomeModule):
             )
         )
 
+        self.add_relation(
+            Relation(
+                "find_readings",
+                parameters=[
+                    Parameter("in", list[Atom]),
+                    Parameter("readings", list[Atom]),
+                ],
+                query_function=self.find_readings,
+            )
+        )
+
+    # ('find_readings', atoms, result-variable)
+    def find_readings(self, arguments: list, context: ExecutionContext) -> list[list]:
+
+        request = context.model.get_current_request()
+
+        readings = self.anaphora_resolver.find_readings(
+            request.semantic_sentence.dialog_parse_tree,
+            arguments[0],
+            request.name_ids,
+            context.model.get_dialog_context(),
+            context.model,
+            context.solver,
+        )
+        return [[None, readings]]
+
     # ('resolve_anaphora', atoms, result-variable, unresolved-variable)
     def resolve_anaphora(self, arguments: list, context: ExecutionContext) -> list[list]:
 
@@ -82,6 +108,9 @@ class PronounModule(SomeModule):
     def check(self, arguments: list, reflexive: bool, context: ExecutionContext) -> list[list]:
 
         id, variable, features = arguments
+
+        # the intent may have stored new identities
+        context.model.get_dialog_context().consolidate_entities(context.model)
 
         ok = self.anaphora_resolver.check_pronoun(
             id, variable, features, reflexive, context.model.get_dialog_context(), context.solver

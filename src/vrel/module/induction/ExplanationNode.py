@@ -13,6 +13,8 @@ class ExplanationNode:
     cause: ExplanationNode | None
     # nothing in the story has been interpreted as this node yet; applies to plans only
     is_expected: bool
+    # what became of the goal or plan; None: not known (yet)
+    outcome: str | None
 
     def __init__(self, id: int, atom: Atom | None):
         self.id = id
@@ -20,3 +22,4 @@ class ExplanationNode:
         self.parent = None
         self.cause = None
         self.is_expected = False
+        self.outcome = None

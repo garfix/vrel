@@ -13,7 +13,9 @@ class Prediction:
     subject: list[Atom]
     rule: InductionRule
     fact: list[Atom]
-    # the plan for the known goal that the subject is a part of, if the rule contains a plan
+    # the plan in the rule; None: there is none, or it is not known which one
+    plan: Atom | None
+    # the plan for the known goal that the subject fits in, if the rule contains a plan; None: this is a new plan
     plan_node: PlanNode | None
     # these give values to the same variables; the values are the same entities
     bindings: list[dict]

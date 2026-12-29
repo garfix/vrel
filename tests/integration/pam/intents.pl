@@ -2,10 +2,10 @@ intent_understand(Story) :-
     reify(Story, Reified),
     create_records(Reified, Records),
     store(Records),
-    resolve_anaphora(Reified, Resolved, Unresolved),
     induce_facts(Reified),
-    analyze_plans(Reified),
-    # log_nodes(),
+    find_readings(Story, Readings),
+    analyze_plans(Readings, Identities),
+    store(Identities),
     out('understood').
 
 intent_explanation(Question) :-

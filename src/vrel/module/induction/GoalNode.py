@@ -10,14 +10,11 @@ FULFILLED = "fulfilled"
 
 
 class GoalNode(ExplanationNode):
-    # what became of the goal; None: not known (yet)
-    outcome: str | None
     # the plan that led to the outcome; it can be the plan of another actor
     outcome_plan: "PlanNode | None"
 
     def __init__(self, id: int, atom: Atom):
         super().__init__(id, atom)
-        self.outcome = None
         self.outcome_plan = None
 
     def set_outcome(self, outcome: str, plan: "PlanNode"):
