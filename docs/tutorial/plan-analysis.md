@@ -65,7 +65,7 @@ A condition may also be about an embedded clause. This rule tells who gives the 
     # Bill would give it to John
     ask(C1, E1, E2, C2), give(C2, E2, E3, E1) => plan(request(C3, E1, E2, E3)).
 
-Use the same variable for the same person, so that the rule fits only one reading. And be precise: a rule that also fits the wrong reading, causes the wrong referents.
+Use the same variable for the same person, so that the rule fits only one reading. People with different names are never the same, if the application has a `resolve_name` relation that also finds the name of an id. And be precise: a rule that also fits the wrong reading, causes the wrong referents.
 
 ### Preventing something
 
@@ -79,6 +79,14 @@ Use `not` for a goal to prevent something. Its cause can be a warning, in which 
         => goal(not(lose(C2, E1, E3))).
 
 A goal with `not` is never fulfilled.
+
+### Failing
+
+Use `fail` on the right-hand side for an event that tells that a goal wasn't reached:
+
+    fail_course(C1, E1, E2) => fail(pass(C2, E1, E2)).
+
+The rule applies if the story has a goal to pass, and a plan for it, or for a goal below it, has failed. Which plans fail is a [deduction](#write-the-deductions).
 
 ### Expected plans
 
@@ -124,9 +132,12 @@ Some knowledge about plans is needed as ordinary deductions, in `deductions.pl`.
     # plans that fail because of another plan
     fail(ask(C1, E1, E2, E3)) :- plan(refuse(C2, E2, E1, E3)).
 
+    # with a condition, that may be told anywhere in the story
+    fail(write(C1, E1, E3)) :- plan(watch(C2, E1, E2)), paper(E3), due(E3, 'next day').
+
 The predicates that are used here must be relations of the event memory, or be defined by a deduction. `theme` and `fail` are optional.
 
-A plan can only fail if it's clear whose plan it is. "Bill refused" doesn't tell whom he refused. The rules must connect this to the request, so mention all participants in the goal between them:
+A plan can fail before it's carried out, if it is expected. But it can only fail if it's clear whose plan it is. "Bill refused" doesn't tell whom he refused. The rules must connect this to the request, so mention all participants in the goal between them:
 
     goal(keep(C1, E2, E3, E1)) => ask(C2, E1, E2, E3).
     plan(refuse(C1, E2, E1, E3)) => goal(keep(C2, E2, E3, E1)).
@@ -146,7 +157,7 @@ There are three predicates. Each has two arguments: the question and the result.
 
 | Predicate           | Question                    | Result                                          |
 | ------------------- | --------------------------- | ----------------------------------------------- |
-| `explain`           | why?                        | `goal([...])`                                   |
+| `explain`           | why?                        | `goal([...])`, or `fail([...])` for a goal that failed |
 | `find_consequences` | what were the consequences? | one of the four below                           |
 | `find_plan`         | how?                        | a list of steps, like `[[walk_to(...)]]`        |
 

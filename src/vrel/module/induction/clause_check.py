@@ -1,9 +1,11 @@
 from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
+from vrel.interface.SomeModel import SomeModel
 from vrel.interface.SomeSameAsHandler import SomeSameAsHandler
+from vrel.module.induction.name_check import have_different_names
 
 
-def can_be_identical(binding1: dict, binding2: dict, dialog: list[Atom], same_as_handler: SomeSameAsHandler) -> bool:
+def can_be_identical(binding1: dict, binding2: dict, dialog: list[Atom], model: SomeModel) -> bool:
     """
     Two bindings give two values to the same variable. Can these values be the same entities?
     """
@@ -12,7 +14,9 @@ def can_be_identical(binding1: dict, binding2: dict, dialog: list[Atom], same_as
             value1 = binding1[variable]
             value2 = binding2[variable]
             if isinstance(value1, Id) and isinstance(value2, Id):
-                if are_different(value1, value2, dialog, same_as_handler):
+                if are_different(value1, value2, dialog, model.get_same_as_handler()):
+                    return False
+                if have_different_names(value1, value2, model):
                     return False
     return True
 

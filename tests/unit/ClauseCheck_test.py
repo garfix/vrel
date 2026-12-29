@@ -19,14 +19,15 @@ class TestClauseCheck(unittest.TestCase):
 
     def setUp(self):
         self.same_as = SameAsModule()
-        self.solver = Solver(Model([self.same_as]))
+        self.model = Model([self.same_as])
+        self.solver = Solver(self.model)
 
     def test_participants_are_different(self):
         dialog = [Atom("tell", EVENT1, JOHN, OWNER)]
         self.assertTrue(are_different(JOHN, OWNER, dialog, self.same_as))
         self.assertTrue(are_different(OWNER, JOHN, dialog, self.same_as))
-        self.assertFalse(can_be_identical({"E1": JOHN}, {"E1": OWNER}, dialog, self.same_as))
-        self.assertTrue(can_be_identical({"E1": JOHN}, {"E2": OWNER}, dialog, self.same_as))
+        self.assertFalse(can_be_identical({"E1": JOHN}, {"E1": OWNER}, dialog, self.model))
+        self.assertTrue(can_be_identical({"E1": JOHN}, {"E2": OWNER}, dialog, self.model))
 
     def test_oblique(self):
         # John pulled over to a farmer

@@ -134,11 +134,19 @@ class TestPAM(unittest.TestCase):
             #     ["John had just enough money to buy either a stereo or a television, but he only had enough money for one. John bought a stereo and stole a television set.", "OK"],
             #     ["Why did John decide to steal the television set?", "Because John no longer had enough money left to buy one."],
             # ],
-            # [
-            #     # Goal conflict resolution (1.2 PAM (4); 1.6 What this thesis is about; 7.3.1.2 Computer example)
-            #     ["John wanted to watch the football game, but he had a paper due the next day. John watched the football game. He failed civics.", "OK"],
-            #     ["Why did John fail a course in Civics?", "He failed to hand in an assignment"],
-            # ],
+            [
+                # Goal conflict resolution (1.2 PAM (4); 1.6 What this thesis is about; 7.3.1.2 Computer example)
+                [
+                    "John wanted to watch the football game, but he had a paper due the next day. John watched the football game. John failed civics.",
+                    "OK",
+                ],
+                [
+                    "Why did John fail a course in Civics?",
+                    # original: He failed to hand in an assignment.
+                    # CHANGED: the same form as the other answers to "why"
+                    "Because he failed to hand in an assignment.",
+                ],
+            ],
             # [
             #     # Goal competition (8.1.1 Goal competition)
             #     ["John told Mary he wanted to watch the football game. Mary said that she wanted to watch the Bolshoi ballet. Mary put on channel 3. John got out the lawnmower.", "OK"],

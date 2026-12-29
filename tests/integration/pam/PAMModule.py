@@ -628,6 +628,73 @@ class PAMModule(PlainReadWriteModule):
                 write_function=self.common_write,
             )
         )
+        self.add_relation(
+            Relation(
+                "watch",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "write",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "fail_course",
+                parameters=[
+                    Parameter("id", "event"),
+                    Parameter("subject", "person"),
+                    Parameter("object", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "due",
+                parameters=[
+                    Parameter("id", "thing"),
+                    Parameter("time", "str"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "paper",
+                parameters=[
+                    Parameter("id", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "civics",
+                parameters=[
+                    Parameter("id", "thing"),
+                ],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
 
     def common_write(self, arguments: list, context: ExecutionContext) -> list[list]:
         # print("WRITE", arguments)

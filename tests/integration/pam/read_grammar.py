@@ -102,6 +102,11 @@ def get_read_grammar():
             "sem": lambda vp, np: vp.mod(np),
         },
         {
+            # [E1:John] wanted [[E1] to watch the game]
+            "syn": "vp(C1, E1) -> vp(C1, E1, E2) obj:nominal(E2, E1)",
+            "sem": lambda vp, nominal: vp.mod(nominal),
+        },
+        {
             "syn": "vp(C1, E1) -> vp(C1, E1, E2, E3) obj:nominal(E2) iobj:nominal(E3)",
             "sem": lambda vp, nominal1, nominal2: vp.mod(nominal1).mod(nominal2),
         },
@@ -203,6 +208,12 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2) -> 'took'", "sem": lambda: Atom("take", C1, E1, E2)},
         {"syn": "verb(C1, E1) -> 'drove' 'away'", "sem": lambda: Atom("drive_away", C1, E1)},
         {"syn": "verb_double_object(C1, E1, E2, E3) -> 'offer'", "sem": lambda: Atom("offer", C1, E1, E2, E3)},
+        {"syn": "verb(C1, E1, E2) -> 'had'", "sem": lambda: Atom("have", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'watch'", "sem": lambda: Atom("watch", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'watched'", "sem": lambda: Atom("watch", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'wrote'", "sem": lambda: Atom("write", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'fail'", "sem": lambda: Atom("fail_course", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'failed'", "sem": lambda: Atom("fail_course", C1, E1, E2)},
         # participle, with the arguments of the active verb
         {"syn": "participle(C1, E1, E2) -> 'pulled' 'over'", "sem": lambda: Atom("stop", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2) -> 'taken' 'away'", "sem": lambda: Atom("take_away", C1, E1, E2)},
@@ -269,6 +280,7 @@ def get_read_grammar():
             "syn": "nbar(E1) -> nbar(E1) relative_clause(E1)",
             "sem": lambda nbar, relative_clause: nbar.mod(relative_clause),
         },
+        {"syn": "nbar(E1) -> nbar(E1) 'due' 'the' 'next' 'day'", "sem": lambda nbar: nbar.mod(Atom("due", E1, "next day"))},
         # relative clause
         {"syn": "relative_clause(sub:E1) -> vp_continuous(C1, E1)", "sem": lambda vp_continuous: vp_continuous},
         # noun clause
@@ -334,6 +346,11 @@ def get_read_grammar():
         {"syn": "noun(E1) -> 'two' 'tickets'", "sem": lambda: Atom("tickets", E1)},
         {"syn": "noun(E1) -> 'tickets'", "sem": lambda: Atom("tickets", E1)},
         {"syn": "noun(E1) -> 'whole' 'incident'", "sem": lambda: Atom("incident", E1)},
+        {"syn": "noun(E1) -> 'football' 'game'", "sem": lambda: Atom("football_game", E1)},
+        {"syn": "noun(E1) -> 'paper'", "sem": lambda: Atom("paper", E1)},
+        {"syn": "noun(E1) -> 'civics'", "sem": lambda: Atom("civics", E1)},
+        # a course in civics
+        {"syn": "noun(E1) -> 'course' 'in' noun(E1)", "sem": lambda noun: noun},
         # pronoun
         {
             "syn": "pronoun(E1) -> 'she'",

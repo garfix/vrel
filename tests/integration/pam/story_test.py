@@ -343,6 +343,70 @@ class TestStory(unittest.TestCase):
             for owner in owners:
                 self.assertFalse(system.model.get_same_as_handler().same_as(owner["E1"], Id("John", "person")))
 
+    def test_different_names(self):
+        """
+        People with different names are different people: the robbery isn't Bill's
+        """
+        system = create_system()
+        session = [
+            ["John wanted money. Bill got a gun and walked into the liquor store.", "OK"],
+            ["Why did Bill get a gun?", "I don't know."],
+        ]
+        DialogTester(self, session, system).run()
+
+        john, bill = Id("John", "person"), Id("Bill", "person")
+        self.assertFalse(system.model.get_same_as_handler().same_as(john, bill))
+
+    def test_failure(self):
+        """
+        Watching the game leaves no time for the paper, and this makes John fail the course
+        """
+        system = create_system()
+        system.enter(
+            SentenceRequest(
+                "John wanted to watch the football game, but he had a paper due the next day. John watched the football game."
+            )
+        )
+        passing, hand_in = self.find_goals(system, "pass")[0], self.find_goals(system, "hand_in")[0]
+        write = self.find_plans(system, "write")
+        self.assertEqual(len(write), 1)
+
+        # a plan has failed, but the story doesn't tell that the goals have failed
+        self.assertTrue(write[0].is_expected)
+        self.assertEqual(write[0].outcome, FAILED)
+        self.assertIsNone(hand_in.outcome)
+        self.assertIsNone(passing.outcome)
+
+        system.enter(SentenceRequest("John failed civics."))
+        self.assertEqual(hand_in.outcome, FAILED)
+        self.assertEqual(passing.outcome, FAILED)
+        self.assertEqual(self.find_goals(system, "see")[0].outcome, FULFILLED)
+
+    def test_failure_needs_a_reason(self):
+        """
+        The story only explains why John failed if he couldn't write the paper
+        """
+        want = "John wanted to watch the football game."
+        paper = "John wanted to watch the football game, but he had a paper due the next day."
+        watch = " John watched the football game."
+        write = " John wrote the paper."
+        fail = " John failed civics."
+
+        for story, name in [
+            (paper + fail, "John"),
+            (want + watch + fail, "John"),
+            (paper + write + watch + fail, "John"),
+            (paper + watch + write + fail, "John"),
+            (paper + " Bill watched the football game." + fail, "John"),
+            (paper + watch + " Bill failed civics.", "Bill"),
+        ]:
+            with self.subTest(story):
+                session = [
+                    [story, "OK"],
+                    [f"Why did {name} fail a course in civics?", "I don't know."],
+                ]
+                DialogTester(self, session, create_system()).run()
+
     def test_predicted_event_is_linked(self):
         """
         Being in the store is part of the plan that was expected for the robbery

@@ -14,6 +14,7 @@ The technique uses general knowledge about what people want, and what they do to
 4. **Identity**. When an event is connected to what is known, the entities in both are the same. The connection is only possible if they can be the same.
 5. **Reading**. If a sentence can be read in several ways, the first reading that can be explained is chosen.
 6. **Outcome**. A plan has effects. A goal is fulfilled if it is an effect of a plan that was carried out.
+7. **Failure**. A plan can make another plan fail. A goal has failed if the story tells so, and a plan for it has failed.
 
 ## Explanation
 
@@ -122,6 +123,8 @@ An expected plan doesn't say who will be threatened. When the event is interpret
 
 But a connection may be impossible. Suppose the story had continued with "**John** gave **the owner** the money". To see this as giving in to the threat, John would have to be the owner. This is excluded by the [clause rule](pronouns.md#clause): two participants in one clause are different entities. John told the owner something, so John isn't the owner. The connection is rejected.
 
+Names exclude a connection as well: people with **different names** are different people. If John wants money, and Bill gets a gun, this doesn't make Bill a part of John's robbery.
+
 ## Readings
 
 > John wanted Bill's bicycle. He walked over to Bill and asked him if **he** would give it to **him**.
@@ -215,6 +218,36 @@ It can still be the _cause_ of something new: John has the bicycle, but his thre
 
 If an event can have several causes, it is a reaction to the **latest** one. So the second refusal is about the money.
 
+### Plans that exclude each other
+
+> John wanted to watch the football game, but he had a paper due the next day. John watched the football game. John failed civics.
+
+John has two goals, and there is no time for both. When he carries out the plan for one, the plan for the other fails, even though it was only expected:
+
+| Plan            | Fails because of   | Condition                     |
+| --------------- | ------------------ | ----------------------------- |
+| write the paper | watching something | the paper is due the next day |
+
+This is the same kind of knowledge as in the table above. The condition may have been told anywhere in the story.
+
+### Goals that fail
+
+A failed plan doesn't mean that the goal has failed. When Bill refuses, John has no other plan yet, but he doesn't give up. It only makes it possible that the goal fails. The story must tell that it did:
+
+    fail civics ⇒ failure of the goal: pass the course
+
+This rule explains an event by the failure of a goal. It can only be used if a plan for that goal has failed, or a plan for a goal below it. Then the goal has failed, and so have the goals between it and the plan:
+
+    John had a paper due the next day
+      expected   goal: pass the course                  failed
+        goal: hand in the paper                         failed
+          plan: write the paper                         failed (John watched the game)
+
+    John failed civics
+      caused by the failure of: pass the course
+
+If John had written the paper after all, the goal to hand it in would be fulfilled, and the story wouldn't explain why he failed.
+
 ## Default plans
 
 The story doesn't tell how John left. In the absence of other information, a reader assumes that he walked:
@@ -249,6 +282,8 @@ Three types of questions are answered by following its links in different direct
 
 **Why?** Go up from the event. The first goal is usually obvious: John got a gun because he wanted to have a gun. So the answer is the second goal. But if the first goal has a cause, that goal is the answer: the owner gave the money because they didn't want to get hurt.
 
+If the event is explained by the failure of a goal, go down instead. That John didn't pass is obvious, so the answer is the goal below it that failed: he failed to hand in an assignment.
+
 **What were the consequences?** Take the plan that the event is a part of.
 
 - If it fulfilled a goal, the answer is the state that was reached, and the plan that this enabled: John had a weapon, which enabled him to threaten the owner. To enable a plan is to make it possible. It needn't have been carried out: the guide enabled Willa to read it.
@@ -268,12 +303,12 @@ The preparation is given if the plan is not a way to perform the action. If ther
 For each event of the story, from left to right, and for each reading of the event, the most salient one first, until it can be explained. X is the thing to be explained; it starts as the event.
 
 1. Is X a plan that was **expected**, or the first plan for a goal with an unknown plan? Then the explanation is complete.
-2. **Prediction**. Is there a rule X ⇒ B, or X ⇒ plan ⇒ B, for which B is known, the plan can be the one that is expected for B, and the entities can be the same? Then X is explained by B, or by that plan. The explanation is complete. If there are several, B is the latest one. If B is a purpose, it must not be finished; if it is a cause, it must have happened. If B is a goal without a fitting plan, the plan in the rule is a new one.
+2. **Prediction**. Is there a rule X ⇒ B, or X ⇒ plan ⇒ B, for which B is known, the plan can be the one that is expected for B, and the entities can be the same? Then X is explained by B, or by that plan. The explanation is complete. If there are several, B is the latest one. If B is a purpose, it must not be finished; if it is a cause, it must have happened. If B is a goal without a fitting plan, the plan in the rule is a new one. If B is the failure of a goal, a plan for this goal, or for a goal below it, must have failed.
 3. **Inference**. Otherwise, apply a rule X ⇒ B, or X ⇒ plan ⇒ B. Then X is explained by B, and B must be explained in the same way. If this fails, try the next rule. Each rule is used only once in an explanation, because rules may lead back to each other.
 4. Is X a **theme**? Then the explanation is complete as well.
 5. If none of this succeeds, X can't be explained. If this holds for all readings, the first reading is used.
 
-This is a search: nothing is stored until the explanation is complete. Then its steps are recorded: they become known, are connected to each other, their plans become expected, and the entities that must be the same are identified. If the event carries out a plan, it is determined which goals this fulfills, and which plans it makes fail. If the event can't be explained, only the event itself becomes known.
+This is a search: nothing is stored until the explanation is complete. Then its steps are recorded: they become known, are connected to each other, their plans become expected, and the entities that must be the same are identified. If the event carries out a plan, it is determined which goals this fulfills, and which plans it makes fail. If the event is explained by the failure of a goal, this goal and the goals between it and the failed plan have failed. If the event can't be explained, only the event itself becomes known.
 
 A rule for an event doesn't apply to a plan, even if the event can be deduced from that plan. Otherwise "leave ⇒ plan: walk away" would apply to its own result.
 
@@ -303,18 +338,19 @@ A rule for an event doesn't apply to a plan, even if the event can be deduced fr
 - COMPLY is the plan of giving in to a threat (p. 200).
 - Each goal has an outcome (p. 21-23), and consequences belong to plans (p. 238). The newspaper is his example.
 - PAM assumes that John walked when he left (p. 23).
+- If someone pursues one of two conflicting goals, the other one will fail (p. 136). This is only a prediction: PAM infers the failure when it reads that John failed civics, first for the goal to do the assignment, and then for the goal to pass (p. 149-150). The answer to the question is the failed goal that was needed for the other one (p. 150).
 - When a plan fails, a new plan for the same goal is predicted. The bicycle story is his main example (p. 36-42).
 
 Differences:
 
 - **Cause.** Wilensky gives a goal that is caused by a threat both a _source_, the preservation theme, and an _initiator_, the threat (p. 201). We have a single cause. For the owner it is the initiator, for Willa it is the theme. This is simpler, but the theme behind the owner's goal can't be asked for.
-- **Outcome.** In the thesis goals can also be abandoned: the owner gives up the goal of keeping the money (p. 23), and so does anyone who gives in to a threat (p. 200-201). Our goals can only be fulfilled. Bill's goal to keep the bicycle was fulfilled by his refusal, and this isn't undone when he gives it away.
+- **Outcome.** In the thesis goals can also be abandoned: the owner gives up the goal of keeping the money (p. 23), and so does anyone who gives in to a threat (p. 200-201). Our goals can be fulfilled or fail, but not be abandoned. Bill's goal to keep the bicycle was fulfilled by his refusal, and this isn't undone when he gives it away.
 - **Themes.** In the thesis, a theme like hunger or fondness is something else than a goal, and gives rise to it. For us it's just a goal at the end of an explanation.
 - **Defaults.** A default plan can be stored with a goal: buying is the default for getting an object (p. 115). We store it with the event, because the analysis starts there.
-- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We don't cover these yet.
+- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. PAM detects a conflict when it reads about the second goal, by reasoning about time and resources (p. 113-116). We only have plans that exclude each other. So a conflict is noticed when one of the plans is carried out, and the lack of time is a part of the rule. Competing, concurring and recurring goals are not covered yet.
 - **Questions.** The questions and most of the answers are from the thesis (p. 24-25), but it doesn't explain how the answers are found. Our method is an interpretation. One answer is different: in the thesis, the gun enables John to rob the store; here, to threaten the owner. The gun is needed for the threat, and the threat for the robbery.
 - **Readings.** In PAM, a pronoun matches anyone it could be, while a rule is applied. We list the readings beforehand, and apply the rules to each of them. So the rules need not know about pronouns, and there is a preferred reading if no rule applies.
-- **Identity.** The use of the clause rule to reject an explanation is our addition.
+- **Identity.** The use of the clause rule and of names to reject an explanation is our addition.
 
 **Schank and Abelson (1977)** introduced the plans, goals and themes that Wilensky uses, including plans like ASK and THREATEN.
 
@@ -332,10 +368,10 @@ Differences:
 - **The first reading that can be explained is chosen**, not the best one. A later sentence doesn't correct this. And a rule that is too general now also leads to wrong referents.
 - **Each rule is used only once** in an explanation. So a plan can't contain another plan of the same kind through the same rule, like getting a key to get another key.
 - **Weak evidence.** If John wants money and enters a store, this is enough to infer a robbery, even without a gun.
-- **Failure.** Goals can't fail or be abandoned. If someone makes two requests, and the other refuses once, both fail.
+- **Failure.** Goals can't be abandoned, and the story must tell that a goal has failed. Time and money are not calculated: that watching a game leaves no time to write a paper is a fixed rule. If someone makes two requests, and the other refuses once, both fail.
 - **Preventing something** has no outcome. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized. Neither is it that John kept his license.
 - **A single explanation.** A goal has one purpose or cause.
-- **Identity.** People who never occur in the same clause can be mistaken for each other. If a customer had left the store, they could be taken for John.
+- **Identity.** People who never occur in the same clause can be mistaken for each other, unless both have a name. And someone with two names is taken for two people. If a customer had left the store, they could be taken for John.
 - **Assumptions** are not marked. The answer is "he walked", not "he probably walked".
 - **Time** plays no role, except for the order of the events. If John leaves days later, it is still an escape.
 - **Why an offer is attractive** isn't asked. The cop is a football fan, so he wants the tickets (p. 3 of the thesis). We would also accept that he takes them if he despised football.

@@ -140,3 +140,23 @@ tell(C1, E1, E2, C2), give(C2, E1, E3, E2), if(C2, C3), forget(C3, E2, E4) => pl
 goal(receive(C1, E2, E3, E1)) => offer(C2, E1, E3, E2).
 plan(accept(C1, E2, E1, E3)) => goal(receive(C2, E2, E3, E1)).
 take(C1, E2, E3) => plan(accept(C2, E2, E1, E3)).
+
+
+# John wanted to watch the football game,
+
+goal(see(C1, E1, E2)) => want(C2, E1, C3), watch(C3, E1, E2).
+plan(watch(C1, E1, E2)) => goal(see(C2, E1, E2)).
+watch(C1, E1, E2) => plan(watch(C2, E1, E2)).
+
+# but he had a paper due the next day.
+
+# handing in the paper is needed to pass the course
+goal(hand_in(C1, E1, E2)) => goal(pass(C2, E1, E3)).
+have(C1, E1, E2), paper(E2), due(E2, T1) -> plan(write(C2, E1, E2)) => goal(hand_in(C3, E1, E2)).
+plan(write(C1, E1, E2)) => goal(hand_in(C2, E1, E2)).
+write(C1, E1, E2), paper(E2) => plan(write(C2, E1, E2)).
+
+# John failed civics.
+
+# the consequent is a failure, so it is the cause of the event
+fail_course(C1, E1, E2) => fail(pass(C2, E1, E2)).

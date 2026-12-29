@@ -35,6 +35,10 @@ def get_write_grammar():
             "syn": "reason(Explanation) -> goal(Goal)",
             "if": "Explanation = goal(Goal)",
         },
+        {
+            "syn": "reason(Explanation) -> sub:desc(E1) 'failed' 'to' 'hand' 'in' 'an' 'assignment'",
+            "if": "Explanation = fail(hand_in(Event, E1, E2))",
+        },
         # consequences
         {
             "syn": "consequence(Consequence) -> state(State) 'which' 'enabled' action(Action)",

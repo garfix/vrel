@@ -63,12 +63,16 @@ be_near(C1, E1, E2) :- plan(approach(C2, E1, E2)).
 be_near(C1, E1, E2) :- plan(use_vehicle(C2, E1, E2)).
 be_in(C1, E1, E2) :- plan(walk_to(C2, E1, E2)).
 be_away(C1, E1) :- plan(walk_away(C2, E1)).
+see(C1, E1, E2) :- plan(watch(C2, E1, E2)).
+hand_in(C1, E1, E2) :- plan(write(C2, E1, E2)).
 
 # plans that make another plan fail
 
 fail(request(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(bargain(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
 fail(stop(C1, E2, E1)) :- plan(accept(C2, E2, E1, E3)).
+# watching something takes the time that is needed to write the paper
+fail(write(C1, E1, E3)) :- plan(watch(C2, E1, E2)), paper(E3), due(E3, 'next day').
 
 # ways to perform an action
 
@@ -80,3 +84,4 @@ leave(C1, E1) :- plan(walk_away(C2, E1)).
 # themes: goals that need no explanation
 
 theme(be_at(C1, E1, E2)).
+theme(pass(C1, E1, E2)).

@@ -33,6 +33,11 @@ def is_purpose(rule: InductionRule) -> bool:
     return rule.consequent[0].predicate in ["goal", "plan"]
 
 
+# `fail(pass(...))` explains an event by the failure of a goal
+def is_failure(rule: InductionRule) -> bool:
+    return rule.consequent[0].predicate == "fail"
+
+
 # Based on MicroPAM (see https://github.com/garfix/micropam)
 class PlanAnalyzer:
 
@@ -166,11 +171,18 @@ class PlanAnalyzer:
     ) -> Prediction | None:
 
         constants = self.without_ids(subject_binding)
-        fact_binding = match(rule.consequent, make_query(fact), constants, self.induction_model, self.event_memory)
+        consequent = rule.consequent
+        if is_failure(rule):
+            consequent = [Atom("goal", *consequent[0].arguments)]
+        fact_binding = match(consequent, make_query(fact), constants, self.induction_model, self.event_memory)
         if fact_binding is None or not self.can_be_identical(subject_binding, fact_binding, context):
             return None
 
         node = self.find_node(fact)
+
+        # a goal can only have failed if something that was needed for it has failed
+        if is_failure(rule) and (node is None or not self.is_open(node) or not self.has_failure(node)):
+            return None
 
         # what is only planned can't be the cause of anything
         if not is_purpose(rule) and node is not None and node.is_expected:
@@ -259,6 +271,9 @@ class PlanAnalyzer:
         explanation = self.add_node(step.fact)
         node = self.add_node(step.subject)
 
+        if is_failure(step.rule):
+            self.store_failure(explanation)
+
         if step.rule.plan is None:
             self.link_explanation(step.rule, explanation, node)
         else:
@@ -293,17 +308,33 @@ class PlanAnalyzer:
         for failed_plan in self.find_failed_plans(plan, context):
             failed_plan.outcome = FAILED
 
+    # has a plan failed, for this goal or for a goal below it?
+    def has_failure(self, node: ExplanationNode) -> bool:
+        if node.outcome is not None:
+            return node.outcome == FAILED
+        for child in self.get_children(node, ExplanationNode):
+            if self.has_failure(child):
+                return True
+        return False
+
+    # a goal fails, together with everything below it that contributed to the failure
+    def store_failure(self, node: ExplanationNode):
+        for child in self.get_children(node, ExplanationNode):
+            if self.has_failure(child):
+                self.store_failure(child)
+        node.outcome = FAILED
+
     # the rules `fail(plan1) :- plan(plan2)` tell which plans fail because of this plan
     def find_failed_plans(self, plan: PlanNode, context: ExecutionContext) -> list[PlanNode]:
         if not self.has_relation("fail"):
             return []
 
-        populate(self.event_memory, make_query([plan.atom]))
+        populate(self.event_memory, make_query([plan.atom]) + self.dialog)
         bindings = Solver(self.induction_model).solve([Atom("fail", Variable("Plan"))])
 
         failed_plans = []
         for node in self.nodes:
-            if isinstance(node, PlanNode) and not node.is_expected and self.is_open(node):
+            if isinstance(node, PlanNode) and node.atom is not None and self.is_open(node):
                 for binding in bindings:
                     if self.is_same_action(binding["Plan"][0], node.atom.arguments[0][0], context):
                         failed_plans.append(node)
@@ -380,7 +411,7 @@ class PlanAnalyzer:
         return constants
 
     def can_be_identical(self, binding1: dict, binding2: dict, context: ExecutionContext) -> bool:
-        return can_be_identical(binding1, binding2, self.dialog, context.model.get_same_as_handler())
+        return can_be_identical(binding1, binding2, self.dialog, context.model)
 
     def store_identity(
         self,
@@ -489,6 +520,12 @@ class PlanAnalyzer:
 
     def explain(self, question: list[Atom], context: ExecutionContext):
         event = self.find_event(question, context)
+
+        # that the goal failed is obvious; tell which goal below it failed
+        if event is not None and event.cause is not None and event.cause.outcome == FAILED:
+            for goal in self.get_children(event.cause, GoalNode):
+                if goal.outcome == FAILED:
+                    return Atom("fail", goal.atom.arguments[0])
 
         cause = None
         goal_count = 0
