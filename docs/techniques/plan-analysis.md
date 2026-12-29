@@ -108,7 +108,11 @@ A plan can thus be in one of three states:
 | expected   | known       | no                                          |
 | recognized | known       | yes                                         |
 
-An event can move a plan to a later state, but it remains the same plan. An unknown or expected plan has not happened yet, so it can't be the subject of a question.
+An event can move a plan to a later state, but it remains the same plan.
+
+Only an event carries out a plan. A plan that is inferred as the purpose of a goal is therefore expected as well. If Willa picks up a restaurant guide, she has carried out the plan to take it. We infer that she plans to read it and to eat out, but the story doesn't tell if she does.
+
+An unknown or expected plan has not happened yet. So it can't be the subject of a question, and it can't cause a reaction.
 
 ## Identity
 
@@ -247,7 +251,7 @@ Three types of questions are answered by following its links in different direct
 
 **What were the consequences?** Take the plan that the event is a part of.
 
-- If it fulfilled a goal, the answer is the state that was reached, and the plan that this enabled: John had a weapon, which enabled him to threaten the owner.
+- If it fulfilled a goal, the answer is the state that was reached, and the plan that this enabled: John had a weapon, which enabled him to threaten the owner. To enable a plan is to make it possible. It needn't have been carried out: the guide enabled Willa to read it.
 - Otherwise, if it caused a goal, the answer is this goal, and what was done about it: the owner didn't want to get hurt, so they gave John the money.
 
 If there are several, the first one in the story is the answer.
@@ -264,7 +268,7 @@ The preparation is given if the plan is not a way to perform the action. If ther
 For each event of the story, from left to right, and for each reading of the event, the most salient one first, until it can be explained. X is the thing to be explained; it starts as the event.
 
 1. Is X a plan that was **expected**, or the first plan for a goal with an unknown plan? Then the explanation is complete.
-2. **Prediction**. Is there a rule X ⇒ B, or X ⇒ plan ⇒ B, for which B is known, the plan can be the one that is expected for B, and the entities can be the same? Then X is explained by B, or by that plan. The explanation is complete. If there are several, B is the latest one. If B is a purpose, it must not be finished. If B is a goal without a fitting plan, the plan in the rule is a new one.
+2. **Prediction**. Is there a rule X ⇒ B, or X ⇒ plan ⇒ B, for which B is known, the plan can be the one that is expected for B, and the entities can be the same? Then X is explained by B, or by that plan. The explanation is complete. If there are several, B is the latest one. If B is a purpose, it must not be finished; if it is a cause, it must have happened. If B is a goal without a fitting plan, the plan in the rule is a new one.
 3. **Inference**. Otherwise, apply a rule X ⇒ B, or X ⇒ plan ⇒ B. Then X is explained by B, and B must be explained in the same way. If this fails, try the next rule. Each rule is used only once in an explanation, because rules may lead back to each other.
 4. Is X a **theme**? Then the explanation is complete as well.
 5. If none of this succeeds, X can't be explained. If this holds for all readings, the first reading is used.
@@ -290,6 +294,7 @@ A rule for an event doesn't apply to a plan, even if the event can be deduced fr
 
 - Two kinds of reasons: a goal can be instrumental to a plan, or arise from a theme like hunger (p. 32).
 - A goal may be instrumental to an unknown plan, that is filled in later (p. 38-39).
+- A plan without an action predicts an action (p. 40). This is our expected plan.
 - A gun predicts a threat, and this prediction is why a polite request is understood as one (p. 21-22).
 - A _preservation goal_ like not getting hurt only becomes active when there is a threat (p. 61). It can be caused by someone else (p. 200), or by one's own plan (p. 131). In the robbery, John wants to preserve his freedom now that he has broken the law (p. 23).
 - The function of an object is a condition: someone may read a book to know something, if the book is a source of information about it (p. 64, 224).

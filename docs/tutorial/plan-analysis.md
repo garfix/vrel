@@ -58,7 +58,7 @@ The first atom on the left-hand side is the event, plan or goal itself. The othe
     # the guide was mentioned when Willa picked it up
     plan(read(C1, E1, E2)), restaurant_guide(E2) => goal(know(C2, E1, location('restaurant'))).
 
-Don't place a condition inside `plan()` or `goal()`: there it isn't checked.
+A condition inside `plan()` or `goal()` is an error.
 
 A condition may also be about an embedded clause. This rule tells who gives the bicycle to whom in "he asked him if he would give it to him":
 
@@ -154,7 +154,7 @@ The results of `find_consequences`:
 
 | Result                   | Meaning                                                  | Example                                                    |
 | ------------------------ | -------------------------------------------------------- | ---------------------------------------------------------- |
-| `enabled(State, Action)` | a goal was fulfilled, and this enabled something         | He had a weapon which enabled him to threaten the shopkeeper. |
+| `enabled(State, Action)` | a goal was fulfilled, and this made a plan possible      | He had a weapon which enabled him to threaten the shopkeeper. |
 | `fulfilled(State)`       | a goal was fulfilled                                     | He had some money.                                         |
 | `caused(Goal, Action)`   | someone got a goal, and acted on it                      | The shopkeeper didn't want to get hurt so the shopkeeper gave him the money. |
 | `caused(Goal)`           | someone got a goal                                       |                                                            |

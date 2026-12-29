@@ -259,7 +259,7 @@ def get_write_grammar():
             "if": "owner(E1)",
         },
         {
-            "syn": "desc_object(E1) -> 'them'",
+            "syn": "desc_object(E1) -> 'someone'",
         },
         # possessions
         {

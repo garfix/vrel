@@ -427,14 +427,14 @@ class TestStory(unittest.TestCase):
 
     def test_consequences_depend_on_story(self):
         """
-        The consequences of an event are limited to what has happened in the story
+        A plan can be enabled without being carried out, but a reaction is only a consequence if it has happened
         """
         start = "John wanted money. He got a gun and walked into the liquor store."
 
-        # there is no threat yet
+        # there is no threat yet, but the gun makes it possible
         session = [
             [start, "OK"],
-            ["What were the consequences of John getting a gun?", "He had a weapon."],
+            ["What were the consequences of John getting a gun?", "He had a weapon which enabled him to threaten someone."],
         ]
         DialogTester(self, session, create_system()).run()
 

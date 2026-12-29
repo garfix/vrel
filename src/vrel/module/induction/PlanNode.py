@@ -12,13 +12,12 @@ class PlanNode(ExplanationNode):
     recognized:  atom = plan, is_expected = False
     """
 
-    def __init__(self, id: int, atom: Atom | None, is_expected: bool = False):
+    def __init__(self, id: int, atom: Atom | None):
         super().__init__(id, atom)
-        self.is_expected = is_expected
+        self.is_expected = True
 
     # an event has been interpreted as this plan
-    def recognize(self, atom: Atom):
-        self.atom = atom
+    def recognize(self):
         self.is_expected = False
 
     def __repr__(self):

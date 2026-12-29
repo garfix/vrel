@@ -170,8 +170,13 @@ class PlanAnalyzer:
         if fact_binding is None or not self.can_be_identical(subject_binding, fact_binding, context):
             return None
 
-        # what is finished has no use for a new goal, plan or action; but it can still be the cause of one
         node = self.find_node(fact)
+
+        # what is only planned can't be the cause of anything
+        if not is_purpose(rule) and node is not None and node.is_expected:
+            return None
+
+        # what is finished has no use for a new goal, plan or action; but it can still be the cause of one
         if is_purpose(rule) and node is not None and not self.is_open(node):
             return None
 
@@ -236,7 +241,7 @@ class PlanAnalyzer:
         self.known_facts.append(step.explanation)
 
         if step.expected_plan is not None:
-            step.expected_plan.recognize(step.explanation[0])
+            step.expected_plan.atom = step.explanation[0]
 
         node = self.add_node(step.subject)
         explanation = self.add_node(step.explanation)
@@ -269,7 +274,7 @@ class PlanAnalyzer:
         self.store_identities(step.bindings, context)
 
     def add_expected_plan(self, plan: Atom | None, goal: ExplanationNode) -> PlanNode:
-        plan_node = PlanNode(len(self.nodes), plan, is_expected=True)
+        plan_node = PlanNode(len(self.nodes), plan)
         plan_node.parent = goal
         self.nodes.append(plan_node)
         return plan_node
@@ -396,7 +401,7 @@ class PlanAnalyzer:
     def find_node(self, atoms: list[Atom]) -> None | ExplanationNode:
         atom = atoms[0]
         for node in self.nodes:
-            if not node.is_expected and node.atom == atom:
+            if node.atom == atom:
                 return node
         return None
 
@@ -457,6 +462,9 @@ class PlanAnalyzer:
     def link_explanation(self, rule: InductionRule, explanation: ExplanationNode, node: ExplanationNode):
         if is_purpose(rule):
             node.parent = explanation
+            # only an event carries out a plan
+            if isinstance(node, ActionNode) and isinstance(explanation, PlanNode):
+                explanation.recognize()
         else:
             node.cause = explanation
 
@@ -522,7 +530,8 @@ class PlanAnalyzer:
         state = goal.atom.arguments[0]
         enabled = goal.parent
 
-        if enabled is None or enabled.is_expected:
+        # it is enabled even if it has not been carried out
+        if enabled is None or enabled.atom is None:
             return Atom("fulfilled", state)
 
         return Atom("enabled", state, enabled.atom.arguments[0])

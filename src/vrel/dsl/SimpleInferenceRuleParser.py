@@ -115,6 +115,7 @@ class SimpleInferenceRuleParser:
         while True:
             rule, new_pos = self.parse_induction_rule(tokens, pos)
             if rule:
+                self.check_conditions(rule, lines[pos])
                 rules.append(rule)
                 pos = new_pos
             else:
@@ -125,6 +126,20 @@ class SimpleInferenceRuleParser:
             raise Exception(f"Syntax error in the rule that starts {self.location(lines[pos])}")
 
         return rules
+
+    def check_conditions(self, rule: InductionRule, line: int):
+        """
+        A condition inside a plan or goal would not be checked: plan(read(C1, E1, E2), guide(E2))
+        """
+        for atom in rule.antecedent + (rule.plan or []) + rule.consequent:
+            if atom.predicate not in ["plan", "goal"]:
+                continue
+            for argument in atom.arguments:
+                if isinstance(argument, list) and len(argument) > 1:
+                    raise Exception(
+                        f"A condition can't be placed inside {atom.predicate}(), "
+                        + f"in the rule that starts {self.location(line)}"
+                    )
 
     # father(X, Y) :- parent(X, Y), male(X).
     def parse_rule(self, tokens: list[str], pos: int):

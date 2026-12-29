@@ -40,15 +40,16 @@ class TestPlanAnalyzer(unittest.TestCase):
 
     def test_plan_match_recognized_plan(self):
         node = PlanNode(1, Atom("walk", JOHN, STORE))
+        node.recognize()
         self.assertEqual(self.analyzer.plan_match(node, self.rule_plan, {}), self.result)
 
     def test_plan_match_expected_plan(self):
-        node = PlanNode(1, Atom("walk", JOHN, STORE), is_expected=True)
+        node = PlanNode(1, Atom("walk", JOHN, STORE))
         self.assertEqual(self.analyzer.plan_match(node, self.rule_plan, {}), self.result)
 
     def test_plan_match_unknown_plan(self):
         # an unknown plan can be any plan
-        node = PlanNode(1, None, is_expected=True)
+        node = PlanNode(1, None)
         self.assertEqual(self.analyzer.plan_match(node, self.rule_plan, {}), {})
 
     def test_plan_match_no_match(self):

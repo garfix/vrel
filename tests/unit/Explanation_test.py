@@ -11,6 +11,7 @@ from vrel.module.DeductionModule import DeductionModule
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.SameAsModule import SameAsModule
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
+from vrel.module.induction.PlanNode import PlanNode
 
 JOHN = Id("John", "person")
 
@@ -18,7 +19,7 @@ JOHN = Id("John", "person")
 class EventModule(PlainReadWriteModule):
     def __init__(self) -> None:
         super().__init__()
-        for predicate in ["shout", "wave", "promise", "goal", "plan"]:
+        for predicate in ["shout", "wave", "promise", "argue", "goal", "plan"]:
             self.add_relation(
                 Relation(predicate, parameters=[Parameter("argument", None)], query_function=self.common_query)
             )
@@ -101,6 +102,51 @@ class TestExplanation(unittest.TestCase):
         # other atoms of the rule may be about the embedded clause
         rules += "promise(E1), shout(E1) => plan(call(E1))."
         self.assertGreater(len(self.explain(rules, ["wave", promise]).nodes), 0)
+
+    # John shouts to be heard, and he wants to be heard for a debate
+    DEBATE = """
+        goal(win(E1)) => wave(E1).
+        plan(debate(E1)) => goal(win(E1)).
+        goal(be_heard(E1)) => plan(debate(E1)).
+        plan(call(E1)) => goal(be_heard(E1)).
+        shout(E1) => plan(call(E1)).
+        argue(E1) => plan(debate(E1)).
+
+        goal(make_peace(E1)) => quarrel(E1).
+        promise(E1) => goal(make_peace(E1)).
+    """
+
+    def find_plan(self, analyzer: PlanAnalyzer, predicate: str) -> PlanNode:
+        plans = []
+        for node in analyzer.nodes:
+            if isinstance(node, PlanNode) and node.atom.arguments[0][0].predicate == predicate:
+                plans.append(node)
+        self.assertEqual(len(plans), 1)
+        return plans[0]
+
+    def test_inferred_plan_is_expected(self):
+        """
+        Only an event carries out a plan; the plans further up are just expected
+        """
+        analyzer = self.explain(self.DEBATE, ["wave", "shout"])
+        self.assertFalse(self.find_plan(analyzer, "call").is_expected)
+        self.assertTrue(self.find_plan(analyzer, "debate").is_expected)
+
+        # it remains the same plan
+        analyzer = self.explain(self.DEBATE, ["wave", "shout", "argue"])
+        self.assertFalse(self.find_plan(analyzer, "debate").is_expected)
+
+    def test_expected_plan_is_no_cause(self):
+        """
+        There is no reaction to a debate that has not been held
+        """
+        deductions = "quarrel(E1) :- plan(debate(E1))."
+
+        analyzer = self.explain(self.DEBATE, ["wave", "shout", "promise"], deductions)
+        self.assertEqual(self.get_path(analyzer, "promise"), [])
+
+        analyzer = self.explain(self.DEBATE, ["wave", "shout", "argue", "promise"], deductions)
+        self.assertEqual(self.get_path(analyzer, "promise"), ["make_peace"])
 
     def test_no_explanation(self):
         analyzer = self.explain(

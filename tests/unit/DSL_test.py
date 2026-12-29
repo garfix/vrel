@@ -232,6 +232,27 @@ class TestDSL(unittest.TestCase):
                 with self.assertRaisesRegex(Exception, message):
                     parser.parse_condition(text)
 
+    def test_condition_inside_plan_or_goal(self):
+        parser = SimpleInferenceRuleParser()
+        known = "a(E1) => plan(b(E1)).\n\n"
+
+        for rule, predicate in [
+            ("plan(read(E1, E2), guide(E2)) => goal(know(E1)).", "plan"),
+            ("goal(have(E1, E2), book(E2)) => plan(read(E1, E2)).", "goal"),
+            ("goal(have(E1)) => plan(read(E1, E2), guide(E2)) => goal(know(E1)).", "plan"),
+            ("a(E1)\n    => goal(have(E1, E2), book(E2)).", "goal"),
+        ]:
+            with self.subTest(rule):
+                with self.assertRaisesRegex(Exception, f"inside {predicate}\\(\\), in the rule that starts on line 3"):
+                    parser.parse_induction_rules(known + rule)
+
+        # these are fine
+        for rule in [
+            "plan(read(E1, E2)), guide(E2) => goal(know(E1, location('restaurant'))).",
+            "goal(be_near(E1, E2)) => plan() => goal(not(hurt(E1))).",
+        ]:
+            self.assertEqual(len(parser.parse_induction_rules(rule)), 1)
+
     def test_error_location(self):
         parser = SimpleInferenceRuleParser()
 
