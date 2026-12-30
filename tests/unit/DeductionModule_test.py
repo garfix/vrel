@@ -65,3 +65,16 @@ class TestDeductionModule(unittest.TestCase):
             question, answer = test
             result = solver.solve(question)
             self.assertEqual(answer, result)
+
+    def test_shared_rules(self):
+        """
+        Two modules can share their rules: what one of them learns, the other doesn't know
+        """
+        rules = SimpleInferenceRuleParser().parse_rules("river('amazon').")
+        module1, module2 = DeductionModule(rules), DeductionModule(rules)
+        solver1, solver2 = Solver(Model([module1])), Solver(Model([module2]))
+
+        solver1.solve([Atom("learn_rule", [Atom("river", "nile")], [])])
+
+        self.assertEqual(solver1.solve([Atom("river", E1)]), [{"E1": "amazon"}, {"E1": "nile"}])
+        self.assertEqual(solver2.solve([Atom("river", E1)]), [{"E1": "amazon"}])

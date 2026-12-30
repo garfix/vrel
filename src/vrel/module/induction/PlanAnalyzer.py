@@ -125,13 +125,14 @@ class PlanAnalyzer:
 
         # use each rule only once, to avoid endless explanations
         used_rules = [step.rule for step in steps]
+        query = make_query(subject)
 
         # specific rules are placed below general ones, so start with the last one
         for rule in reversed(rules):
             if rule in used_rules:
                 continue
 
-            inference = self.infer(subject, rule, rules, context)
+            inference = self.infer(subject, query, rule, rules, context)
             if inference is None:
                 continue
 
@@ -151,8 +152,10 @@ class PlanAnalyzer:
 
     # X => B, or X => plan => B, for a known B: X was predicted
     def predict(self, subject: list[Atom], rules: list[InductionRule], context: ExecutionContext) -> Prediction | None:
+        query = make_query(subject)
+
         for rule in rules:
-            subject_binding = self.match_antecedent(rule, make_query(subject))
+            subject_binding = self.match_antecedent(rule, query)
             if subject_binding is None:
                 continue
 
@@ -230,11 +233,16 @@ class PlanAnalyzer:
             return None
         return generate_constants(bind_variables(rule.plan[0], binding), self.variable_generator, variable_map)
 
-    # X => B, or X => plan => B, for a new B
+    # X => B, or X => plan => B, for a new B; `query` is the query for X
     def infer(
-        self, subject: list[Atom], rule: InductionRule, rules: list[InductionRule], context: ExecutionContext
+        self,
+        subject: list[Atom],
+        query: list[Atom],
+        rule: InductionRule,
+        rules: list[InductionRule],
+        context: ExecutionContext,
     ) -> Inference | None:
-        binding = self.match_antecedent(rule, make_query(subject))
+        binding = self.match_antecedent(rule, query)
         if binding is None:
             return None
 

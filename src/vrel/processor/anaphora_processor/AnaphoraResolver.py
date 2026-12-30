@@ -393,7 +393,11 @@ class AnaphoraResolver:
             dialog_context.output_clause, ids, is_participant, reflexive
         )
 
-        entities = dialog_context.find_mentioned_entities(variable, features, other_participants, reflexive, solver)
-        candidates = dialog_context.find_most_salient_in_answer(entities)
+        # an answer continues its question, so only the mentions in these two sentences count
+        question = dialog_context.sentence_number - 1
+        entities = dialog_context.find_mentioned_entities(
+            variable, features, other_participants, reflexive, solver, question
+        )
+        candidates = dialog_context.find_most_salient(entities, question)
 
         return len(candidates) == 1 and id in candidates[0].ids

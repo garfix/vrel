@@ -13,12 +13,13 @@ class PlainReadWriteModule(SomeModule):
     A flexible storage that accepts any relation, and no relation needs to be specified
     """
 
-    atoms: list[tuple]
+    # the atoms, by predicate
+    atoms: dict[str, list[Atom]]
 
     def __init__(self, atoms: list[tuple] = []) -> None:
         super().__init__()
 
-        self.atoms = []
+        self.atoms = {}
         for atom in atoms:
             self.add_atom(atom)
 
@@ -30,17 +31,22 @@ class PlainReadWriteModule(SomeModule):
 
     def add_atom(self, atom: Atom):
 
-        self.atoms.append(atom)
+        if atom.predicate not in self.atoms:
+            self.atoms[atom.predicate] = []
+        self.atoms[atom.predicate].append(atom)
 
         if has_variables(atom.arguments):
             raise Exception(f"Atom should be bound: {atom.arguments}")
 
     def query(self, relation: Relation, arguments: list) -> list[list]:
 
+        if relation.predicate not in self.atoms:
+            return BindingResult([])
+
         a = Atom(relation.predicate, *arguments)
 
         results = []
-        for atom in self.atoms:
+        for atom in self.atoms[relation.predicate]:
             u = unification(atom, a, {})
             if u is not None:
                 results.append(u)
@@ -48,4 +54,4 @@ class PlainReadWriteModule(SomeModule):
         return BindingResult(results)
 
     def clear(self):
-        self.atoms = []
+        self.atoms = {}

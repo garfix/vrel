@@ -18,11 +18,11 @@ class BasicGenerator(SomeGenerator):
     model: SomeModel
     solver: SomeSolver
 
-    def __init__(self, model: SomeModel):
+    def __init__(self, model: SomeModel, grammar_rules: list[GrammarRule] = []):
 
         from vrel.core.Solver import Solver
 
-        self.grammar = Grammar([])
+        self.grammar = Grammar(grammar_rules)
         self.model = model
         self.solver = Solver(model, None)
 

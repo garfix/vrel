@@ -300,12 +300,7 @@ class SimpleInferenceRuleParser:
     # X = friend(A, B)
     def parse_atom(self, tokens: list[str], pos: int):
 
-        atom, new_pos = self.parse_unification(tokens, pos)
-        if atom:
-            pos = new_pos
-            return atom, pos
-
-        atom, new_pos = self.parse_simple_atom(tokens, pos)
+        atom, new_pos = self.parse_simple_atom_or_unification(tokens, pos)
         if atom:
             pos = new_pos
             return atom, pos
@@ -332,26 +327,26 @@ class SimpleInferenceRuleParser:
 
         return None, pos
 
+    # friend(A, B)
     # X = friend(A, B)
     # friend(A, B) = X
     # Y = X
-    def parse_unification(self, tokens: list[str], pos: int):
-        atom_or_term1, new_pos = self.parse_simple_atom_or_term(tokens, pos)
-        if atom_or_term1 is None:
-            return None, new_pos
-        pos = new_pos
+    def parse_simple_atom_or_unification(self, tokens: list[str], pos: int):
+        left, left_pos = self.parse_simple_atom_or_term(tokens, pos)
+        if left is None:
+            return None, pos
 
-        open, new_pos = self.parse_token(tokens, pos)
-        if open != "=":
-            return None, new_pos
-        pos = new_pos
+        equals, new_pos = self.parse_token(tokens, left_pos)
+        if equals == "=":
+            right, new_pos = self.parse_simple_atom_or_term(tokens, new_pos)
+            if right is not None:
+                return Atom(UNIFICATION, left, right), new_pos
 
-        atom_or_term2, new_pos = self.parse_simple_atom_or_term(tokens, pos)
-        if atom_or_term2 is None:
-            return None, new_pos
-        pos = new_pos
+        # not a unification: an atom can stand on its own, a term can't
+        if isinstance(left, list):
+            return left[0], left_pos
 
-        return Atom(UNIFICATION, atom_or_term1, atom_or_term2), pos
+        return None, pos
 
     # parent(X, Y)
     def parse_simple_atom(self, tokens: list[str], pos: int):

@@ -3,6 +3,7 @@ import pathlib
 from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
+from vrel.dsl.load_rules import load_induction_rules, load_rules, load_write_rules
 from vrel.grammar.en_us_write import get_en_us_write_grammar
 from vrel.module.DeductionModule import DeductionModule
 from vrel.module.InductionModule import InductionModule
@@ -15,9 +16,22 @@ from .PAMModule import PAMModule
 from .read_grammar import get_read_grammar
 from .write_grammar import get_write_grammar
 
+# The static part: what the system knows about language and the world. It is loaded once, and shared by all systems.
+
+path = pathlib.Path(__file__).parent
+
+parser = BasicParser(sentence_categories=["decl", "question", "command"])
+parser.add_grammar_rules(get_read_grammar())
+
+write_rules = load_write_rules(get_en_us_write_grammar()) + load_write_rules(get_write_grammar())
+deduction_rules = load_rules(path / "intents.pl") + load_rules(path / "deductions.pl")
+plan_analyzer_rules = load_induction_rules(path / "plan_analysis.pl")
+
 
 def create_system():
-    path = pathlib.Path(__file__).parent
+    """
+    Creates the changing part: what the system remembers of a single dialog
+    """
 
     # define the database
 
@@ -33,17 +47,14 @@ def create_system():
 
     # define the intents and other inferences
 
-    inferences = DeductionModule()
-    inferences.import_rules(path / "intents.pl")
-    inferences.import_rules(path / "deductions.pl")
+    inferences = DeductionModule(deduction_rules)
 
     # add the plan analyzer
 
     event_memory = PAMModule()
     induction_model = Model([event_memory, inferences, same_as])
 
-    inductions = InductionModule(induction_model, event_memory)
-    inductions.import_plan_analyzer_rules(path / "plan_analysis.pl")
+    inductions = InductionModule(induction_model, event_memory, plan_analyzer_rules)
 
     # define the model
 
@@ -51,15 +62,10 @@ def create_system():
 
     # define the system
 
-    parser = BasicParser(sentence_categories=["decl", "question", "command"])
-    parser.add_grammar_rules(get_read_grammar())
-
     composer = SemanticComposer()
     executor = AtomExecutor()
 
-    generator = BasicGenerator(model)
-    generator.add_grammar_rules(get_en_us_write_grammar())
-    generator.add_grammar_rules(get_write_grammar())
+    generator = BasicGenerator(model, write_rules)
 
     system = BasicSystem(
         model=model,

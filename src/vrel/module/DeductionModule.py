@@ -5,7 +5,7 @@ from vrel.entity.Atom import Atom
 from vrel.entity.Relation import Parameter, Relation
 from vrel.interface import SomeSolver
 from vrel.interface.SomeModule import SomeModule
-from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser
+from vrel.dsl.load_rules import load_rules
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.InferenceRule import InferenceRule
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
@@ -42,12 +42,8 @@ class DeductionModule(SomeModule):
         self.rules[predicate].append(rule)
 
     def import_rules(self, path: str):
-        parser = SimpleInferenceRuleParser(path)
-        with open(path) as rule_file:
-            content = rule_file.read()
-            rules = parser.parse_rules(content)
-            for rule in rules:
-                self.insert_rule(rule)
+        for rule in load_rules(path):
+            self.insert_rule(rule)
 
     def handle_rule(self, arguments: list, context: ExecutionContext) -> list[list]:
         results = []

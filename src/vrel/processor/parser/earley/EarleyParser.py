@@ -58,7 +58,7 @@ class EarleyParser:
         charCount = len(text)
 
         # gamma(G) -> delta(D)
-        chart.enqueue(chart.build_incomplete_gamma_state(), 0)
+        chart.enqueue(chart.build_incomplete_gamma_state())
 
         # delta(D) -> s(P1)
         # delta(D) -> s(P1, P2)
@@ -66,16 +66,17 @@ class EarleyParser:
         # ...
         for c in grammar_rules.find_argument_counts(ROOT_CATEGORY):
             variables = ["P" + str(j) for j in range(1, c + 1)]
-            grammar_rules.add_rule(
-                GrammarRule(
-                    RuleConstituent(DELTA, ["D"], POS_TYPE_RELATION),
-                    [RuleConstituent(ROOT_CATEGORY, variables, POS_TYPE_RELATION)],
-                    sem=lambda s: s,
-                )
+            rule = GrammarRule(
+                RuleConstituent(DELTA, ["D"], POS_TYPE_RELATION),
+                [RuleConstituent(ROOT_CATEGORY, variables, POS_TYPE_RELATION)],
+                sem=lambda s: s,
             )
+            # this goes into the chart, and not into the grammar, which is used for other sentences as well
+            chart.enqueue(ChartState(rule, 1, 0, 0))
 
         for i in range(charCount + 1):
 
+            # new states may be added to this list while it is being processed
             j = 0
             while j < len(chart.states[i]):
 
@@ -111,10 +112,15 @@ class EarleyParser:
         next_consequent_variables = state.rule.consequents[consequentIndex].arguments
         end_char_index = state.end_char_index
 
+        # the predicted states only depend on the category and the position, so predict them just once:
+        # for the first state that waits for this category
+        if chart.find_waiting_states(end_char_index, nextConsequent)[0] is not state:
+            return
+
         for rule in grammar_rules.find_rules(nextConsequent.predicate, len(next_consequent_variables)):
 
             predicted_state = ChartState(rule, 1, end_char_index, end_char_index)
-            chart.enqueue(predicted_state, end_char_index)
+            chart.enqueue(predicted_state)
 
     def scan(self, chart: Chart, state: ChartState):
         """
@@ -158,7 +164,7 @@ class EarleyParser:
         )
 
         scanned_state = ChartState(rule, 2, end_char_index, end_char_index + length)
-        chart.enqueue(scanned_state, end_char_index + length)
+        chart.enqueue(scanned_state)
 
     def complete(self, chart: Chart, completed_state: ChartState):
         """
@@ -170,35 +176,19 @@ class EarleyParser:
         - now proceed all other states in the chart that are waiting for an NP at the current position
         """
 
-        completed_antecedent = completed_state.rule.antecedent.predicate
-
-        # index the completed state for fast lookup in the tree extraction phase
-        chart.index_completed_state(completed_state)
-
-        for charted_state in chart.states[completed_state.start_char_index]:
-
-            dot_position = charted_state.dot_position
-            rule = charted_state.rule
-
-            if (dot_position > len(rule.consequents)) or (
-                rule.consequents[dot_position - 1].predicate != completed_antecedent
-            ):
-                continue
-
-            # check if the types match
-            if (
-                charted_state.rule.consequents[dot_position - 1].position_type
-                != completed_state.rule.antecedent.position_type
-            ):
-                continue
+        antecedent = completed_state.rule.antecedent
+        for charted_state in chart.find_waiting_states(completed_state.start_char_index, antecedent):
 
             # create a new state that is a dot-advancement of an older state
             advanced_state = ChartState(
-                rule, dot_position + 1, charted_state.start_char_index, completed_state.end_char_index
+                charted_state.rule,
+                charted_state.dot_position + 1,
+                charted_state.start_char_index,
+                completed_state.end_char_index,
             )
 
             # enqueue the new state
-            chart.enqueue(advanced_state, completed_state.end_char_index)
+            chart.enqueue(advanced_state)
 
     def perform_regexp(self, text: str, start_index: int, regexp: str):
         part = text[start_index:]

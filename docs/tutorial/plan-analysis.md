@@ -10,8 +10,7 @@ The `InductionModule` analyzes one event at a time. It needs a model of its own,
 event_memory = PAMModule()
 induction_model = Model([event_memory, inferences, same_as])
 
-inductions = InductionModule(induction_model, event_memory)
-inductions.import_plan_analyzer_rules(path / "plan_analysis.pl")
+inductions = InductionModule(induction_model, event_memory, load_induction_rules(path / "plan_analysis.pl"))
 
 model = Model([facts, inferences, inductions, same_as, pronouns])
 ```

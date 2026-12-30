@@ -274,3 +274,27 @@ tester.run()
 ```
 
 The tester enters all sentences automatically and checks if the answer of the library is still right.
+
+## Create several systems
+
+An application may need more than one system, for example one for each dialog, or one for each test. Loading the grammars and the rules takes most of the time, and they are the same for each system. So load them once, and only create what changes: the modules that remember the dialog.
+
+```python
+# static: what the system knows about language and the world
+parser = BasicParser()
+parser.add_grammar_rules(get_read_grammar())
+write_rules = load_write_rules(get_en_us_write_grammar()) + load_write_rules(get_write_grammar())
+deduction_rules = load_rules(path / "intents.pl")
+
+
+def create_system():
+    # changing: what the system remembers of a single dialog
+    inferences = DeductionModule(deduction_rules)
+    model = Model([facts, inferences])
+    generator = BasicGenerator(model, write_rules)
+    ...
+```
+
+The functions `load_rules`, `load_induction_rules` and `load_write_rules` are in `vrel.dsl.load_rules`. Each module makes its own list of the rules, so a rule that one system learns (`learn_rule`) is unknown to the others. The systems share the parser itself, so don't add grammar rules to it for a single system. If a dialog can change the facts, create these inside the function as well.
+
+See `tests/integration/pam/create_system.py` for a complete example.

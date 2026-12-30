@@ -80,9 +80,7 @@ class TestStory(unittest.TestCase):
             ("John was hungry.", john, bill),
         ]:
             system = create_system()
-            system.enter(
-                SentenceRequest(start + " He walked over to Bill and asked him if he would give it to him.")
-            )
+            system.enter(SentenceRequest(start + " He walked over to Bill and asked him if he would give it to him."))
             self.assertEqual(system.get_output(), "OK")
 
             solver = Solver(system.model)
@@ -204,7 +202,9 @@ class TestStory(unittest.TestCase):
         That the man is a cop, was told in an earlier sentence
         """
         system = create_system()
-        system.enter(SentenceRequest("John walked over to a cop. John went through a red light and was pulled over by him."))
+        system.enter(
+            SentenceRequest("John walked over to a cop. John went through a red light and was pulled over by him.")
+        )
         self.assertEqual(system.get_output(), "OK")
         self.assertEqual(len(self.find_goals(system, "fine")), 1)
 
@@ -411,7 +411,9 @@ class TestStory(unittest.TestCase):
                 DialogTester(self, session, create_system()).run()
 
     football_or_paper = "John wanted to watch the football game, but he had a paper due the next day."
-    stereo_or_television = "John had just enough money to buy either a stereo or a television, but he only had enough money for one."
+    stereo_or_television = (
+        "John had just enough money to buy either a stereo or a television, but he only had enough money for one."
+    )
 
     def test_conflict(self):
         """
@@ -611,7 +613,9 @@ class TestStory(unittest.TestCase):
         """
         Stealing is only explained if John couldn't buy the same thing anymore
         """
-        money = "John had just enough money to buy either a stereo or a television, but he only had enough money for one."
+        money = (
+            "John had just enough money to buy either a stereo or a television, but he only had enough money for one."
+        )
         no_money = "Because he no longer had enough money left to buy one."
 
         for story, name, thing, answer in [
@@ -691,9 +695,7 @@ class TestStory(unittest.TestCase):
         start = "John wanted money. He got a gun and walked into the liquor store. "
 
         system = create_system()
-        system.enter(
-            SentenceRequest(start + "He told the owner he wanted some money. The owner gave John the money.")
-        )
+        system.enter(SentenceRequest(start + "He told the owner he wanted some money. The owner gave John the money."))
         have_gun, have_money = self.find_goals(system, "have")
         self.assertEqual(have_gun.outcome, FULFILLED)
         self.assertEqual(have_gun.outcome_plan.atom.arguments[0][0].predicate, "obtain")
@@ -720,7 +722,10 @@ class TestStory(unittest.TestCase):
         # there is no threat yet, but the gun makes it possible
         session = [
             [start, "OK"],
-            ["What were the consequences of John getting a gun?", "He had a weapon which enabled him to threaten someone."],
+            [
+                "What were the consequences of John getting a gun?",
+                "He had a weapon which enabled him to threaten someone.",
+            ],
         ]
         DialogTester(self, session, create_system()).run()
 

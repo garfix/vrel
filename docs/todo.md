@@ -1,6 +1,5 @@
 ## todo
 
-Speed up PAM tests.
 Create an interactive React application that shows the inner workings.
 
 TestDeductionModule veel tests uitgeschakeld

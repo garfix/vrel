@@ -94,3 +94,21 @@ class TestEarleyParser(unittest.TestCase):
             result.products[3].inline_str(),
             "s(np(noun(proper_noun(john 'john'))) vp(verb(loves 'loves') np(noun(proper_noun(mary 'mary')))))",
         )
+
+    def test_grammar_does_not_change(self):
+        """
+        A grammar can be shared, so parsing a sentence must not add rules to it
+        """
+        grammar = Grammar(
+            [
+                GrammarRule(
+                    RuleConstituent("s", ["P1"], POS_TYPE_RELATION),
+                    [RuleConstituent("yes", [], POS_TYPE_WORD_FORM)],
+                )
+            ]
+        )
+
+        result = EarleyParser().parse(grammar, "yes")
+
+        self.assertEqual(len(result.products), 1)
+        self.assertEqual(list(grammar.index.keys()), ["s"])

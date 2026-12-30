@@ -8,9 +8,6 @@ from .entity.ChartState import ChartState
 def extract_tree_roots(chart: Chart):
 
     gamma_state = chart.build_complete_gamma_state()
-    if not gamma_state.end_char_index in chart.completed_states:
-        return []
-
     gamma_nodes = create_trees_for_state(chart, gamma_state)
 
     # strip the gamma and delta nodes
@@ -63,8 +60,8 @@ def find_state_sequences(chart: Chart, parent_state: ChartState, end_char_index:
         return []
 
     sequences = []
-    for state in chart.completed_states[end_char_index]:
-        if state.rule.antecedent.equals(parent_state.rule.consequents[consequent_index]):
+    for state in chart.states[end_char_index]:
+        if state.is_complete() and state.rule.antecedent.equals(parent_state.rule.consequents[consequent_index]):
             if consequent_index == 0:
                 if state.start_char_index == parent_state.start_char_index:
                     sequences.append([state])

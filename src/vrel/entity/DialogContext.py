@@ -118,15 +118,17 @@ class DialogContext:
         other_participants: list[Id],
         reflexive: bool,
         solver: SomeSolver,
+        first_sentence: int = 0,
     ) -> list[DialogEntity]:
         """
         Finds the entities that have the features (atoms about `variable`), the most salient one first.
+        Only the mentions since `first_sentence` count.
         A reflexive pronoun refers to one of the other participants in its clause, any other phrase does not.
         """
         candidates = []
 
         for entity in self.entities:
-            if entity.get_saliency(self.sentence_number) == 0:
+            if entity.get_saliency(self.sentence_number, first_sentence) == 0:
                 continue
             if self.is_one_of(entity, other_participants) != reflexive:
                 continue
@@ -134,7 +136,7 @@ class DialogContext:
                 continue
             candidates.append(entity)
 
-        candidates.sort(key=lambda entity: entity.get_saliency(self.sentence_number), reverse=True)
+        candidates.sort(key=lambda entity: entity.get_saliency(self.sentence_number, first_sentence), reverse=True)
         return candidates
 
     def find_most_salient(self, entities: list[DialogEntity], first_sentence: int = 0) -> list[DialogEntity]:
@@ -152,19 +154,6 @@ class DialogContext:
             if saliency == highest:
                 most_salient.append(entity)
         return most_salient
-
-    def find_most_salient_in_answer(self, entities: list[DialogEntity]) -> list[DialogEntity]:
-        """
-        An answer continues its question, so only the mentions in these two sentences count.
-        If none of the entities is mentioned there, a pronoun would not be clear.
-        """
-        question = self.sentence_number - 1
-
-        for entity in entities:
-            if entity.get_saliency(self.sentence_number, question) > 0:
-                return self.find_most_salient(entities, question)
-
-        return []
 
     def is_one_of(self, entity: DialogEntity, ids: list[Id]) -> bool:
         for id in ids:

@@ -8,7 +8,7 @@ from vrel.entity.Relation import Parameter, Relation
 from vrel.interface import SomeModel
 from vrel.interface.SomeModule import SomeModule
 from vrel.entity.ExecutionContext import ExecutionContext
-from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser
+from vrel.dsl.load_rules import load_induction_rules
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
 from vrel.module.induction.StoryTeller import StoryTeller
@@ -27,7 +27,12 @@ class InductionModule(SomeModule):
     variable_generator: VariableGenerator
     induction_model: SomeModel
 
-    def __init__(self, induction_model: SomeModel, event_memory: PlainReadWriteModule) -> None:
+    def __init__(
+        self,
+        induction_model: SomeModel,
+        event_memory: PlainReadWriteModule,
+        plan_analyzer_rules: list[InductionRule] = [],
+    ) -> None:
         """
         event_memory: the module in the induction model that holds the event that is being analyzed.
         Its contents are replaced for each event, so it can't be the module that stores the facts of the story.
@@ -110,23 +115,13 @@ class InductionModule(SomeModule):
         # the analyzer contains data that need to persist between sentences
         self.plan_analyzer = PlanAnalyzer(induction_model, event_memory)
         self.fact_induction_rules = []
-        self.plan_analyzer_rules = []
+        self.plan_analyzer_rules = [*plan_analyzer_rules]
 
     def import_fact_induction_rules(self, path: str):
-        parser = SimpleInferenceRuleParser(path)
-        with open(path) as rule_file:
-            content = rule_file.read()
-            rules = parser.parse_induction_rules(content)
-            for rule in rules:
-                self.fact_induction_rules.append(rule)
+        self.fact_induction_rules.extend(load_induction_rules(path))
 
     def import_plan_analyzer_rules(self, path: str):
-        parser = SimpleInferenceRuleParser(path)
-        with open(path) as rule_file:
-            content = rule_file.read()
-            rules = parser.parse_induction_rules(content)
-            for rule in rules:
-                self.plan_analyzer_rules.append(rule)
+        self.plan_analyzer_rules.extend(load_induction_rules(path))
 
     # ('induce_facts', [body-atoms])
     def induce_facts(self, arguments: list, context: ExecutionContext) -> list[list]:
