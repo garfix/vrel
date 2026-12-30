@@ -57,6 +57,8 @@ s
 
 A character string like 'mary' matches a sequence of 4 tokens: `M`, `a`, `r` and `y`.
 
+The parser uses **look-ahead** for character strings: a rule that needs a word is only considered if that word is at the current position in the text. So a large lexicon doesn't fill the chart with words that aren't in the sentence.
+
 In stead of character strings, you can also use a regular expression like `/\w+/` or `/\d+/`.
 
 ```python

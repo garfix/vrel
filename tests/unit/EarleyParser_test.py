@@ -112,3 +112,37 @@ class TestEarleyParser(unittest.TestCase):
 
         self.assertEqual(len(result.products), 1)
         self.assertEqual(list(grammar.index.keys()), ["s"])
+
+    def test_look_ahead(self):
+        """
+        Words that are not in the text don't end up in the chart, and the word "s" doesn't predict the category s
+        """
+        grammar = Grammar(
+            [
+                # s() -> noun()+'s'
+                GrammarRule(
+                    RuleConstituent("s", [], POS_TYPE_RELATION),
+                    [
+                        RuleConstituent("noun", [], POS_TYPE_RELATION),
+                        RuleConstituent("s", [], POS_TYPE_WORD_FORM),
+                    ],
+                ),
+                GrammarRule(
+                    RuleConstituent("noun", [], POS_TYPE_RELATION), [RuleConstituent("cat", [], POS_TYPE_WORD_FORM)]
+                ),
+                GrammarRule(
+                    RuleConstituent("noun", [], POS_TYPE_RELATION), [RuleConstituent("dog", [], POS_TYPE_WORD_FORM)]
+                ),
+            ]
+        )
+
+        parser = EarleyParser()
+        self.assertEqual(len(parser.parse(grammar, "Cats").products), 1)
+
+        chart = parser.buildChart(grammar, "Cats")
+        rules = [str(state.rule) for states in chart.states for state in states]
+        self.assertTrue(any("'cat'" in rule for rule in rules))
+        self.assertFalse(any("'dog'" in rule for rule in rules))
+
+        # at the position of the "s" there is only the noun, and the sentence that needs the "s"
+        self.assertEqual([state.rule.antecedent.predicate for state in chart.states[3]], ["cat", "noun", "s"])

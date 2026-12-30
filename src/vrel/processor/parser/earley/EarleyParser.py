@@ -86,12 +86,12 @@ class EarleyParser:
                 # check if the entry is parsed completely
                 if not state.is_complete():
 
-                    # add all entries that have this abstract consequent as their antecedent
-                    self.predict(grammar_rules, chart, state)
-
-                    # if the current token in the sentence has this part-of-speech, then
-                    # we add a completed entry to the chart (part-of-speech => word)
-                    if i < charCount:
+                    next_consequent = state.rule.consequents[state.dot_position - 1]
+                    if next_consequent.position_type == POS_TYPE_RELATION:
+                        # add all entries that have this category as their antecedent
+                        self.predict(grammar_rules, chart, state)
+                    elif i < charCount:
+                        # add a completed entry to the chart for the word at this position
                         self.scan(chart, state)
                 else:
 
@@ -120,7 +120,8 @@ class EarleyParser:
         for rule in grammar_rules.find_rules(nextConsequent.predicate, len(next_consequent_variables)):
 
             predicted_state = ChartState(rule, 1, end_char_index, end_char_index)
-            chart.enqueue(predicted_state)
+            if self.can_continue(chart, predicted_state):
+                chart.enqueue(predicted_state)
 
     def scan(self, chart: Chart, state: ChartState):
         """
@@ -142,12 +143,9 @@ class EarleyParser:
                     # todo check if match regexp
                     self.add_scanned_state(chart, state, sub_word, sem)
 
-        # match a string constant over multiple tokens
+        # match a string constant over multiple tokens; the look-ahead has already checked that it is there
         if next_consequent.position_type == POS_TYPE_WORD_FORM:
-            found = self.read_word(chart.text, end_char_index, next_consequent.predicate)
-            if found:
-                word = next_consequent.predicate
-                self.add_scanned_state(chart, state, word, None)
+            self.add_scanned_state(chart, state, next_consequent.predicate, None)
 
     def create_semantic_function_for_scanned_state(self, word):
         return lambda: word
@@ -188,7 +186,22 @@ class EarleyParser:
             )
 
             # enqueue the new state
-            chart.enqueue(advanced_state)
+            if self.can_continue(chart, advanced_state):
+                chart.enqueue(advanced_state)
+
+    def can_continue(self, chart: Chart, state: ChartState) -> bool:
+        """
+        Look-ahead: a state that needs a word can only continue if that word is there.
+        Most rules of the lexicon are rejected here, so they don't end up in the chart
+        """
+        if state.is_complete():
+            return True
+
+        next_consequent = state.rule.consequents[state.dot_position - 1]
+        if next_consequent.position_type != POS_TYPE_WORD_FORM:
+            return True
+
+        return self.read_word(chart.text, state.end_char_index, next_consequent.predicate)
 
     def perform_regexp(self, text: str, start_index: int, regexp: str):
         part = text[start_index:]
@@ -200,5 +213,5 @@ class EarleyParser:
         return word
 
     def read_word(self, text: str, start_index: int, word: str):
-        part = text[start_index:].lower()
-        return part[: len(word)] == word
+        part = text[start_index : start_index + len(word)]
+        return part.lower() == word
