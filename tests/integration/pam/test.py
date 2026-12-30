@@ -77,14 +77,18 @@ class TestPAM(unittest.TestCase):
                 # original: John walked.
                 # CHANGED: a pronoun for John, because the question just mentioned him
                 ["How did John leave?", "He walked."],
-                # [
-                #     "Story from John's point of view",
-                #     "I needed to get some dough. So I got myself this gun, and I walked down to the liquor store. I told the shopkeeper that if he didn't let me have the money then I would shoot him. So he handed it over. Then he left.",
-                # ],
-                # [
-                #     "Story from the owner's point of view",
-                #     "I was minding the store when a man entered . He threatened me with a gun and demanded all the cash receipts. W ell. I didn't want to get hurt, so I gave him the money. Then he escaped.",
-                # ],
+                [
+                    "Tell the story from John's point of view.",
+                    # original: I needed to get some dough. So I got myself this gun, and I walked down to the liquor store. I told the shopkeeper that if he didn't let me have the money then I would shoot him. So he handed it over. Then I left.
+                    # CHANGED: the same content, in our own words
+                    "I needed to get some money, so I got a gun, and I walked to the liquor store, and I threatened the shopkeeper. So the shopkeeper gave me the money. I didn't want to get caught, so I left.",
+                ],
+                [
+                    "Tell the story from the owner's point of view.",
+                    # original: I was minding the store when a man entered. He threatened me with a gun and demanded all the cash receipts. Well. I didn't want to get hurt, so I gave him the money. Then he escaped.
+                    # CHANGED: the same content, in our own words
+                    "A man walked to the liquor store. He threatened me. I didn't want to get hurt, so I gave him the money. Then he left.",
+                ],
             ],
             [
                 # Inference (2.2 Sample story)
@@ -105,8 +109,18 @@ class TestPAM(unittest.TestCase):
                     # CHANGED: this is the same type of answer as "The shopkeeper didn't want to get hurt so ..."
                     "Bill wanted to keep his bicycle so he refused.",
                 ],
-                # ["Tell the story from John's point of view", "I wanted to get Bill's bicycle. So I walked over to him, and I asked him to hand it over. He told me that he wouldn't hand it over. So I asked him to sell It to me for five dollars. Then he told me that he wouldn't hand over his bicycle. I told him that If he didn't hand it over then I would break his arm. He handed over his bicycle."],
-                # ["Tell the story from Bill's point of view", "John came over. He asked me to give him my bicycle. I wanted to keep the bicycle, so I told him that I wouldn't give it to him. Then he offered to buy it for five bucks. I wanted to keep the bicycle , so I told him that I wouldn't give it to him . He told me that if I didn't give it to him then he would break my arm. I didn't want to get hurt. So I gave him my bicycle."],
+                [
+                    "Tell the story from John's point of view.",
+                    # original: I wanted to get Bill's bicycle. So I walked over to him, and I asked him to hand it over. He told me that he wouldn't hand it over. So I asked him to sell it to me for five dollars. Then he told me that he wouldn't hand over his bicycle. I told him that if he didn't hand it over then I would break his arm. He handed over his bicycle.
+                    # CHANGED: the same content, in our own words
+                    "I wanted to get Bill's bicycle, so I walked over to Bill, and I asked him to give me his bicycle, but he refused. So I offered him five dollars for it, but he refused. So I threatened to break his arm. So he gave me his bicycle.",
+                ],
+                [
+                    "Tell the story from Bill's point of view.",
+                    # original: John came over. He asked me to give him my bicycle. I wanted to keep the bicycle, so I told him that I wouldn't give it to him. Then he offered to buy it for five bucks. I wanted to keep the bicycle, so I told him that I wouldn't give it to him. He told me that if I didn't give it to him then he would break my arm. I didn't want to get hurt. So I gave him my bicycle.
+                    # CHANGED: the same content, in our own words
+                    "John walked over to me. He asked me to give him my bicycle. I wanted to keep my bicycle, so I refused. Then he offered me five dollars for it. I wanted to keep my bicycle, so I refused. Then he threatened to break my arm. I didn't want to get hurt, so I gave him my bicycle.",
+                ],
             ],
             [
                 # Inference (1.1 Introduction; 1.4 Goals)
@@ -204,7 +218,10 @@ class TestPAM(unittest.TestCase):
                 ],
                 # original: Willa walked to her automobile.
                 ["How did Willa get into her car?", "She walked to her car."],
-                # ["The story from Willa's point of view", "I wanted to get something to eat, but I didn't know where a restaurant was. So I picked up the Michelin Guide and I got into my car."],
+                [
+                    "Tell the story from Willa's point of view.",
+                    "I wanted to get something to eat, but I didn't know where a restaurant was. So I picked up the Michelin Guide, and I got into my car.",
+                ],
             ],
         ]
 

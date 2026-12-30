@@ -2,6 +2,7 @@ from vrel.core.functions.terms import bind_variables, has_variables
 from vrel.core.functions.unification import unification
 from vrel.core.functions.variables import generate_variables
 from vrel.entity.Atom import Atom
+from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
 from vrel.entity.Relation import Parameter, Relation
 from vrel.interface import SomeModel
@@ -10,6 +11,7 @@ from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.dsl.SimpleInferenceRuleParser import SimpleInferenceRuleParser
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
+from vrel.module.induction.StoryTeller import StoryTeller
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
 
 
@@ -93,6 +95,13 @@ class InductionModule(SomeModule):
                     Parameter("goal", list[Atom]),
                 ],
                 query_function=self.find_prevented_goal,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "tell_story",
+                parameters=[Parameter("request", list[Atom]), Parameter("narrator", Id), Parameter("steps", list[Atom])],
+                query_function=self.tell_story,
             )
         )
         self.rules = {}
@@ -196,6 +205,16 @@ class InductionModule(SomeModule):
             return []
 
         return [[None, [goal]]]
+
+    # ('tell_story', [narrate(Person)], narrator, steps)
+    def tell_story(self, arguments: list, context: ExecutionContext) -> list[list]:
+        narrator = arguments[0][0].arguments[0]
+        if not isinstance(narrator, Id):
+            return []
+        steps = StoryTeller(self.plan_analyzer, narrator, context).tell()
+        if len(steps) == 0:
+            return []
+        return [[None, narrator, steps]]
 
     def find_plan(self, arguments: list, context: ExecutionContext) -> list[list]:
         question, _ = arguments

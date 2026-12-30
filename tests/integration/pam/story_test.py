@@ -891,6 +891,41 @@ class TestStory(unittest.TestCase):
             with self.subTest(story=story, question=question):
                 DialogTester(self, [[story, "OK"], [question, answer]], create_system()).run()
 
+    def test_point_of_view(self):
+        """
+        A narrator only tells what they know, and only the goals that are their own
+        """
+        lost = "John was lost. He pulled over to a farmer standing by the side of the road. He asked him where he was."
+        race = "John wanted to win the stockcar race. Bill also wanted to win the stockcar race. "
+        race += "Before the race John cut Bill's ignition wire."
+        dragon = "John wanted to get the treasure, but it was guarded by a dragon. "
+        dragon += "John walked over to the treasure quietly."
+        for story, narrator, answer in [
+            # who wants to know something, doesn't know it yet
+            (
+                lost,
+                "John",
+                "I wanted to get someplace, but I didn't know where I was. So I drove over to the farmer, and I asked him where I was.",
+            ),
+            # the farmer doesn't know John's name
+            (lost, "the farmer", "A man drove over to me. He asked me where he was."),
+            # the goal that follows from a conflict comes after the goal that is in conflict
+            (
+                race,
+                "John",
+                "I wanted to win the race. I wanted to prevent Bill from racing, so I damaged his ignition wire.",
+            ),
+            # Bill does nothing, but his plan fails
+            (race, "Bill", "I wanted to win the race, but John damaged my ignition wire."),
+            # the dragon doesn't know that John was there
+            (dragon, "the dragon", "I wanted to keep the treasure, so I guarded the treasure."),
+            # Mary isn't in the story
+            (lost, "Mary", "I don't know."),
+        ]:
+            with self.subTest(story=story, narrator=narrator):
+                request = f"Tell the story from {narrator}'s point of view."
+                DialogTester(self, [[story, "OK"], [request, answer]], create_system()).run()
+
     def find_goals(self, system, predicate: str) -> list:
         goals = []
         for node in self.find_analyzer(system).nodes:

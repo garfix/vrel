@@ -28,6 +28,11 @@ def get_read_grammar():
             "syn": "story() -> decl(C1)",
             "sem": lambda decl: None,
         },
+        {"syn": "s() -> command()+'.'", "sem": lambda command: None},
+        {
+            "syn": "command() -> 'tell' 'the' 'story' 'from' obl:np(E1)+'\\'s' 'point' 'of' 'view'",
+            "sem": lambda np: Atom("intent_tell_story", [Atom("narrate", E1).mod(np)]),
+        },
         # question
         {
             "syn": "question() -> 'why' 'did' sub:np(E1) pred:vp(C1, E1)",

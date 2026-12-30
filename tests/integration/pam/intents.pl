@@ -61,3 +61,13 @@ intent_what_if_not(Question) :-
     ;
         out('unknown')
     ).
+
+
+intent_tell_story(Request) :-
+    resolve_anaphora(Request, Resolved, Unresolved),
+    (
+        tell_story(Resolved, Narrator, Steps),
+        out('story', Narrator, Steps)
+    ;
+        out('unknown')
+    ).

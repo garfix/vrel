@@ -6,6 +6,10 @@ I have a Claude Code Pro subscription which just costs $20 a month, I'm still ju
 
 The use of Claude made me happy. I was struggling for a long time to work out details and fix bugs. These are not the things I want to spend much time on but had to. This model just has me make design decisions and check results. I love this. It also changes the time planning of the project profoundly. I expected to need to work on PAM for another year (!)
 
+===
+
+Claude did the story telling! And it's great! I love how it referred to Reiter and Dale, a book that's in my book case and hoped to use one day.
+
 ## 2026-12-27
 
 Claude Opus 5.6 Medium finished the remaining test-questions from "John was lost". It understands my code, it wrote code in my own declarative language, and it even made a subtle but important change in the language. I'm still utterly baffled by this, but at the same time I realize that tool can be a great companion. It took Claude 15 minutes of compute time and this cost me $13.60 (which is fine).

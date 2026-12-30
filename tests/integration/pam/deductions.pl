@@ -61,6 +61,7 @@ resolve_noun(E1, 'bicycle') :- bicycle(E1).
 resolve_noun(E1, 'car') :- car(E1).
 resolve_noun(E1, 'treasure') :- treasure(E1).
 resolve_noun(E1, 'thermos') :- thermos(E1).
+resolve_noun(E1, 'ignition wire') :- ignition_wire(E1).
 resolve_noun(E1, 'license') :- license(E1).
 resolve_noun(E1, 'summons') :- summons(E1).
 resolve_noun(E1, 'summons') :- violation(E1).
@@ -163,3 +164,20 @@ provided(E1, G1, E2) :- married_to(E1, E2), provides(be_married(C1, E1, E2), G1)
 
 # what ends such a state
 end(C1, E1) :- die(C1, E1).
+
+
+# what someone sees, without taking part in it
+
+witness(E1, walk_to(C1, E2, E3)) :- owner(E1), liquor_store(E3).
+witness(E1, walk_away(C1, E2)) :- owner(E1).
+# what happens to your things
+witness(E1, damage(C1, E2, E3)) :- of(E3, E1).
+
+# the narrator of a story is "I", and not "he" or "she"
+
+narrator(E1) :- last_output('story', E1, Steps).
+other(E1) :- not(narrator(E1)).
+
+# an assumption: who is not called by name, doesn't know the others
+
+stranger(E1) :- narrator(E2), not(resolve_name(E2, Name)).

@@ -1,6 +1,13 @@
 from vrel.entity.Variable import Variable
 
 
+
+# each step starts with its link; the first one has nothing to link to
+def format_story(text: str) -> str:
+    sentences = text.strip(". ").split(". ")
+    return ". ".join(sentence[0].upper() + sentence[1:] for sentence in sentences) + "."
+
+
 def get_write_grammar():
     return [
         # sentences
@@ -41,6 +48,39 @@ def get_write_grammar():
             "if": "last_output('possible', Goal)",
             "post": lambda sentence: sentence[0].upper() + sentence[1:],
         },
+        {
+            "syn": "s() -> steps(Steps)",
+            "if": "last_output('story', Narrator, Steps)",
+            "post": format_story,
+        },
+        {
+            "syn": "steps(Steps) -> step(Steps)",
+            "list_element": Variable("Steps"),
+            "list_combine": lambda steps: "".join(steps),
+        },
+        {"syn": "step(Step) -> link(Link) content(Content)", "if": "Step = step(Link, Content)"},
+        # how the step is related to the one before it
+        {"syn": "link(Link) -> ', so'", "if": "equals(Link, 'purpose')"},
+        {"syn": "link(Link) -> '. So'", "if": "equals(Link, 'solution')"},
+        {"syn": "link(Link) -> '. So'", "if": "equals(Link, 'result')"},
+        {"syn": "link(Link) -> ', but'", "if": "equals(Link, 'obstacle')"},
+        {"syn": "link(Link) -> ', and'", "if": "equals(Link, 'continuation')"},
+        {"syn": "link(Link) -> '. Then'", "if": "equals(Link, 'succession')"},
+        {"syn": "link(Link) -> '.'", "if": "equals(Link, 'none')"},
+        {
+            "syn": "content(Content) -> sub:desc(E1) 'wanted' 'to' 'prevent' obj:desc_object(E2) 'from' 'racing'",
+            "if": "Content = goal(E1, Goal), Goal = not(race(C1, E2, E3))",
+        },
+        {"syn": "content(Content) -> goal(Goal)", "if": "Content = goal(Holder, Goal)"},
+        {
+            "syn": "content(Content) -> sub:desc(E1) 'didn\\'t' 'know' 'where' 'a' 'restaurant' 'was'",
+            "if": "Content = not(know(C1, E1, location('restaurant')))",
+        },
+        {
+            "syn": "content(Content) -> sub:desc(E1) 'didn\\'t' 'know' 'where' was(E1)",
+            "if": "Content = not(know(C1, E1, location(E2)))",
+        },
+        {"syn": "content(Content) -> act(Content)"},
         {
             "syn": "s() -> 'I don\\'t know.'",
             "if": "last_output('unknown')",
@@ -155,6 +195,47 @@ def get_write_grammar():
         },
         # goals
         {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' 'something' 'to' 'eat'",
+            "if": "Goal = not(hungry(Event, E1))",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' 'the' 'treasure'",
+            "if": "Goal = have(Event, E1, E2), treasure(E2)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'win' 'the' 'race'",
+            "if": "Goal = win(Event, E1, E2)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'see' 'the' literal(Noun)",
+            "if": "Goal = see(Event, E1, E2), resolve_noun(E2, Noun)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'pass' literal(Noun)",
+            "if": "Goal = pass(Event, E1, E2), resolve_noun(E2, Noun)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'pass' 'the' 'course'",
+            "if": "Goal = pass(Event, E1, E2)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'needed' 'more' literal(R1)",
+            "if": "Goal = have_more(Event, R1, E1)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'fine' obj:desc_object(E2)",
+            "if": "Goal = fine(Event, E1, E2)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'have' 'the' 'tickets'",
+            "if": "Goal = receive(Event, E1, E2, E3)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'drink' 'hot' 'coffee' whenever(E1)",
+            "if": "Goal = whenever(drink(Event, E1, E2))",
+        },
+        {"syn": "whenever(E1) -> 'whenever' sub:desc(E1) 'wanted' 'to'"},
+        {
             "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'know' 'where' 'a' 'restaurant' 'was'",
             "if": "Goal = know(Event, E1, location('restaurant'))",
         },
@@ -196,6 +277,10 @@ def get_write_grammar():
         {
             "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'get' obj:possession(E2)",
             "if": "Goal = have(Event, E1, E2), bicycle(E2)",
+        },
+        {
+            "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'have' 'a' literal(Noun)",
+            "if": "Goal = have(Event, E1, Noun), resolve_noun(E2, Noun)",
         },
         {
             "syn": "goal(Goal) -> sub:desc(E1) 'wanted' 'to' 'keep' obj:possession(E2)",
@@ -296,13 +381,51 @@ def get_write_grammar():
             "syn": "tell(sub:E1, E2, E3) -> 'tell' obj:desc_object(E2) iobj:desc_indirect_object(E3)",
         },
         # subjects
+        # story, told by one of the persons in it
+        {"syn": "hand_over(sub:E1, E2, E3) -> 'give' iobj:desc_object(E2) obj:possession(E3)"},
+        {"syn": "body_part(E1) -> 'my' 'arm'", "if": "narrator(E1)"},
+        {"syn": "body_part(E1) -> 'his' 'arm'"},
+        {"syn": "act(Act) -> sub:desc(E1) 'got' 'a' 'gun'", "if": "Act = obtain(C1, E1, 'gun')"},
+        {"syn": "act(Act) -> sub:desc(E1) 'got' 'into' obj:possession(E2)", "if": "Act = walk_to(C1, E1, E2), car(E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'walked' 'to' obl:desc_object(E2)", "if": "Act = walk_to(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'threatened' obj:desc_object(E2)", "if": "Act = threaten(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'gave' iobj:desc_object(E2) 'the' 'money'", "if": "Act = comply(C1, E1, E2, 'money')"},
+        {"syn": "act(Act) -> sub:desc(E1) 'left'", "if": "Act = walk_away(C1, E1)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'walked' 'over' 'to' obl:desc_object(E2)", "if": "Act = approach(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'asked' obj:desc_object(E2) 'to' hand_over(E2, E1, E3)", "if": "Act = request(C1, E1, E2, E3)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'refused'", "if": "Act = decline(C1, E1, E2, E3)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'offered' iobj:desc_object(E2) 'five' 'dollars' 'for' 'it'", "if": "Act = bargain(C1, E1, E2, E3)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'threatened' 'to' 'break' body_part(E2)", "if": "Act = force(C1, E1, E2, E3)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'gave' iobj:desc_object(E2) obj:possession(E3)", "if": "Act = yield(C1, E1, E2, E3)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'picked' 'up' 'the' 'Michelin' 'Guide'", "if": "Act = take(C1, E1, E2), michelin_guide(E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'damaged' obj:possession(E2)", "if": "Act = damage(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'did' 'it' 'quietly'", "if": "Act = keep_quiet(C1, E1)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'watched' 'the' literal(Noun)", "if": "Act = watch(C1, E1, E2), resolve_noun(E2, Noun)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'watched' 'television'", "if": "Act = watch(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'wrote' 'the' 'paper'", "if": "Act = write(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'bought' 'a' literal(Noun)", "if": "Act = buy(C1, E1, Noun)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'stole' 'a' literal(Noun)", "if": "Act = steal(C1, E1, Noun)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'asked' 'for' 'an' 'extension'", "if": "Act = extend_deadline(C1, E1)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'took' 'a' 'second' 'job'", "if": "Act = earn(C1, E1)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'pulled' obj:desc_object(E2) 'over'", "if": "Act = stop(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'offered' iobj:desc_object(E2) 'a' 'couple' 'of' 'tickets'", "if": "Act = dissuade(C1, E1, E2, E3)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'guarded' obj:possession(E2)", "if": "Act = protect(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'took' 'them'", "if": "Act = accept(C1, E1, E2, E3)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'drove' 'over' 'to' obl:desc_object(E2)", "if": "Act = use_vehicle(C1, E1, E2)"},
+        {"syn": "act(Act) -> sub:desc(E1) 'asked' obj:desc_object(E2) iobj:desc_indirect_object(E3)", "if": "Act = ask(C1, E1, E2, E3)"},
+        {"syn": "desc(E1) -> 'I'", "if": "narrator(E1)"},
         {
             "syn": "desc(E1) -> 'she'",
-            "if": "check_pronoun(E1, E2, female(E2))",
+            "if": "check_pronoun(E1, E2, (female(E2), other(E2)))",
         },
         {
             "syn": "desc(E1) -> 'he'",
-            "if": "check_pronoun(E1, E2, male(E2))",
+            "if": "check_pronoun(E1, E2, (male(E2), other(E2)))",
+        },
+        {
+            # someone the narrator doesn't know
+            "syn": "desc(E1) -> 'a' 'man'",
+            "if": "stranger(E1), male(E1)",
         },
         {
             "syn": "desc(E1) -> literal(Name)",
@@ -317,15 +440,29 @@ def get_write_grammar():
             "if": "owner(E1)",
         },
         {
-            "syn": "desc(E1) -> 'they'",
+            "syn": "desc(E1) -> 'the' 'cop'",
+            "if": "cop(E1)",
         },
         {
+            "syn": "desc(E1) -> 'the' 'dragon'",
+            "if": "dragon(E1)",
+        },
+        {
+            "syn": "desc(E1) -> 'they'",
+        },
+        {"syn": "desc_object(E1) -> 'me'", "if": "narrator(E1)"},
+        {
             "syn": "desc_object(E1) -> 'her'",
-            "if": "check_pronoun(E1, E2, female(E2))",
+            "if": "check_pronoun(E1, E2, (female(E2), other(E2)))",
         },
         {
             "syn": "desc_object(E1) -> 'him'",
-            "if": "check_pronoun(E1, E2, male(E2))",
+            "if": "check_pronoun(E1, E2, (male(E2), other(E2)))",
+        },
+        {
+            # someone the narrator doesn't know
+            "syn": "desc_object(E1) -> 'a' 'man'",
+            "if": "stranger(E1), male(E1)",
         },
         {
             "syn": "desc_object(E1) -> literal(Name)",
@@ -348,6 +485,14 @@ def get_write_grammar():
             "if": "dragon(E1)",
         },
         {
+            "syn": "desc_object(E1) -> 'the' 'cop'",
+            "if": "cop(E1)",
+        },
+        {
+            "syn": "desc_object(E1) -> 'the' 'treasure'",
+            "if": "treasure(E1)",
+        },
+        {
             "syn": "desc_object(E1) -> 'someone'",
         },
         # possessions
@@ -356,16 +501,25 @@ def get_write_grammar():
             "if": "of(E1, E2), resolve_noun(E1, Noun)",
         },
         {
+            "syn": "possession(E1) -> 'the' literal(Noun)",
+            "if": "resolve_noun(E1, Noun)",
+        },
+        {"syn": "possessor(E1, Noun) -> 'my'", "if": "narrator(E1)"},
+        {
             "syn": "possessor(E1, Noun) -> 'his'",
             # the reader looks for someone who owns such a thing
-            "if": "check_pronoun(E1, E2, (male(E2), owns(E2, Noun)))",
+            "if": "check_pronoun(E1, E2, (male(E2), other(E2), owns(E2, Noun)))",
         },
         {
             "syn": "possessor(E1, Noun) -> 'her'",
-            "if": "check_pronoun(E1, E2, (female(E2), owns(E2, Noun)))",
+            "if": "check_pronoun(E1, E2, (female(E2), other(E2), owns(E2, Noun)))",
         },
         {
             "syn": "possessor(E1, Noun) -> possessor_name(E1)",
+        },
+        {
+            "syn": "named_possession(E1) -> 'my' literal(Noun)",
+            "if": "of(E1, E2), narrator(E2), resolve_noun(E1, Noun)",
         },
         {
             "syn": "named_possession(E1) -> possessor_name(E2) literal(Noun)",

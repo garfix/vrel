@@ -303,3 +303,57 @@ The answer to "why?" is a list of one or more reasons, and works the same way. T
 ```
 
 Use this only if there are no other reasons. The condition applies if one of the reasons matches, and the others are then left out.
+
+## Tell the story
+
+The story can also be retold by one of the people in it. The technique is described in [Telling a story](../techniques/telling-a-story.md). Read the request, and give the narrator as the argument of an atom:
+
+```python
+{
+    "syn": "command() -> 'tell' 'the' 'story' 'from' obl:np(E1)+'\\'s' 'point' 'of' 'view'",
+    "sem": lambda np: Atom("intent_tell_story", [Atom("narrate", E1).mod(np)]),
+},
+```
+
+`tell_story` finds the steps of the story. It fails if the narrator has nothing to tell:
+
+    intent_tell_story(Request) :-
+        resolve_anaphora(Request, Resolved, Unresolved),
+        (
+            tell_story(Resolved, Narrator, Steps),
+            out('story', Narrator, Steps)
+        ;
+            out('unknown')
+        ).
+
+People know what they take part in. Use the deduction `witness` (optional) for what else they know:
+
+    # the owner sees who enters the store
+    witness(E1, walk_to(C1, E2, E3)) :- owner(E1), liquor_store(E3).
+
+Each step has the form `step(Relation, Content)`. The relation is one of `none`, `purpose`, `obstacle`, `solution`, `result`, `continuation` and `succession`. The content is one of these:
+
+| Content              | Meaning                             |
+| -------------------- | ----------------------------------- |
+| `goal(Person, [...])` | the narrator had this goal         |
+| `not(know(...))`     | the narrator didn't know this       |
+| any other atom       | the content of a plan, like `decline(...)` |
+
+The write grammar turns these into text. Every plan and goal that can be told needs a rule:
+
+```python
+{"syn": "step(Step) -> link(Link) content(Content)", "if": "Step = step(Link, Content)"},
+{"syn": "link(Link) -> ', so'", "if": "equals(Link, 'purpose')"},
+{"syn": "act(Act) -> sub:desc(E1) 'refused'", "if": "Act = decline(C1, E1, E2, E3)"},
+```
+
+The narrator is "I", and never "he". Tell this to `check_pronoun`:
+
+    # in deductions.pl
+    narrator(E1) :- last_output('story', E1, Steps).
+    other(E1) :- not(narrator(E1)).
+
+```python
+{"syn": "desc(E1) -> 'I'", "if": "narrator(E1)"},
+{"syn": "desc(E1) -> 'he'", "if": "check_pronoun(E1, E2, (male(E2), other(E2)))"},
+```

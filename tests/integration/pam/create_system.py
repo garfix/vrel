@@ -51,7 +51,7 @@ def create_system():
 
     # define the system
 
-    parser = BasicParser(sentence_categories=["decl", "question"])
+    parser = BasicParser(sentence_categories=["decl", "question", "command"])
     parser.add_grammar_rules(get_read_grammar())
 
     composer = SemanticComposer()
