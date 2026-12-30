@@ -13,5 +13,8 @@ class SomeSameAsHandler:
     def get_same_as(self, id: Id) -> list[int | str]:
         pass
 
+    def same_as(self, id1: Id, id2: Id) -> bool:
+        pass
+
     def clear_cache(self):
         pass

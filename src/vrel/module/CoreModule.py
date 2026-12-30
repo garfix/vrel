@@ -1,4 +1,5 @@
 from vrel.core.functions.terms import bind_variables
+from vrel.core.functions.are_equal import are_equal
 from vrel.core.functions.unification import unification
 from vrel.core.functions.variables import reify
 from vrel.entity.Atom import Atom
@@ -305,7 +306,7 @@ class CoreModule(SomeModule):
             if isinstance(e2, Variable):
                 return [[e1, e1]]
 
-        if e1 == e2:
+        if are_equal(e1, e2, self.same_as_handler):
             return [[e1, e2]]
         return []
 
@@ -324,7 +325,7 @@ class CoreModule(SomeModule):
             if isinstance(e2, Variable):
                 return [[e1, e1]]
 
-        if e1 != e2:
+        if not are_equal(e1, e2, self.same_as_handler):
             return [[e1, e2]]
         return []
 
@@ -677,7 +678,7 @@ class CoreModule(SomeModule):
 
         term1 = arguments[0]
         term2 = arguments[1]
-        binding = unification(term1, term2, {})
+        binding = unification(term1, term2, {}, self.same_as_handler)
         return BindingResult([] if binding is None else [binding])
 
     # ('find_all', variable-name, body-atoms, result-variable)

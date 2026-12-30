@@ -30,7 +30,7 @@ There are several standard modules that provide a variety of functionalities:
 - The **DeductionModule** lets you include deduction rules in a (stripped-down) Prolog format.
 - The **InductionModule** lets you include induction rules to build goal chains
 - The **GrammarModule** lets you create new grammar rules in a dialog (a rare thing to do)
-- The **SameAsModule** lets you treat different id's as the same in queries
+- The **SameAsModule** lets you treat different id's as the same entity: store `same_as(id1, id2)`. See [Identity: theory](../techniques/identity.md)
 - The **PronounModule** lets you keep track of the saliency of entities, as needed by pronoun resolution
 
 ## The model

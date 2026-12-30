@@ -59,7 +59,7 @@ class DeductionModule(SomeModule):
         head = generate_variables(rule.head.arguments, self.variable_generator, variable_map)
         body = [generate_variables(atom, self.variable_generator, variable_map) for atom in rule.body]
 
-        rule_binding = unification(head, arguments, binding)
+        rule_binding = unification(head, arguments, binding, self.same_as_handler)
         if rule_binding is None:
             return []
 

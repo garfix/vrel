@@ -74,14 +74,12 @@ class Solver(SomeSolver):
         results = []
 
         for relation in relations:
-            # create variants of bound arguments with same (same_as) id's
-            for same_as_variant in self.model.same_as_handler.get_same_as_variants(bound_arguments, relation):
-                out_bindings = self.find_relation_values(relation, same_as_variant, binding)
+            out_bindings = self.find_relation_values(relation, bound_arguments, binding)
 
-                # deduplicate results
-                for out_binding in out_bindings:
-                    if out_binding not in results:
-                        results.append(out_binding)
+            # deduplicate results
+            for out_binding in out_bindings:
+                if out_binding not in results:
+                    results.append(out_binding)
 
         return results
 
@@ -109,7 +107,9 @@ class Solver(SomeSolver):
                         f"The number of arguments in the results of '{predicate}' is {str(len(out_values[0]))} and should be {len(bound_arguments)}"
                     )
 
-            out_bindings = tuple_results_to_bindings(predicate, bound_arguments, out_values, binding)
+            out_bindings = tuple_results_to_bindings(
+                predicate, bound_arguments, out_values, binding, self.model.get_same_as_handler()
+            )
 
         else:
             raise Exception("The result of '" + predicate + "' should be a list")

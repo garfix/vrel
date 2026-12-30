@@ -147,3 +147,17 @@ Compare this signature to an SQL insert query:
 ```sql
 INSERT INTO `table` (`column1`, `column2`) VALUES (`value1`, `value2`);
 ```
+
+## Several ids for one entity
+
+If the model has a `SameAsModule`, an entity can have several ids, while the database knows just one of them. The `select` method of a module takes care of this: it tries all ids of the entity. So use `self.select(...)` in the query functions of a module, and not `self.data_source.select(...)`.
+
+If a query function compares ids itself, use `are_equal` instead of `==`:
+
+```python
+from vrel.core.functions.are_equal import are_equal
+
+if are_equal(id1, id2, self.same_as_handler):
+```
+
+The technique is described in [Identity: theory](../techniques/identity.md).

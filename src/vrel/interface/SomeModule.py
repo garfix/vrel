@@ -3,12 +3,15 @@ from abc import ABC, abstractmethod
 from vrel.entity.Id import Id
 from vrel.entity.Relation import Relation
 from vrel.interface.SomeDataSource import SomeDataSource
+from vrel.interface.SomeSameAsHandler import SomeSameAsHandler
 
 
 class SomeModule(ABC):
 
     relations: dict
     data_source: SomeDataSource
+    # knows which ids are the same entity; it is set by the model
+    same_as_handler: SomeSameAsHandler | None = None
 
     def __init__(self) -> None:
         self.relations = {}
@@ -20,8 +23,16 @@ class SomeModule(ABC):
         return self.relations[predicate] if predicate in self.relations else None
 
     def select(self, relation: Relation, columns: list[str], values: list[str]):
-        values = self.data_source.select(relation.predicate, columns, values)
-        return [self.hydrate(relation, columns, row) for row in values]
+        # a data source only knows its own ids, so try all ids of the entities
+        variants = [values]
+        if self.same_as_handler is not None:
+            variants = self.same_as_handler.get_same_as_variants(values, relation)
+
+        rows = []
+        for variant in variants:
+            for row in self.data_source.select(relation.predicate, columns, variant):
+                rows.append(self.hydrate(relation, columns, row))
+        return rows
 
     def select_column(self, relation: Relation, columns: list[str], values: list[str]):
         values = self.select(relation, columns, values)

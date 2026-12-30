@@ -1,5 +1,10 @@
 ## todo
 
+- id handling in de PlanAnalyzer optimize (x in ids)?
+  - zoek op ids in module/induction
+- populate / InductionModule optimize
+- moet ik een apart Model aanmaken in de test?
+
 Create an interactive React application that shows the inner workings.
 
 TestDeductionModule veel tests uitgeschakeld

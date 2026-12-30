@@ -1,3 +1,4 @@
+from vrel.core.functions.are_equal import are_equal
 from .create_records_3v import create_records_3v
 from vrel.core.constants import AUTO
 from vrel.entity.Atom import Atom
@@ -300,7 +301,7 @@ class CooperModule(SomeModule):
 
         value1, value2, _ = arguments
 
-        if value1 != value2:
+        if not are_equal(value1, value2, self.same_as_handler):
             return [[None, None, "true"]]
         else:
             return [[None, None, "false"]]

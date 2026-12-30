@@ -47,7 +47,7 @@ class PlainReadWriteModule(SomeModule):
 
         results = []
         for atom in self.atoms[relation.predicate]:
-            u = unification(atom, a, {})
+            u = unification(atom, a, {}, self.same_as_handler)
             if u is not None:
                 results.append(u)
 

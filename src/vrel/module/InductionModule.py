@@ -134,7 +134,7 @@ class InductionModule(SomeModule):
             variable_map = {}
             antecedent = generate_variables(rule.antecedent, self.variable_generator, variable_map)
             consequent = [generate_variables(atom, self.variable_generator, variable_map) for atom in rule.consequent]
-            binding = unification(antecedent, atoms, {})
+            binding = unification(antecedent, atoms, {}, self.same_as_handler)
             if binding is not None:
                 bound_consequent = bind_variables(consequent, binding)
                 context.solver.write_atoms(bound_consequent)

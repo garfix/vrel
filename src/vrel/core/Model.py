@@ -43,6 +43,9 @@ class Model(SomeModel):
                 # todo: fix this hack
                 module.model = self
 
+        for module in self.modules:
+            module.same_as_handler = self.same_as_handler
+
         if stack_overflow_handler:
             self.stack_overflow_handler = stack_overflow_handler
         else:

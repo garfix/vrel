@@ -1,9 +1,12 @@
 from vrel.core.functions.terms import bind_variables
 from vrel.core.functions.unification import unification
 from vrel.entity.Variable import Variable
+from vrel.interface.SomeSameAsHandler import SomeSameAsHandler
 
 
-def tuple_results_to_bindings(predicate: str, arguments: list, results: list, binding: dict) -> list[dict]:
+def tuple_results_to_bindings(
+    predicate: str, arguments: list, results: list, binding: dict, same_as_handler: SomeSameAsHandler
+) -> list[dict]:
     """
     Converts results into a list of bindings
     If a result has some variable in different positions, make sure the values at the positions do not conflict
@@ -27,7 +30,7 @@ def tuple_results_to_bindings(predicate: str, arguments: list, results: list, bi
 
             if isinstance(arg, Variable):
 
-                u = unification(arg, result_arg, checked_result)
+                u = unification(arg, result_arg, checked_result, same_as_handler)
                 if u is None:
                     conflict = True
                 else:

@@ -10,6 +10,13 @@ The use of Claude made me happy. I was struggling for a long time to work out de
 
 Claude did the story telling! And it's great! I love how it referred to Reiter and Dale, a book that's in my book case and hoped to use one day.
 
+===
+
+I'm asking Claude to optimize the code, because the tests now amounted to 19s.
+
+- Claude found some bugs in my Earley parser implementation, and fixing them made it faster.
+- Claude completely rewrote the identity handling code
+
 ## 2026-12-27
 
 Claude Opus 5.6 Medium finished the remaining test-questions from "John was lost". It understands my code, it wrote code in my own declarative language, and it even made a subtle but important change in the language. I'm still utterly baffled by this, but at the same time I realize that tool can be a great companion. It took Claude 15 minutes of compute time and this cost me $13.60 (which is fine).

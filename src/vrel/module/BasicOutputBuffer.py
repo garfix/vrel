@@ -40,7 +40,7 @@ class BasicOutputBuffer(SomeModule):
         out = self.output[-1]
         if len(out) != len(values):
             return []
-        if unification(out, values, {}) is not None:
+        if unification(out, values, {}, self.same_as_handler) is not None:
             return [out]
         return []
 
