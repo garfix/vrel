@@ -2,7 +2,6 @@ import pathlib
 import tempfile
 import unittest
 
-from vrel.core.Model import Model
 from vrel.core.constants import DISJUNCTION, E1, E2
 from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
@@ -284,7 +283,7 @@ class TestDSL(unittest.TestCase):
             parser.parse_induction_rules("a(1) => b(1).\na(2) => .")
 
     def test_error_in_file(self):
-        inductions = InductionModule(Model([]), PlainReadWriteModule())
+        inductions = InductionModule(PlainReadWriteModule(), [])
 
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "rules.pl"

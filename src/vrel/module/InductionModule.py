@@ -1,3 +1,4 @@
+from vrel.core.Model import Model
 from vrel.core.functions.terms import bind_variables, has_variables
 from vrel.core.functions.unification import unification
 from vrel.core.functions.variables import generate_variables
@@ -5,7 +6,6 @@ from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
 from vrel.entity.Relation import Parameter, Relation
-from vrel.interface import SomeModel
 from vrel.interface.SomeModule import SomeModule
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.dsl.load_rules import load_induction_rules
@@ -25,21 +25,19 @@ class InductionModule(SomeModule):
     fact_induction_rules: list[InductionRule]
     plan_analyzer_rules: list[InductionRule]
     variable_generator: VariableGenerator
-    induction_model: SomeModel
 
     def __init__(
         self,
-        induction_model: SomeModel,
         event_memory: PlainReadWriteModule,
+        knowledge: list[SomeModule],
         plan_analyzer_rules: list[InductionRule] = [],
     ) -> None:
         """
-        event_memory: the module in the induction model that holds the event that is being analyzed.
+        event_memory: the module that holds the event that is being analyzed.
         Its contents are replaced for each event, so it can't be the module that stores the facts of the story.
+        knowledge: the other modules that are needed to analyze an event, like the deductions and the same-as relations
         """
         super().__init__()
-
-        self.induction_model = induction_model
 
         self.add_relation(
             Relation("induce_facts", parameters=[Parameter("body", list[Atom])], query_function=self.induce_facts)
@@ -113,6 +111,8 @@ class InductionModule(SomeModule):
         self.variable_generator = VariableGenerator("ID")
 
         # the analyzer contains data that need to persist between sentences
+        # it has a model of its own, because a rule must be matched with a single event, not with all facts of the story
+        induction_model = Model([event_memory, *knowledge])
         self.plan_analyzer = PlanAnalyzer(induction_model, event_memory)
         self.fact_induction_rules = []
         self.plan_analyzer_rules = [*plan_analyzer_rules]

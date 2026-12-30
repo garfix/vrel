@@ -34,14 +34,11 @@ class Model(SomeModel):
         self.modules = [CoreModule(), BasicOutputBuffer()]
 
         self.same_as_handler = DummySameAsHandler()
-        # self.pronoun_handler = DummyPronounHandler()
 
         for module in modules:
             self.modules.append(module)
             if isinstance(module, SomeSameAsHandler):
                 self.same_as_handler = module
-                # todo: fix this hack
-                module.model = self
 
         for module in self.modules:
             module.same_as_handler = self.same_as_handler

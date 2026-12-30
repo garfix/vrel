@@ -4,13 +4,11 @@ This page shows how to let an application find the plans and goals of the people
 
 ## Set up the module
 
-The `InductionModule` analyzes one event at a time. It needs a model of its own, with a module that holds that event: the event memory. This must not be the module that stores the facts of the story, because its contents are replaced for each event.
+The `InductionModule` analyzes one event at a time. It needs a module that holds that event: the event memory. This must not be the module that stores the facts of the story, because its contents are replaced for each event. The second argument lists the modules with the knowledge that is needed to analyze an event: the deductions and the `same_as` relations. From these modules and the event memory, the `InductionModule` creates a model of its own: the induction model.
 
 ```python
 event_memory = PAMModule()
-induction_model = Model([event_memory, inferences, same_as])
-
-inductions = InductionModule(induction_model, event_memory, load_induction_rules(path / "plan_analysis.pl"))
+inductions = InductionModule(event_memory, [inferences, same_as], load_induction_rules(path / "plan_analysis.pl"))
 
 model = Model([facts, inferences, inductions, same_as, pronouns])
 ```

@@ -2,20 +2,17 @@ from itertools import product
 import json
 from typing import Set
 
-from vrel.core.Logger import Logger
 from vrel.core.constants import E1, E2, SAME_AS
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
 from vrel.entity.Relation import Parameter, Relation
 from vrel.entity.Variable import Variable
-from vrel.interface.SomeModel import SomeModel
 from vrel.interface.SomeSameAsHandler import SomeSameAsHandler
 from vrel.module.SqliteMemoryModule import SqliteMemoryModule
 
 
 class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
 
-    model: SomeModel
     id_variants: dict
 
     def __init__(self) -> None:
@@ -27,27 +24,16 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
             Relation(
                 SAME_AS,
                 parameters=[Parameter("id1", None), Parameter("id2", None)],
-                query_function=self.same_as_read,
-                write_function=self.same_as_write,
+                query_function=self.read_same_as,
+                write_function=self.write_same_as,
             )
         )
 
-    def same_as_read(self, arguments: list, context: ExecutionContext) -> list[list]:
+    def read_same_as(self, arguments: list, context: ExecutionContext) -> list[list]:
         term1, term2 = arguments
 
         if isinstance(term1, Variable) and isinstance(term2, Variable):
-            same_as = self.get_relation(SAME_AS)
-            results = self.select(same_as, ["id1", "id2"], [term1, term2])
-
-            hydrated = []
-            for result in results:
-                row = []
-                for e in result:
-                    data = json.loads(e)
-                    row.append(Id(data["id"], data["type"]))
-                hydrated.append(row)
-
-            return hydrated
+            return self.read_all()
 
         handler = context.model.get_same_as_handler()
         if handler and handler.same_as(term1, term2):
@@ -55,7 +41,22 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
         else:
             return []
 
-    def same_as_write(self, arguments: list, context: ExecutionContext) -> list[list]:
+    # all pairs of ids that are stored in this module
+    def read_all(self) -> list[list]:
+        same_as = self.get_relation(SAME_AS)
+        results = self.select(same_as, ["id1", "id2"], [E1, E2])
+
+        hydrated = []
+        for result in results:
+            row = []
+            for e in result:
+                data = json.loads(e)
+                row.append(Id(data["id"], data["type"]))
+            hydrated.append(row)
+
+        return hydrated
+
+    def write_same_as(self, arguments: list, context: ExecutionContext) -> list[list]:
 
         dehydrated = [json.dumps({"id": id.id, "type": id.type}) for id in arguments]
         return self.write(dehydrated, context)
@@ -93,15 +94,8 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
         return id2 in self.get_same_as(id1)
 
     def build_cache(self):
-        relations = self.model.find_relations(SAME_AS)
-        if len(relations) == 0:
-            return [id]
-
         self.id_variants = {}
-
-        relation = relations[0]
-        context = ExecutionContext(relation, None, self.model, Logger())
-        results = relation.query_function([E1, E2], context)
+        results = self.read_all()
 
         # print("** RESULTS", results)
 
