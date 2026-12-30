@@ -1,7 +1,8 @@
 from vrel.core.Solver import Solver
-from vrel.core.functions.id_unification import id_unification
+from vrel.core.functions.are_equal import are_equal
 from vrel.core.functions.terms import bind_variables
-from vrel.core.functions.variables import generate_constants, reify_variable
+from vrel.core.functions.unification import unification
+from vrel.core.functions.variables import generate_constants, ids_to_variables, reify_variable
 from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
@@ -176,12 +177,10 @@ class PlanAnalyzer:
         context: ExecutionContext,
     ) -> Prediction | None:
 
-        constants = self.without_ids(subject_binding)
         consequent = rule.consequent
         if is_failure(rule):
             consequent = [Atom("goal", Variable("Holder"), *consequent[0].arguments)]
-        fact_bindings = match_all(consequent, make_query(fact), constants, self.induction_model, self.event_memory)
-        fact_binding = self.find_identical(subject_binding, fact_bindings, context)
+        fact_binding = self.find_match(consequent, make_query(fact), subject_binding, context)
         if fact_binding is None:
             return None
 
@@ -210,8 +209,8 @@ class PlanAnalyzer:
         # does the subject fit in a plan for this goal?
         for plan_node in self.get_children(node, PlanNode):
             if self.is_open(plan_node):
-                plan_binding = self.plan_match(plan_node, rule.plan, subject_binding)
-                if plan_binding is not None and self.can_be_identical(subject_binding, plan_binding, context):
+                plan_binding = self.plan_match(plan_node, rule.plan, subject_binding, context)
+                if plan_binding is not None:
                     return Prediction(
                         subject, rule, fact, plan, plan_node, [subject_binding, plan_binding, fact_binding]
                     )
@@ -337,6 +336,7 @@ class PlanAnalyzer:
         if not self.has_relation("needs") or not self.has_relation("short"):
             return
 
+        same_as_handler = context.model.get_same_as_handler()
         plans = self.get_open_plans()
         for i, plan1 in enumerate(plans):
             for plan2 in plans[i + 1 :]:
@@ -344,7 +344,11 @@ class PlanAnalyzer:
                     continue
                 for resource1, owner1, use1 in self.find_scarce_resources(plan1):
                     for resource2, owner2, use2 in self.find_scarce_resources(plan2):
-                        if resource1 == resource2 and owner1 == owner2 and not self.is_same(use1, use2, context):
+                        if (
+                            resource1 == resource2
+                            and are_equal(owner1, owner2, same_as_handler)
+                            and not are_equal(use1, use2, same_as_handler)
+                        ):
                             self.store_conflict(resource1, owner1, plan1, plan2)
 
     def store_conflict(self, resource: any, owner: any, plan1: PlanNode, plan2: PlanNode):
@@ -353,11 +357,6 @@ class PlanAnalyzer:
         atom = Atom("conflict", resource, owner, *goal1.arguments, *goal2.arguments)
         self.nodes.append(ConflictNode(len(self.nodes), atom, plan1, plan2))
         self.known_facts.append([atom])
-
-    def is_same(self, value1: any, value2: any, context: ExecutionContext) -> bool:
-        if isinstance(value1, Id) and isinstance(value2, Id):
-            return context.model.get_same_as_handler().same_as(value1, value2)
-        return value1 == value2
 
     # the rules `needs(plan, resource, owner, use)` and `short(resource, owner)` tell what a plan needs, that there is not enough of
     def find_scarce_resources(self, plan: PlanNode) -> list[list]:
@@ -401,11 +400,7 @@ class PlanAnalyzer:
                     goal.set_outcome(FULFILLED, plan)
 
     def is_same_plan(self, action1: list[Atom], action2: list[Atom], context: ExecutionContext) -> bool:
-        id_bindings = id_unification(action1, action2, [])
-        if id_bindings is None:
-            return False
-        binding1, binding2 = self.process_id_unification_result(id_bindings)
-        return self.can_be_identical(binding1, binding2, context)
+        return self.find_identities(action1, action2, context) is not None
 
     # has a plan failed, for this goal or for a goal below it?
     def has_failure(self, node: ExplanationNode) -> bool:
@@ -433,27 +428,15 @@ class PlanAnalyzer:
         populate(self.event_memory, make_query([plan.atom]) + self.dialog)
         bindings = Solver(self.induction_model).solve([Atom("fail", Variable("Plan"))])
 
+        same_as_handler = context.model.get_same_as_handler()
         failed_plans = []
         for node in self.nodes:
             if isinstance(node, PlanNode) and node.atom is not None and self.is_open(node):
                 for binding in bindings:
-                    if self.is_same_action(binding["Plan"][0], node.get_content()[0], context):
+                    if unification(binding["Plan"], node.get_content(), {}, same_as_handler) is not None:
                         failed_plans.append(node)
                         break
         return failed_plans
-
-    # a variable in the pattern stands for any value
-    def is_same_action(self, pattern: Atom, action: Atom, context: ExecutionContext) -> bool:
-        if pattern.predicate != action.predicate or len(pattern.arguments) != len(action.arguments):
-            return False
-
-        same_as_handler = context.model.get_same_as_handler()
-        for value1, value2 in zip(pattern.arguments, action.arguments):
-            if isinstance(value1, Variable) or value1 == value2:
-                continue
-            if not isinstance(value1, Id) or not isinstance(value2, Id) or not same_as_handler.same_as(value1, value2):
-                return False
-        return True
 
     # a goal that needs no explanation
     def is_theme(self, subject: list[Atom]) -> bool:
@@ -495,16 +478,27 @@ class PlanAnalyzer:
 
         return None
 
-    def plan_match(self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict) -> dict | None:
-
+    def plan_match(
+        self, plan_node: PlanNode, rule_plan: list[Atom], subject_binding: dict, context: ExecutionContext
+    ) -> dict | None:
         # an unknown plan can be any plan
         if plan_node.atom is None or is_unknown_plan(rule_plan):
             return {}
 
-        constants = self.without_ids(subject_binding)
-        return match(rule_plan, [plan_node.atom], constants, self.induction_model, self.event_memory)
+        return self.find_match(rule_plan, [plan_node.atom], subject_binding, context)
 
-    # different ids may turn out to be the same entity, so they can't be used to match
+    # the first match in which the entities can be the same as the ones in the binding
+    # a fact can match in several ways: in a conflict, each person is the opponent of the other
+    def find_match(
+        self, pattern: list[Atom], atoms: list[Atom], binding: dict, context: ExecutionContext
+    ) -> dict | None:
+        constants = self.without_ids(binding)
+        for match_binding in match_all(pattern, atoms, constants, self.induction_model, self.event_memory):
+            if self.can_be_identical(binding, match_binding, context):
+                return match_binding
+        return None
+
+    # it is not known yet who the ids stand for, so they are left out: their variables can match anything
     def without_ids(self, binding: dict) -> dict:
         constants = {}
         for variable, value in binding.items():
@@ -514,13 +508,6 @@ class PlanAnalyzer:
 
     def can_be_identical(self, binding1: dict, binding2: dict, context: ExecutionContext) -> bool:
         return can_be_identical(binding1, binding2, self.dialog, context.model)
-
-    # a fact can fit in several ways: in a conflict, each person is the opponent of the other
-    def find_identical(self, binding: dict, others: list[dict], context: ExecutionContext) -> dict | None:
-        for other in others:
-            if self.can_be_identical(binding, other, context):
-                return other
-        return None
 
     def store_identity(
         self,
@@ -549,11 +536,9 @@ class PlanAnalyzer:
     def find_expected_plan(self, subject: list[Atom], context: ExecutionContext) -> tuple[PlanNode | None, list[dict]]:
         for node in self.nodes:
             if node.is_expected and node.atom is not None:
-                id_bindings = id_unification([node.atom], subject, [])
-                if id_bindings is not None:
-                    b1, b2 = self.process_id_unification_result(id_bindings)
-                    if self.can_be_identical(b1, b2, context):
-                        return node, [b1, b2]
+                bindings = self.find_identities([node.atom], subject, context)
+                if bindings is not None:
+                    return node, bindings
         return None, []
 
     # the first plan for a goal with an unknown plan is that plan
@@ -571,16 +556,25 @@ class PlanAnalyzer:
                             return node, prediction.bindings
         return None, []
 
-    def process_id_unification_result(self, result: list[list[Atom, Atom]]):
-        b1 = {}
-        b2 = {}
+    # which entities must be the same, to make these actions the same? None: they can't be the same
+    # it is not known yet who the ids stand for, so they are treated as variables
+    def find_identities(self, action1: list[Atom], action2: list[Atom], context: ExecutionContext) -> list[dict] | None:
+        ids = {}
+        binding = unification(ids_to_variables(action1, ids), ids_to_variables(action2, ids), {})
+        if binding is None:
+            return None
 
-        for duo in result:
-            variable = self.variable_generator.next()
-            b1[variable] = duo[0]
-            b2[variable] = duo[1]
+        # each variable that is bound to another variable, is a pair of ids
+        binding1 = {}
+        binding2 = {}
+        for name, value in binding.items():
+            if isinstance(value, Variable):
+                binding1[name] = ids[name]
+                binding2[name] = ids[value.name]
 
-        return b1, b2
+        if not self.can_be_identical(binding1, binding2, context):
+            return None
+        return [binding1, binding2]
 
     def add_node(self, atoms: list[Atom]) -> ExplanationNode:
         node = self.find_node(atoms)

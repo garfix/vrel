@@ -151,6 +151,15 @@ An unknown or expected plan has not happened yet. So it can't be the subject of 
 
 An expected plan doesn't say who will be threatened. When the event is interpreted as the threat, it turns out to be the owner. In the same way, the one who gives the money must be the one who was threatened. So plan analysis also resolves references, with knowledge that [reference resolution](pronouns.md) doesn't have.
 
+To find out which entities must be the same, the expected event is compared to the actual one. The ids in both are treated as variables, because they can still stand for anyone. [Unification](identity.md#comparison) then gives the pairs:
+
+    expected:  give(e1, owner, john, money)
+    actual:    give(e2, someone, him, money)
+
+    e1 = e2, owner = someone, john = him
+
+If each pair is possible, and the explanation is complete, the pairs are stored as [identities](identity.md).
+
 But a connection may be impossible. Suppose the story had continued with "**John** gave **the owner** the money". To see this as giving in to the threat, John would have to be the owner. This is excluded by the [clause rule](pronouns.md#clause): two participants in one clause are different entities. John told the owner something, so John isn't the owner. The connection is rejected.
 
 Names exclude a connection as well: people with **different names** are different people. If John wants money, and Bill gets a gun, this doesn't make Bill a part of John's robbery.
@@ -595,7 +604,7 @@ Differences:
 
 **Kautz and Allen (1986)** treat plan recognition as the search for a minimal explanation: a minimal set of plans that covers the events. We don't compare explanations. By connecting an event to what is known, before inferring something new, we also avoid unnecessary plans, but without a guarantee that the explanation is minimal.
 
-**Hobbs, Stickel, Appelt and Martin (1993)** interpret a text by finding the best explanation of why it would be true. This is _abduction_: reasoning from an observation to its explanation. Our inference is abductive as well, since a rule tells what _can_ explain an event, not what must. Their method also resolves references as a by-product, and weighs alternative explanations by their cost, which we don't.
+**Hobbs, Stickel, Appelt and Martin (1993)** interpret a text by finding the best explanation of why it would be true. This is _abduction_: reasoning from an observation to its explanation. Our inference is abductive as well, since a rule tells what _can_ explain an event, not what must. Their method also resolves references as a by-product, and weighs alternative explanations by their cost, which we don't. An earlier version (Hobbs et al., 1988) describes _factoring_: two things in a text are unified, because that makes the explanation simpler. We also unify, but only an event with what was expected.
 
 **Davidson (1967)** treats an adverb as a statement about an event: there was a walking, it was done by John, and it was quiet. Our manner is such a statement. That it can have its own explanation is our addition.
 
@@ -626,6 +635,7 @@ Differences:
 
 - Davidson, D. (1967). The Logical Form of Action Sentences. In N. Rescher (ed.), _The Logic of Decision and Action_. University of Pittsburgh Press, 81-95.
 - Fikes, R. and Nilsson, N. (1971). [STRIPS: A New Approach to the Application of Theorem Proving to Problem Solving](https://ijcai.org/proceedings/1971/63). _Artificial Intelligence_ 2, 189-208.
+- Hobbs, J., Stickel, M., Martin, P. and Edwards, D. (1988). [Interpretation as Abduction](https://aclanthology.org/P88-1012/). _Proceedings of the 26th Annual Meeting of the Association for Computational Linguistics_, 95-103.
 - Hobbs, J., Stickel, M., Appelt, D. and Martin, P. (1993). [Interpretation as Abduction](https://www.sri.com/publication/speech-natural-language-pubs/interpretation-as-abduction/). _Artificial Intelligence_ 63, 69-142.
 - Kautz, H. and Allen, J. (1986). [Generalized Plan Recognition](https://mlanthology.org/aaai/1986/kautz1986aaai-generalized). _Proceedings of AAAI-86_, 32-37.
 - Premack, D. and Woodruff, G. (1978). [Does the chimpanzee have a theory of mind?](https://doi.org/10.1017/S0140525X00076512) _Behavioral and Brain Sciences_ 1, 515-526.

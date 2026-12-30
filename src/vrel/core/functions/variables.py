@@ -85,3 +85,20 @@ def variablize(term):
     else:
         # just the value
         return term
+
+
+def ids_to_variables(term: any, ids: dict):
+    """
+    Replaces each id by a variable, so that it can stand for any entity
+    ids: is filled with the id for each variable name
+    """
+    if isinstance(term, list):
+        return [ids_to_variables(arg, ids) for arg in term]
+    elif isinstance(term, Atom):
+        return term.apply_to_each_atom(lambda arg: ids_to_variables(arg, ids))
+    elif isinstance(term, Id):
+        name = f"{term.type}:{term.id}"
+        ids[name] = term
+        return Variable(name)
+    else:
+        return term
