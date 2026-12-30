@@ -11,24 +11,9 @@ Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als
   - de semantics die de reference gebruikt hebben een variabele nodig; is nu al een constante
 
 - format parse tree with colors
-
 - link an Atom to its Relation
-
-===
-
-- sommige identifiers voor locations zijn variabelen voor location atoms; dat werkt niet goed
-- have the pronouns been resolved completely?
-- store both the plans and the plan-ids in the goal (etc), to make reasoning about them easier
-- I will need to create a temporary (within sentence) node set and a more permanent (within dialog) node set.
-  - or: add_node does not add to nodes list?
-- explain: bij het matchen: zowel vraag als explanation omzetten in platte query
-- he/him => male (semantics)
-
-later
-
 - change license
 - start on SHRDLU
-
 - with_context
 
 - neem in de Relation op welke parameter de unieke id bevat
@@ -96,23 +81,9 @@ If the executor comes into a loop, stop it, and print the looping commands.
 
 Also, possibly, add an option to just skip and continue from a loop.
 
-## DSL parser
-
-Proper error messages with line numbers.
-
 ## Agreement
 
 Create an example to show that agreement can be implemented.
-
-## Relation arguments
-
-Create proper Argument objects for the Relation
-
-## same as
-
-- Same as now assumes that the identifiers are unique in the whole domain, while in practise they're only unique within the relation.
-- Find id arguments in stead of arguments named "id"
-- Id's are now presumed integers, while stored as text
 
 ## dialog or LTM
 
@@ -124,34 +95,12 @@ When we `store` a structure, is that in dialog or LTM? Should that be decidable 
 
 - Is de molecule structuur van zinnen nuttig (essentieel) voor PAM? Probeer hier achter te komen.
 
-## AMR and other structures
-
-- to query an amr, quantify it; the atoms then become "quantified"
-- to state a rule, turn it into a structure that can be queried, and store it
-- to state a goal, leave the amr as is
-- to command an amr, leave the command as is, but quantify the argument(s) and perform the command
-
-## input-only variables
-
-From `results.py`:
-
-    # todo: maybe declare properly
-    #
-    if isinstance(result_arg, Variable):
-        raise Exception(
-            f"Result of '{predicate}' contains a variable: {result}"
-        )
-
 ## context
 
 Work out context in inference rules:
 
 - syntax: `name{ rule. rule. }`
 - application: the rules must only be applied when context name is active
-
-## scoped
-
-`scoped` used to result in no new variables. This has changed. Now it does. And the tests still pass. And this has advantages, but maybe also disadvantages. Create a new predicate that explicitly exposes variables? Change the name of `scoped` to `execute`?
 
 ## multiple sentences
 

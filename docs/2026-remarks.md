@@ -17,6 +17,8 @@ I'm asking Claude to optimize the code, because the tests now amounted to 19s.
 - Claude found some bugs in my Earley parser implementation, and fixing them made it faster.
 - Claude completely rewrote the identity handling code
 
+After these and more optimizations, tests are down to just below 4s.
+
 ## 2026-12-27
 
 Claude Opus 5.6 Medium finished the remaining test-questions from "John was lost". It understands my code, it wrote code in my own declarative language, and it even made a subtle but important change in the language. I'm still utterly baffled by this, but at the same time I realize that tool can be a great companion. It took Claude 15 minutes of compute time and this cost me $13.60 (which is fine).

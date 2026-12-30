@@ -52,39 +52,3 @@ class TestAtomExecutor(unittest.TestCase):
         output = generator.generate_output()
 
         self.assertEqual("Name not found: john", output)
-
-    # def test_inferences(self):
-    #     """
-    #     Contains an inference that stores an atom in a data store
-    #     Contains executable code that stores an atom in a data store
-    #     """
-
-    #     simple_grammar = [
-    #         {"syn": "s(E1) -> noun(E1) 'be'", "sem": lambda noun: noun},
-    #         {
-    #             "syn": "s(E1) -> /\\w+/ 'exist'",
-    #             "sem": lambda token: [],
-    #         },
-    #         {
-    #             "syn": "noun(E1) -> 'continents'",
-    #             "sem": lambda: [Atom("continent", E1)],
-    #             "dialog": [Atom("isa", e1, "continent")],
-    #         },
-    #     ]
-
-    #     facts = SimpleModule()
-    #     dialog_context = AtomExecutorDialogContext()
-
-    #     model = Model([facts, dialog_context])
-
-    #     grammar = SimpleGrammarRulesParser().parse_read_grammar(simple_grammar)
-    #     parser = BasicParser(grammar)
-    #     composer = SemanticComposer()
-    #     executor = AtomExecutor()
-
-    #     system = BasicSystem(model=model, parser=parser, composer=composer, executor=executor)
-
-    #     # test the inference
-    #     system.enter(SentenceRequest("Continents be"))
-    #     results = dialog_context.data_source.select("isa", ["entity", "type"], [Variable("E1"), Variable("E2")])
-    #     self.assertEqual(["$1", "continent"], results[0])
