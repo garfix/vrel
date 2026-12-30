@@ -18,8 +18,6 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
     def __init__(self) -> None:
         super().__init__()
 
-        self.id_variants = None
-
         self.add_relation(
             Relation(
                 SAME_AS,
@@ -33,13 +31,32 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
         term1, term2 = arguments
 
         if isinstance(term1, Variable) and isinstance(term2, Variable):
-            return self.read_all()
+            return self.get_all_pairs()
 
-        handler = context.model.get_same_as_handler()
-        if handler and handler.same_as(term1, term2):
+        if isinstance(term1, Variable):
+            return [[other, None] for other in self.get_other_ids(term2)]
+
+        if isinstance(term2, Variable):
+            return [[None, other] for other in self.get_other_ids(term1)]
+
+        if self.same_as(term1, term2):
             return [[None, None]]
         else:
             return []
+
+    # all pairs of different ids that stand for the same entity, in both directions
+    def get_all_pairs(self) -> list[list]:
+        ids = []
+        for pair in self.read_all():
+            for id in pair:
+                if id not in ids:
+                    ids.append(id)
+
+        return [[id, other] for id in ids for other in self.get_other_ids(id)]
+
+    # the other ids that stand for the same entity
+    def get_other_ids(self, id: Id) -> list[Id]:
+        return [other for other in self.get_same_as(id) if other != id]
 
     # all pairs of ids that are stored in this module
     def read_all(self) -> list[list]:
@@ -56,16 +73,18 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
 
         return hydrated
 
-    def write_same_as(self, arguments: list, context: ExecutionContext) -> list[list]:
+    def write_same_as(self, arguments: list, context: ExecutionContext):
 
         dehydrated = [json.dumps({"id": id.id, "type": id.type}) for id in arguments]
-        return self.write(dehydrated, context)
+        self.write(dehydrated, context)
 
-    def get_same_as_variants(self, bound_arguments: list, relation: Relation):
+        # the variants must be determined again
+        self.id_variants = None
+
+    def get_same_as_variants(self, bound_arguments: list):
 
         group = []
         for i, formal in enumerate(bound_arguments):
-            # print(relation.predicate)
             if isinstance(bound_arguments[i], Id):
                 group.append(self.get_same_as(bound_arguments[i]))
             else:
@@ -76,14 +95,9 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
 
         return result
 
-    def clear_cache(self):
-        self.id_variants = None
-
     def get_same_as(self, id: Id) -> list[int | str]:
         if self.id_variants is None:
             self.build_cache()
-
-        # print("variants", self.id_variants)
 
         if id.type in self.id_variants and str(id.id) in self.id_variants[id.type]:
             return self.id_variants[id.type][str(id.id)]
@@ -96,8 +110,6 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
     def build_cache(self):
         self.id_variants = {}
         results = self.read_all()
-
-        # print("** RESULTS", results)
 
         sets: list[Set] = []
         for result in results:
@@ -112,8 +124,6 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
             new_sets.append(combined_set)
             sets = new_sets
 
-        # print("** SETS", sets)
-
         for a_set in sets:
             for id1 in a_set:
                 if not id1.type in self.id_variants:
@@ -125,10 +135,10 @@ class SameAsModule(SomeSameAsHandler, SqliteMemoryModule):
                         continue
                     self.id_variants[id1.type][str(id1.id)].append(id2)
 
-        # print("** VARIANTS", self.id_variants)
-
     def clear(self):
         super().clear()
+
+        self.id_variants = None
 
         cursor = self.data_source.connection.cursor()
 
@@ -142,8 +152,5 @@ class DummySameAsHandler(SomeSameAsHandler):
     def same_as(self, id1: Id, id2: Id) -> bool:
         return id1 == id2
 
-    def get_same_as_variants(self, bound_arguments: list, relation: Relation) -> list[list]:
+    def get_same_as_variants(self, bound_arguments: list) -> list[list]:
         return [bound_arguments]
-
-    def clear_cache(self):
-        return

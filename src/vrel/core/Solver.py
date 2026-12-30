@@ -1,6 +1,6 @@
 from vrel.core.functions.terms import bind_variables, flatten, get_variables
 from vrel.core.functions.results import tuple_results_to_bindings
-from vrel.core.constants import DISJUNCTION, SAME_AS
+from vrel.core.constants import DISJUNCTION
 from vrel.entity.Atom import Atom
 from vrel.entity.BindingResult import BindingResult
 from vrel.entity.Relation import Relation
@@ -123,10 +123,6 @@ class Solver(SomeSolver):
 
         if not isinstance(atom, Atom):
             raise Exception(f"Solver only writes atoms, and this is not an atom: {atom}")
-
-        # when a new same_as record is added, clear the same_as handler's cache
-        if predicate == SAME_AS:
-            self.model.get_same_as_handler().clear_cache()
 
         relations = self.model.find_relations(predicate)
         if len(relations) == 0:

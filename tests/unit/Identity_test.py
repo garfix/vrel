@@ -79,7 +79,8 @@ class TestIdentity(unittest.TestCase):
         self.story.add_atom(Atom("own", MARY, GAME))
 
         rules = DeductionModule(SimpleInferenceRuleParser().parse_rules(RULES))
-        self.solver = Solver(Model([self.story, PersonModule(), rules, SameAsModule()]))
+        self.same_as = SameAsModule()
+        self.solver = Solver(Model([self.story, PersonModule(), rules, self.same_as]))
         self.solver.write_atom(Atom("same_as", MARY, SHE))
         self.solver.write_atom(Atom("same_as", GAME, IT))
 
@@ -122,6 +123,36 @@ class TestIdentity(unittest.TestCase):
     def test_not_equals(self):
         self.assertEqual(len(self.solver.solve([Atom("not_equals", MARY, SHE)])), 0)
         self.assertEqual(len(self.solver.solve([Atom("not_equals", MARY, JOHN)])), 1)
+
+    def test_same_as_with_variable(self):
+        """
+        The other ids of the entity, in both directions, and also the ones that are linked via another id
+        """
+        her = Id("her", "entity")
+        self.assertEqual(self.solver.solve([Atom("same_as", MARY, X)]), [{"X": SHE}])
+        self.assertEqual(self.solver.solve([Atom("same_as", X, MARY)]), [{"X": SHE}])
+        self.assertEqual(self.solver.solve([Atom("same_as", JOHN, X)]), [])
+
+        # a new identity is known immediately
+        self.solver.write_atom(Atom("same_as", SHE, her))
+        self.assertCountEqual(self.solver.solve([Atom("same_as", MARY, X)]), [{"X": SHE}, {"X": her}])
+        self.assertCountEqual(self.solver.solve([Atom("same_as", X, her)]), [{"X": MARY}, {"X": SHE}])
+        self.assertEqual(self.solver.solve([Atom("same_as", MARY, her)]), [{}])
+
+    def test_same_as_with_two_variables(self):
+        """
+        Mary = she and she = her are stored, so Mary = her is also a result
+        """
+        her = Id("her", "entity")
+        self.solver.write_atom(Atom("same_as", SHE, her))
+        pairs = [(MARY, SHE), (MARY, her), (SHE, her), (GAME, IT)]
+        expected = [{"X": id1, "Y": id2} for id1, id2 in pairs] + [{"X": id2, "Y": id1} for id1, id2 in pairs]
+        self.assertCountEqual(self.solver.solve([Atom("same_as", X, Variable("Y"))]), expected)
+
+    def test_clear(self):
+        self.assertEqual(self.solver.solve([Atom("same_as", MARY, SHE)]), [{}])
+        self.same_as.clear()
+        self.assertEqual(self.solver.solve([Atom("same_as", MARY, SHE)]), [])
 
     def test_unification(self):
         plan1, plan2 = [Atom("watch", MARY, GAME)], [Atom("watch", SHE, IT)]

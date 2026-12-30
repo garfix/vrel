@@ -26,7 +26,7 @@ class SomeModule(ABC):
         # a data source only knows its own ids, so try all ids of the entities
         variants = [values]
         if self.same_as_handler is not None:
-            variants = self.same_as_handler.get_same_as_variants(values, relation)
+            variants = self.same_as_handler.get_same_as_variants(values)
 
         rows = []
         for variant in variants:
