@@ -540,7 +540,7 @@ This is a search: nothing is stored until the explanation is complete. Then its 
 
 Finally, each pair of plans that can still be carried out, for different goals, is checked for a conflict. If there is one, it becomes known. This is also done if the event wasn't explained, because it may tell that something is short.
 
-A rule for an event doesn't apply to a plan, even if the event can be deduced from that plan. Otherwise "leave ⇒ plan: walk away" would apply to its own result.
+A rule for an event doesn't apply to a plan, even if the event can be deduced from that plan. Otherwise "leave ⇒ plan: walk away" would apply to its own result. In general, a rule only applies to a subject of the same kind: a rule for an event to an event, a rule for a goal to a goal, and a rule for a plan to a plan.
 
 ## Example
 

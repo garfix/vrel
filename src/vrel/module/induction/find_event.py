@@ -45,7 +45,6 @@ def match_event(
     for i, atom in enumerate(query):
         new_bindings = []
         for binding in bindings:
-            # todo: this is just absurdly inefficient
             # the first atom is about the event itself, not about an embedded clause: "he asked if he would give it"
             populate(event_memory, event[:1] if i == 0 else event)
             results = solver.solve_single(atom, binding)

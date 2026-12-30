@@ -30,6 +30,11 @@ def is_unknown_plan(plan: list[Atom]) -> bool:
     return plan[0].predicate == "plan" and len(plan[0].arguments) == 0
 
 
+# a subject is a goal, a plan, or an event (which includes states)
+def get_kind(atom: Atom) -> str:
+    return atom.predicate if atom.predicate in ["goal", "plan"] else "event"
+
+
 # a goal or plan explains the purpose of something; an event or state explains its cause
 def is_purpose(rule: InductionRule) -> bool:
     return rule.consequent[0].predicate in ["goal", "plan"]
@@ -120,22 +125,21 @@ class PlanAnalyzer:
         context: ExecutionContext,
     ) -> list[Inference | Prediction] | None:
 
-        prediction = self.predict(subject, rules, context)
+        matches = self.find_matching_rules(subject, rules)
+
+        prediction = self.predict(subject, matches, context)
         if prediction is not None:
             return steps + [prediction]
 
         # use each rule only once, to avoid endless explanations
         used_rules = [step.rule for step in steps]
-        query = make_query(subject)
 
         # specific rules are placed below general ones, so start with the last one
-        for rule in reversed(rules):
+        for rule, binding in reversed(matches):
             if rule in used_rules:
                 continue
 
-            inference = self.infer(subject, query, rule, rules, context)
-            if inference is None:
-                continue
+            inference = self.infer(subject, rule, binding, rules, context)
 
             # an expected plan is already part of an explanation
             if inference.expected_plan is not None:
@@ -152,14 +156,12 @@ class PlanAnalyzer:
         return None
 
     # X => B, or X => plan => B, for a known B: X was predicted
-    def predict(self, subject: list[Atom], rules: list[InductionRule], context: ExecutionContext) -> Prediction | None:
-        query = make_query(subject)
+    # `matches` are the rules that apply to X, with their bindings
+    def predict(
+        self, subject: list[Atom], matches: list[tuple[InductionRule, dict]], context: ExecutionContext
+    ) -> Prediction | None:
 
-        for rule in rules:
-            subject_binding = self.match_antecedent(rule, query)
-            if subject_binding is None:
-                continue
-
+        for rule, subject_binding in matches:
             # an event is most likely a reaction to the latest fact
             for fact in reversed(self.known_facts):
                 prediction = self.predict_from_fact(subject, subject_binding, rule, fact, context)
@@ -232,19 +234,15 @@ class PlanAnalyzer:
             return None
         return generate_constants(bind_variables(rule.plan[0], binding), self.variable_generator, variable_map)
 
-    # X => B, or X => plan => B, for a new B; `query` is the query for X
+    # X => B, or X => plan => B, for a new B; `binding` is the match of the rule with X
     def infer(
         self,
         subject: list[Atom],
-        query: list[Atom],
         rule: InductionRule,
+        binding: dict,
         rules: list[InductionRule],
         context: ExecutionContext,
-    ) -> Inference | None:
-        binding = self.match_antecedent(rule, query)
-        if binding is None:
-            return None
-
+    ) -> Inference:
         variable_map = {}
         explanation = generate_constants(
             bind_variables(rule.consequent, binding), self.variable_generator, variable_map
@@ -462,9 +460,20 @@ class PlanAnalyzer:
         effect = match(state, make_query([plan.atom]), {}, self.induction_model, self.event_memory)
         return effect is not None
 
+    # the rules that apply to the subject, each with its binding
+    def find_matching_rules(self, subject: list[Atom], rules: list[InductionRule]) -> list[tuple[InductionRule, dict]]:
+        query = make_query(subject)
+
+        matches = []
+        for rule in rules:
+            binding = self.match_antecedent(rule, query)
+            if binding is not None:
+                matches.append((rule, binding))
+        return matches
+
     def match_antecedent(self, rule: InductionRule, subject: list[Atom]) -> dict | None:
-        # a rule for an event doesn't apply to a goal or plan, even if the event can be deduced from it
-        if subject[0].predicate in ["goal", "plan"] and rule.antecedent[0].predicate not in ["goal", "plan"]:
+        # a rule for an event doesn't apply to a goal or plan, even if the event can be deduced from it; and vice versa
+        if get_kind(subject[0]) != get_kind(rule.antecedent[0]):
             return None
 
         # the first atom is about the event itself, not about an embedded clause: "he asked if he would give it"
@@ -547,7 +556,8 @@ class PlanAnalyzer:
     ) -> tuple[PlanNode | None, list[dict]]:
 
         if subject[0].predicate == "plan":
-            prediction = self.predict(subject, rules, context)
+            matches = self.find_matching_rules(subject, rules)
+            prediction = self.predict(subject, matches, context)
             if prediction is not None and prediction.rule.plan is None:
                 goal = self.find_node(prediction.fact)
                 if goal is not None:
