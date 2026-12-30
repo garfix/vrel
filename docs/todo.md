@@ -1,11 +1,6 @@
 ## todo
 
-- populate / InductionModule optimize
-- moet ik een apart Model aanmaken in de test?
-
 Create an interactive React application that shows the inner workings.
-
-TestDeductionModule veel tests uitgeschakeld
 
 - `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
 
@@ -32,16 +27,8 @@ Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als
 later
 
 - change license
-- PAM next test
-- document all influences on the library
 - start on SHRDLU
-- study Preform / Inform https://ganelson.github.io/inform/words-module/4-ap.html
 
-- not(last_output(T)) means: no output has been produced yet => elk aantal parameters?
-- the fact induction doesn't work
-- research: denk na over onderscheid tabel / Relation / columns; note: borders (id1, id2) en (id2, id1)
-- make sure the reified constructs are stored in a dialog-specific store (how? is an open question)
-- inject solver in BasicGenerator
 - with_context
 
 - neem in de Relation op welke parameter de unieke id bevat
@@ -55,27 +42,9 @@ Use `withX` to create a copy of an entity; don't use the constructor to copy, be
 
 Add the gamma node to the resulting parse tree. This helps to process the tree, as the root node doesn't need to be treated differently. For example in creating a textual representation. A recursive function can then be applied to all consequents, in stead of the antecedent. Consequents have some attributes (function) that can only be used properly when its sibling nodes are near .
 
-## Pronouns
-
-update saliency when
-
-- reading an utterance: subject, object iobj
-- writing an utterance
-- updating saliency should only done for entities in verbs
-- also: use the syntactive subject, not the semantic subject
-
 ## Breaking out of toy worlds
 
 Create a system that combines multiple systems and proves that it can't just deal with a single toy world.
-
-## PAM
-
-- the `match` in `relate` matches perhaps by accident: I thought I had to bind the consequent, then replace the constants by variables. But omitting both seems to have the same effect. check this
-- create links between goals in both the predict and the inference phase
-
-## Same as
-
-- matching van geneste structuren zal nog niet werken omdat same_as niet aan nesting doet
 
 ## API
 
