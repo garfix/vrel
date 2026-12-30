@@ -47,7 +47,7 @@ The basic function of a **parser** is to turn a sentence (string of characters) 
 
 The parser uses heuristics to rank the trees in decreasing fitness. The best tree is then used first.
 
-Th parser is also able to extract multiple (unambiguous) sentences from a single paragraph. The sentences do not need to be handled in separately. And it uses individual characters as tokens, rather than words, in order to serve as a morphological parser and syntactic parser in one.
+Th parser is also able to extract multiple (unambiguous) sentences from a single paragraph. The sentences do not need to be handled in separately. And it uses individual characters as tokens, rather than words, in order to serve as a morphological parser and syntactic parser in one. See [Parsing: theory](../techniques/parsing.md)
 
 ## The semantic composer
 

@@ -1,42 +1,29 @@
 # Parsing
 
-Before we get into semantics, we need to learn about tokens and parse trees.
+This page shows how to create a parser, and how to write the syntax of a read grammar. The technique behind it is described in [Parsing: theory](../techniques/parsing.md). See [Simple grammar](simple-grammar.md) for an overview of the notation.
 
-A **tokenizer** breaks a sentence up into its smallest parts, **tokens**, which form the input to the parser. As an example sentence let's take the sentence "John loves Mary". A tokenizer could cut up the sentence into the tokens `John`, `loves`, and `Mary`. However, this would limit the analysis to the word level, and would require another analyser to analyse the morphemes of a word. This library combines parsing and **morphological analysis** and to that end it splits the sentence into characters: `J` `o` `h` `n` ` ` `l` `o` `v` `e` `s` ` ` `M` `a` `r` `y` `. Technically, the character is the token, but since there's not much use in that, I call a token a sequence of characters: either a fixed character string or the match of a regular expression.
+## Create a parser
 
-All whitespace sequences of space, tabs and newlines are replaced by a single space.
-
-A **parse tree** is a tree-representation of a sentence. This **syntactic** representation is based on the hierarchical nature of language: a sentence is a compound of phrases, and these phrases are themselves composed of other phrases. A **parser** parses a sentence to form such a tree. It uses **rewrite rules** to transform the root node "s" into the branches "np" and "vp". These branches are then themselves rewritten into new branches. It's a recursive process that ends in the words of the sentence.
-
-To see this in action, consider this simple grammar.
+A parser turns a sentence into one or more parse trees, with the rules of a grammar. Consider this simple grammar. The semantics of the rules (`sem`) is left out here; it is described in [Composition](composition.md).
 
 ```python
+grammar = [
+    { "syn": "s(V) -> np(E1) vp(V, E1)" },
+    { "syn": "vp(V, E1) -> verb(V) np(E1)" },
+    { "syn": "np(E1) -> noun(E1)" },
+    { "syn": "noun(E1) -> proper_noun(E1)" },
+    { "syn": "proper_noun(E1) -> 'john'" },
+    { "syn": "proper_noun(E1) -> 'mary'" },
+    { "syn": "verb(V) -> 'loves'" },
+]
 
-    grammar = [
-        { "syn": "s(V) -> np(E1) vp(V, E1)" },
-        { "syn": "vp(V, E1) -> verb(V) np(E1)" },
-        { "syn": "np(E1) -> noun(E1)" },
-        { "syn": "noun(E1) -> proper_noun(E1)" },
-        { "syn": "proper_noun(E1) -> 'john'" },
-        { "syn": "proper_noun(E1) -> 'mary'" },
-        { "syn": "verb(V) -> 'loves'" },
-    ]
-
+parser = BasicParser()
+parser.add_grammar_rules(grammar)
 ```
 
 The variables `E1` and `V` that you see after each category within brackets, help to integrate the semantics of child nodes with their parent. You will see how they are important when we get to semantics.
 
-This library uses [Earley's parser](https://en.wikipedia.org/wiki/Earley_parser), which is fast and efficient, and doesn't fall into infinite recursion with left-recursive rules (i.e. `a -> a b`). The algorithm is adapted to use spans of tokens (here: characters), rather than work with individual tokens.
-
-You may be missing a lexicon in this example. A **lexicon** is a collection of all the individual words of a language, together with their meanings. This library integrates the lexicon in the grammar to simplify the definition of idioms. An **idiom** is a group of words that does not form a phrase but contains a specific meaning. For example: "How many countries have population above 100 million?"
-
-## Grammar
-
-Something about the choice of the rewrite rules that form the grammar: these rules, like `vp -> verb np`, are not the only ones possible. Linguistic frameworks have many ways of decomposing a sentence. Read [Wikipedia on Grammar](https://en.wikipedia.org/wiki/Grammar) for more information. This library uses some [X-bar theory](https://en.wikipedia.org/wiki/X-bar_theory) constructs, and creates semantics-driven dependency structures not unlike [Dependency Grammar](https://en.wikipedia.org/wiki/Dependency_grammar). But the actual rules, especially the rules at the sentence level (`s`) are purely pragmatic in design. They are focused on extracting the essential information from a sentence as needed by the intent. Therefore a rewrite rule can even look like this: `s(E1, E3) -> 'what' 'is' aggregate(E1, E3) 'each' nbar(E3) + '?'`, a construction no mainstream grammar would approve of.
-
-## Parse tree
-
-When you run the script, you should see the following parse tree representation.
+This is the parse tree of "John loves Mary":
 
 ```
 s
@@ -53,23 +40,25 @@ s
             +- mary 'Mary'
 ```
 
-## character strings and regular expressions
+All sequences of spaces, tabs and newlines in the input are replaced by a single space.
 
-A character string like 'mary' matches a sequence of 4 tokens: `M`, `a`, `r` and `y`.
+## Character strings and regular expressions
 
-The parser uses **look-ahead** for character strings: a rule that needs a word is only considered if that word is at the current position in the text. So a large lexicon doesn't fill the chart with words that aren't in the sentence.
+A character string like `'mary'` matches exactly this text. The case of the input is ignored.
 
-In stead of character strings, you can also use a regular expression like `/\w+/` or `/\d+/`.
+In stead of character strings, you can also use a regular expression like `/\w+/` or `/\d+/`. Use it for names and other words that can't be listed in full in the grammar.
 
 ```python
 {
-    "syn": "proper_noun(E1) -> /\w+/",
+    "syn": "proper_noun(E1) -> /\\w+/",
 }
 ```
 
-## Token delimiters
+A regular expression matches any word, also the ones that have a rule of their own. The parser only keeps the trees with [the least number of regular expressions](../techniques/parsing.md#known-words-first).
 
-The default delimiter between two phrases or tokens is the space (" "). However, when no space is expected, use the `+` delimiter to glue together two tokens:
+## Delimiters
+
+The default delimiter between two phrases or words is the space (" "). However, when no space is expected, use the `+` delimiter to glue them together:
 
 ```python
 {
@@ -77,15 +66,7 @@ The default delimiter between two phrases or tokens is the space (" "). However,
 }
 ```
 
-The `+` delimiter is essential in analysing morphemes. In this example the plural "s" is simply discarded:
-
-```python
-{
-    "syn": "common_noun(E1) -> common_noun(E1)+'s'",
-}
-```
-
-If a space is optional but not required, use the tilde delimeter: `~`:
+If a space is optional but not required, use the tilde delimiter: `~`:
 
 ```python
 {
@@ -95,9 +76,9 @@ If a space is optional but not required, use the tilde delimeter: `~`:
 
 This says: the sentence ends with a question mark, possibly preceded by space.
 
-## Optional tokens
+## Optional words
 
-A token can be made optional by adding a "?" after it.
+A word can be made optional by adding a "?" after it.
 
 ```python
 {
@@ -109,84 +90,50 @@ This will match both "is a part of" and "is part of".
 
 ## Morphological analysis
 
-The following rules ignore the plural suffix "s". The first rule is the common rule. The second one is for words that end with "ies": cities -> city.
+The `+` delimiter is essential in analyzing the parts of a word. The following rules ignore the plural suffix "s". The first rule is the common rule. The second one is for words that end with "ies": cities -> city.
 
 ```python
 {
-    "syn": "noun(E1) -> noun(E1) + 's'",
+    "syn": "noun(E1) -> noun(E1)+'s'",
     "sem": lambda noun: noun
 },
 {
-    "syn": "noun(E1) -> /\w+/ + 'ies'",
+    "syn": "noun(E1) -> /\\w+/+'ies'",
     "sem": lambda token: Atom(token+'y', E1)
 }
 ```
 
-## Multiple parse trees
+## Multiple sentences
 
 Even if the input consists of multiple sentences, the default output of the parser is a single tree with `s` as the root category.
 It's possible to produce multiple parse trees; one for each sentence. In this case, specify the categories that form the root categories of these trees.
 
 ```python
-parser = BasicParser(read_grammar, sentence_categories=["decl", "question"])
+parser = BasicParser(sentence_categories=["decl", "question"])
 ```
 
 In this example, the topmost occurrences of the specified categories will serve as sentence roots.
 
-## Parse tree pruning
+## Choose the best tree
 
-After all parse trees have been extracted, there are many meaningless trees that were formed by the regular expression rules that could be applied on about any word. To get rid of these meaningless parse trees, only the ones with **the least amount of regexp nodes** are kept.
+A bigger grammar will produce more parse trees. The parser places the best tree up front, and the system uses that one. The trees are sorted by boost, and then by [depth](../techniques/parsing.md#attach-nearby).
 
-## Parse tree ordering
-
-A bigger grammar will produce more parse trees. The most important factor for **ambiguity** is the use of the **token** category in a rewrite rule, since it matches any word.
-
-The pipeline will try the alternative parse trees one by one, starting with the one that happens to be the first to be produced. Without support, the order of the parse trees would only be influenced by the order of the rewrite rules in the grammar. Depending on this can be tricky and in some cases it is impossible to have the right interpretation come up first.
-
-That's why the parser is equuipped with a few sorting heuristics that help place the best tree up front. These heuristics, combined in `BasicParseTreeSortHeuristics` produce a reasonable result, but you may find it insufficient. It may be needed to replace these basic heuristics with your own.
-
-## Sort by tree depth
-
-The first heuristic sorts parse trees by decreasing tree depth. The most deeply nested sentence is placed first. To illustrate this idea, take the following sentence
-
-> What are the continents no country in which contains more than two cities whose population exceeds 1 million?
-
-It can be parsed (among many others) like this
-
-```text
-What are the continents
-             + no country in which contains more than two cities
-             + whose population exceeds 1 million?
-```
-
-and like this
-
-```text
-What are the continents
-             +  no country in which contains more than two cities
-                                                       + whose population exceeds 1 million?
-```
-
-The clause that starts with "whose" can modify either "continents" or "two cities". The latter is a more likely interpretation, since this np is nearer.
-
-I don't know of any literature that supports this claim, however. Let me know if you know of any.
-
-## Sort by token count
-
-The category `token` is used for proper nouns and other entities that can't be listed in full in the lexicon. It matches any token. A grammar with more tokens will create more parse trees and make it accept more sentences. However, when execution starts these tokens are turned into names to be resolved. A sentence with many random tokens will fail. A sentence with the least amount of tokens has the best chance of succeeding and is therefore placed up front.
-
-## Sort by boost
-
-When you **just know** that one interpretation of a sentence should be preferred over the other, you can "boost" that sentence, like this:
+When you **just know** that one interpretation of a sentence should be preferred over the other, you can "boost" its rule, like this:
 
 ```python
 {
-    "syn": "s(E1) -> 'what' 'are' np(E1) '?'",
+    "syn": "s(E1) -> 'what' 'are' np(E1)+'?'",
 },
 {
-    "syn": "s(E1, E2) -> 'what' 'are' 'the' noun(E1) 'of' np(E2) '?'",
+    "syn": "s(E1, E2) -> 'what' 'are' 'the' noun(E1) 'of' np(E2)+'?'",
     "boost": 1
 }
 ```
 
-The sentence "What are the capitals of european cities?" is matches by both rules, but the second one is more specific and should be preferred. Therefore it is boosted. The default boost value is 0. Multiple boost values can be used if needed.
+The sentence "What are the capitals of european cities?" is matched by both rules, but the second one is more specific and should be preferred. Therefore it is boosted. The default boost value is 0. The boosts of all rules in a tree are added up.
+
+If this is not sufficient, replace the heuristics by your own: a class with a method `sort_trees`, that receives the trees and returns them in the right order. `BasicParseTreeSortHeuristics` is the default.
+
+```python
+parser.tree_sorter = MyParseTreeSortHeuristics()
+```
