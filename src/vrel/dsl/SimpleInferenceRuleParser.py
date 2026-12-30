@@ -134,12 +134,16 @@ class SimpleInferenceRuleParser:
         for atom in rule.antecedent + (rule.plan or []) + rule.consequent:
             if atom.predicate not in ["plan", "goal"]:
                 continue
+            # a plan or goal has a single atom as its content
+            atom_count = 0
             for argument in atom.arguments:
-                if isinstance(argument, list) and len(argument) > 1:
-                    raise Exception(
-                        f"A condition can't be placed inside {atom.predicate}(), "
-                        + f"in the rule that starts {self.location(line)}"
-                    )
+                if isinstance(argument, list):
+                    atom_count += len(argument)
+            if atom_count > 1:
+                raise Exception(
+                    f"A condition can't be placed inside {atom.predicate}(), "
+                    + f"in the rule that starts {self.location(line)}"
+                )
 
     # father(X, Y) :- parent(X, Y), male(X).
     def parse_rule(self, tokens: list[str], pos: int):
@@ -424,11 +428,18 @@ class SimpleInferenceRuleParser:
             pos = new_pos
             return Variable(token), pos
 
+        # a comma separates arguments, so several atoms in one argument need brackets
+        # check_pronoun(E1, E2, (male(E2), owns(E2, Noun)))
         if not no_atoms:
-            atoms, new_pos = self.parse_atoms(tokens, pos)
+            atoms, new_pos = self.parse_grouped_atoms(tokens, pos)
             if atoms is not None:
                 pos = new_pos
                 return atoms, pos
+
+            atom, new_pos = self.parse_atom(tokens, pos)
+            if atom is not None:
+                pos = new_pos
+                return [atom], pos
 
         return None, pos
 

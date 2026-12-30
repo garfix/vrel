@@ -27,6 +27,7 @@ The technique describes people the way people themselves do: by what they know, 
 7. **Conflict**. Two goals, of one or two persons, conflict if their plans need the same resource for a different use, and there is not enough of it. If one plan is carried out, the other fails.
 8. **Failure**. A plan can make another plan fail. A goal has failed if the story tells so, and a plan for it has failed.
 9. **Manner**. The way in which something is done is a fact of its own, with its own explanation.
+10. **Goal subsumption**. A lasting state can provide for a recurring goal. Someone wants such a subsumption state because of this goal, and needs another one when it ends.
 
 ## Explanation
 
@@ -393,6 +394,48 @@ This rule explains an event by the failure of a goal. It can only be used if a p
 
 If John had written the paper after all, the goal to hand it in would be fulfilled, and the story wouldn't explain why he failed.
 
+## Recurring goals
+
+> John loved drinking hot coffee. He bought a thermos.
+
+> John and Mary were married. Then one day, John was killed in a car accident. Mary had to get a job.
+
+Most goals are finished once they are fulfilled. But a **recurring goal** keeps coming back: John will want coffee again tomorrow, and everyone always needs money. It would be tedious to make a new plan each time. So people arrange a lasting state that provides for the goal. This is called **goal subsumption**, and the state is a **subsumption state**:
+
+| Subsumption state | Provides                              |
+| ----------------- | ------------------------------------- |
+| having a thermos  | drinking something hot                |
+| having a job      | having money                          |
+| being married     | having money, for both                |
+
+That a goal is recurring is a part of what is wanted. John doesn't just want to drink coffee; he wants to drink it _whenever_ he wants to. It's a goal like any other, just like a goal that something does _not_ happen. One cup of coffee doesn't fulfill it.
+
+A subsumption state explains two kinds of events.
+
+**Establishment**: the state is created. Someone wants the state, because of what it provides:
+
+    goal: a subsumption state ⇒ goal: whenever you want, what the state provides
+
+    John loved drinking hot coffee
+      caused   goal: drink hot coffee whenever he wants to
+        goal: have a thermos                            fulfilled by: buy
+          plan: buy a thermos                           he bought a thermos
+
+**Termination**: the state ends. The goal hasn't gone, so something else must provide for it:
+
+    goal: whenever you want, what the state provided ⇐ the state has ended
+
+    John was killed in a car accident
+      caused   goal (Mary): have money whenever she needs it
+        goal: have a job                                Mary had to get a job
+          expected plan: get a job
+
+Mary doesn't need money because John was killed. She always needed it. But as long as she was married, this was provided for, and gave no reason to do anything. A marriage ends when one of the two dies.
+
+Both rules are general. Only what a state provides, and what ends it, is knowledge about that state. If John and Mary weren't married, or if John didn't die, the story doesn't tell why Mary needs a job.
+
+"Mary had to get a job" tells what she wants, not what she did. So the job is a goal, with an expected plan.
+
 ## Default plans
 
 The story doesn't tell how John left. In the absence of other information, a reader assumes that he walked:
@@ -435,6 +478,8 @@ If the question also mentions the manner of the event, this is explained in the 
 | ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
 | Why did John walk over to the treasure?  | the event               | because he was trying to get the treasure                                                  |
 | Why did John sneak over to the treasure? | the event and its manner | because he was trying to get the treasure and he wanted to prevent the dragon from knowing where he was |
+
+If the goal is a recurring goal, the answer tells that. If it is there because a subsumption state has ended, the goal alone is not enough: Mary always needs money. So the answer also tells what has ended: John died and so she needed a source of money.
 
 If the event is explained by the failure of a goal, go down instead. That John didn't pass is obvious, so the answer is the goal below it that failed: he failed to hand in an assignment.
 
@@ -523,6 +568,7 @@ A rule for an event doesn't apply to a plan, even if the event can be deduced fr
 - The story of the dragon is his (p. 192-197). Someone who fears the reaction of an opponent, may act in such a way that the opponent doesn't notice (rule ANTICIPATE1 and the plan AVOID-DETECTION, p. 189-190). That the treasure is guarded means that the dragon has the goal to keep it (p. 194). The answer gives both reasons for the event (p. 197).
 - A conflict explains what someone does next (p. 133): get more of what is short (p. 137), like an extension of the deadline (p. 136) or a second job (p. 145).
 - If there isn't enough money for two goals, a person can change to a plan that doesn't need it (p. 145). In the example, this explains why John _decided_ to steal the television (p. 146). The thesis doesn't point out the difference with asking for the purpose.
+- The terms _recurring goal_, _goal subsumption_ and _subsumption state_ are his (chapters 4 and 5), and so is the distinction between establishment and termination (p. 84). Both stories are his: the thermos (p. 85) and the marriage (p. 101-104). A positive attitude towards an action may lead to a subsumption state (rule GS1, p. 88), and when the state ends, someone may want another one for the same goals (rule GS6, p. 99). Death ends social relationships (rule GS9, p. 100).
 - When a plan fails, a new plan for the same goal is predicted. The bicycle story is his main example (p. 36-42).
 
 Differences:
@@ -531,10 +577,13 @@ Differences:
 - **Outcome.** In the thesis goals can also be abandoned: the owner gives up the goal of keeping the money (p. 23), and so does anyone who gives in to a threat (p. 200-201). Our goals can be fulfilled or fail, but not be abandoned. Bill's goal to keep the bicycle was fulfilled by his refusal, and this isn't undone when he gives it away.
 - **Themes.** In the thesis, a theme like hunger or fondness is something else than a goal, and gives rise to it. For us it's just a goal at the end of an explanation.
 - **Defaults.** A default plan can be stored with a goal: buying is the default for getting an object (p. 115). We store it with the event, because the analysis starts there.
-- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We only cover conflicts that are caused by a shortage. Goals can also conflict because their states exclude each other, like living in two places, or because a plan puts something else at risk (p. 111-112). Some of these we treat as a shortage: in the thesis, winning the same race (p. 167) and having the same treasure (p. 195) are examples of states that exclude each other; for us, there is only one first place, and only one can have the treasure. For us, _conflict_ (one person) and _competition_ (several persons) are one concept. That a resource is shared is derived from its owner in the thesis (p. 164-167); we just assume it. Concurring and recurring goals are not covered yet.
+- **Relations between goals.** Most of the thesis is about goals that conflict, compete, concur, or recur. We only cover conflicts that are caused by a shortage. Goals can also conflict because their states exclude each other, like living in two places, or because a plan puts something else at risk (p. 111-112). Some of these we treat as a shortage: in the thesis, winning the same race (p. 167) and having the same treasure (p. 195) are examples of states that exclude each other; for us, there is only one first place, and only one can have the treasure. For us, _conflict_ (one person) and _competition_ (several persons) are one concept. That a resource is shared is derived from its owner in the thesis (p. 164-167); we just assume it. Concurring goals are not covered yet.
 - **Questions.** The questions and most of the answers are from the thesis (p. 24-25), but it doesn't explain how the answers are found. Our method is an interpretation. One answer is different: in the thesis, the gun enables John to rob the store; here, to threaten the owner. The gun is needed for the threat, and the threat for the robbery.
 - **Manner.** In the thesis, walking quietly is one event, for which PAM finds two explanations (p. 195-196). For us, the quietness is a separate fact. So we can tell which reason belongs to the walking, and which to the quietness.
 - **Fear.** In the thesis, John avoids the attention of the dragon because it would want to hurt him (p. 189-190). For us, the conflict about the treasure is reason enough. We don't tell what John is afraid of.
+- **Recurring goals.** In the thesis, a goal to establish a subsumption state has a special kind of source, with the recurring goal, its own source, the plan and the precondition that the state fulfills (p. 86). For us, it is an ordinary goal with an ordinary purpose. We don't store which plan uses the state.
+- **What a thermos does.** In the thesis, this is reasoned out: a thermos preserves the temperature of a liquid, and to enjoy hot coffee it must be hot (p. 85-90). For us, that a thermos provides hot drinks is a single fact.
+- **Marriage.** In the thesis, the husband supports the wife (p. 76). For us, a marriage provides for both.
 - **Readings.** In PAM, a pronoun matches anyone it could be, while a rule is applied. We list the readings beforehand, and apply the rules to each of them. So the rules need not know about pronouns, and there is a preferred reading if no rule applies.
 - **Identity.** The use of the clause rule and of names to reject an explanation is our addition.
 
@@ -563,6 +612,7 @@ Differences:
 - **Opponents.** If the story doesn't tell that someone has the goal, it isn't inferred from the sabotage. "John learned that Bill wanted to marry Mary. John began spreading nasty rumors about Bill." In the thesis, the rumors show that John has a goal that competes with Bill's (p. 183). Persuading an opponent, or physically stopping them, is not covered.
 - **Knowledge** only occurs in goals. The technique doesn't keep track of who knows what. If the story tells that the dragon heard John, his goal doesn't fail. That someone may be mistaken is not covered either. Distracting or overpowering a guard (p. 191-192) isn't recognized.
 - **Exceptions to a default.** Some goals can be expected without being told: who takes part in a race, normally wants to win. A rule can express this, but the story can't overrule it. "Bill didn't care about winning" would not take the goal away.
+- **Goal subsumption.** The third situation in the thesis, _replacement_ of a subsumption state by another, like a bicycle by a car (p. 96-98), isn't recognized. So the story can't explain why someone sells the bicycle. Neither is it that someone's goal fails because a subsumption state has ended (rule GS7, p. 99). The rules only cover the end of a marriage; the loss of a thing or a job needs its own knowledge. A marriage is assumed to provide money, and a recurring goal is never fulfilled.
 - **What would have happened if not?** Only goals that would have become possible are found, not what would no longer have happened. That another plan could still have failed for a different reason is not considered.
 - **Preventing something** only has an outcome if it is a plan that is prevented. When John leaves, the owner's goal of not getting hurt is fulfilled, but this isn't recognized. Neither is it that John kept his license.
 - **A single explanation.** An event or goal has one purpose or cause. If someone goes to town both to buy bread and to see a friend, only one of these is found. If a question asks about an event and its manner, and only the reason of one is known, the answer doesn't tell that the other is unknown. If the event itself can't be explained, neither is its manner.

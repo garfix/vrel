@@ -14,6 +14,7 @@ threaten(C1, E1, E2) :- plan(force(C1, E1, E2, E3)).
 # to have a goal is to want something; so a question about what someone wanted can be about a goal
 want(C1, E1, C2) :- goal(E1, see(C2, E1, E2)).
 watch(C1, E1, E2) :- goal(E1, see(C1, E1, E2)).
+need(C1, E1, E2) :- goal(E1, have(C1, E1, E2)).
 
 # to damage something is to break it
 break(C1, E1, E2) :- plan(damage(C1, E1, E2)).
@@ -59,6 +60,7 @@ several(E1) :- tickets(E1).
 resolve_noun(E1, 'bicycle') :- bicycle(E1).
 resolve_noun(E1, 'car') :- car(E1).
 resolve_noun(E1, 'treasure') :- treasure(E1).
+resolve_noun(E1, 'thermos') :- thermos(E1).
 resolve_noun(E1, 'license') :- license(E1).
 resolve_noun(E1, 'summons') :- summons(E1).
 resolve_noun(E1, 'summons') :- violation(E1).
@@ -144,3 +146,20 @@ theme(have(C1, E1, E2)) :- treasure(E2).
 theme(keep(C1, E1, E2, E3)) :- guard(C2, E1, E2).
 # an assumption: who has just enough money to buy something, wants to have it
 theme(have(C1, E1, N1)) :- can_buy(C2, E1, E2), resolve_noun(E2, N1).
+
+
+# goal subsumption: the recurring goals that a subsumption state provides for
+
+provides(have(C1, E1, 'thermos'), drink(C2, E1, E2)) :- hot(E2).
+provides(have(C1, E1, E2), have(C2, E1, 'money')) :- job(E2).
+provides(be_married(C1, E1, E2), have(C2, E1, 'money')).
+
+married_to(E1, E2) :- be_married(C1, E1, E2).
+married_to(E1, E2) :- be_married(C1, E2, E1).
+
+# provided(Person, Goal, Other): this goal was provided for, as long as the other was there
+
+provided(E1, G1, E2) :- married_to(E1, E2), provides(be_married(C1, E1, E2), G1).
+
+# what ends such a state
+end(C1, E1) :- die(C1, E1).

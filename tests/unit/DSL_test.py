@@ -206,6 +206,12 @@ class TestDSL(unittest.TestCase):
                 """,
                 [Atom("a", E1), Atom("$unification", E1, [Atom("b", E2)])],
             ],
+            # a comma separates arguments, also if they are atoms
+            ["a(b(E1), c(E2))", [Atom("a", [Atom("b", E1)], [Atom("c", E2)])]],
+            ["a(b(E1), 1, c(E2))", [Atom("a", [Atom("b", E1)], 1, [Atom("c", E2)])]],
+            # brackets make several atoms a single argument
+            ["a(E1, (b(E1), c(E2)))", [Atom("a", E1, [Atom("b", E1), Atom("c", E2)])]],
+            ["a((b(E1), c(E2)), d(E1))", [Atom("a", [Atom("b", E1), Atom("c", E2)], [Atom("d", E1)])]],
         ]
 
         for text, atoms in tests:
@@ -241,6 +247,7 @@ class TestDSL(unittest.TestCase):
             ("goal(E1, have(E1, E2), book(E2)) => plan(read(E1, E2)).", "goal"),
             ("goal(E1, have(E1)) => plan(read(E1, E2), guide(E2)) => goal(E1, know(E1)).", "plan"),
             ("a(E1)\n    => goal(E1, have(E1, E2), book(E2)).", "goal"),
+            ("plan((read(E1, E2), guide(E2))) => goal(E1, know(E1)).", "plan"),
         ]:
             with self.subTest(rule):
                 with self.assertRaisesRegex(Exception, f"inside {predicate}\\(\\), in the rule that starts on line 3"):

@@ -113,6 +113,10 @@ def get_read_grammar():
             "syn": "decl_clause(C1) -> sub:nominal(E1) pred:vp(C1, E1)",
             "sem": lambda np, vp: vp.mod(np),
         },
+        {
+            "syn": "decl(C1) -> sub:np(E1) 'and' obl:np(E2) 'were' 'married'+'.'",
+            "sem": lambda np1, np2: Atom("intent_understand", [Atom("be_married", C1, E1, E2).mod(np1).mod(np2)]),
+        },
         # verb phrase
         #  modifiers
         {"syn": "vp(C1, E1) -> vp(C1, E1) pp(C1)", "sem": lambda vp, pp: vp.mod(pp)},
@@ -161,6 +165,9 @@ def get_read_grammar():
             "syn": "vp(C1, E1) -> 'was' participle(C1, E2, E1, E3) iobj:nominal(E3)",
             "sem": lambda participle, nominal: participle.mod(nominal),
         },
+        # passive: was killed
+        {"syn": "vp(C1, E1) -> 'was' participle(C1, E1)", "sem": lambda participle: participle},
+        {"syn": "vp(C1, E1) -> 'had' 'to' vp(C1, E1)", "sem": lambda vp: vp.mod(Atom("must", C1)), "boost": 1},
         # passive: his license would be taken away
         {"syn": "vp(C1, E1) -> 'be' participle(C1, E2, E1)", "sem": lambda participle: participle},
         # in this expression, "him" is always the subject
@@ -250,6 +257,8 @@ def get_read_grammar():
         {"syn": "verb(C1, E1, E2) -> 'got' 'out'", "sem": lambda: Atom("get_out", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'win'", "sem": lambda: Atom("win", C1, E1, E2)},
         {"syn": "verb(C1, E1, E2) -> 'cut'", "sem": lambda: Atom("cut", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'loved'", "sem": lambda: Atom("love", C1, E1, E2)},
+        {"syn": "verb(C1, E1, E2) -> 'need'", "sem": lambda: Atom("need", C1, E1, E2)},
         # to sneak is to walk quietly
         {
             "syn": "verb(C1, E1) -> 'sneak' 'over'",
@@ -260,10 +269,12 @@ def get_read_grammar():
         # participle, with the arguments of the active verb
         {"syn": "participle(C1, E1, E2) -> 'pulled' 'over'", "sem": lambda: Atom("stop", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2) -> 'taken' 'away'", "sem": lambda: Atom("take_away", C1, E1, E2)},
+        {"syn": "participle(C1, E1) -> 'killed'", "sem": lambda: Atom("die", C1, E1)},
         {"syn": "participle(C1, E1, E2) -> 'guarded'", "sem": lambda: Atom("guard", C1, E1, E2)},
         {"syn": "participle(C1, E1, E2, E3) -> 'told'", "sem": lambda: Atom("tell", C1, E1, E2, E3)},
         {"syn": "verb(C1, E1, E2) -> 'get' 'into'", "sem": lambda: Atom("get_into", C1, E1, E2)},
         # verb continuous
+        {"syn": "verb_continuous(C1, E1, E2) -> 'drinking'", "sem": lambda: Atom("drink", C1, E1, E2)},
         {"syn": "verb_continuous(C1, E1, E2) -> 'picking' 'up'", "sem": lambda: Atom("pick_up", C1, E1, E2)},
         {"syn": "verb_continuous(C1, E1, E2) -> 'getting' 'into'", "sem": lambda: Atom("get_into", C1, E1, E2)},
         {"syn": "verb_continuous(C1, E1) -> 'walking' 'over'", "sem": lambda: Atom("walk_over", C1, E1)},
@@ -317,7 +328,9 @@ def get_read_grammar():
         {"syn": "preposition(E1, E2) -> 'by'", "sem": lambda: Atom("by", E1, E2)},
         {"syn": "preposition(E1, E2) -> 'of'", "sem": lambda: Atom("of", E1, E2)},
         {"syn": "preposition(E1, E2) -> 'for'", "sem": lambda: Atom("for", E1, E2)},
+        {"syn": "preposition(E1, E2) -> 'in'", "sem": lambda: Atom("in", E1, E2)},
         # nbar
+        {"syn": "nbar(E1) -> 'hot' nbar(E1)", "sem": lambda nbar: nbar.mod(Atom("hot", E1))},
         {"syn": "nbar(E1) -> noun(E1)", "sem": lambda noun: noun},
         {"syn": "nbar(E1) -> nbar(E1) pp(E1)", "sem": lambda nbar, pp: nbar.mod(pp)},
         {
@@ -334,6 +347,11 @@ def get_read_grammar():
         },
         {
             "syn": "noun_clause(C1, sub:E1) -> 'to' vp(C1, E1)",
+            "sem": lambda vp: vp,
+        },
+        {
+            # John loved [drinking hot coffee]
+            "syn": "noun_clause(C1, sub:E1) -> vp_continuous(C1, E1)",
             "sem": lambda vp: vp,
         },
         {
@@ -402,6 +420,11 @@ def get_read_grammar():
         {"syn": "noun(E1) -> 'ballet'", "sem": lambda: Atom("ballet", E1)},
         {"syn": "noun(E1) -> 'channel' '3'", "sem": lambda: Atom("channel", E1)},
         {"syn": "noun(E1) -> 'lawnmower'", "sem": lambda: Atom("lawnmower", E1)},
+        {"syn": "noun(E1) -> 'coffee'", "sem": lambda: Atom("coffee", E1)},
+        {"syn": "noun(E1) -> 'thermos'", "sem": lambda: Atom("thermos", E1)},
+        {"syn": "noun(E1) -> 'car' 'accident'", "sem": lambda: Atom("accident", E1)},
+        {"syn": "noun(E1) -> 'job'", "sem": lambda: Atom("job", E1)},
+        {"syn": "noun(E1) -> 'employment'", "sem": lambda: Atom("job", E1)},
         {"syn": "noun(E1) -> 'treasure'", "sem": lambda: Atom("treasure", E1)},
         {"syn": "noun(E1) -> 'dragon'", "sem": lambda: Atom("dragon", E1)},
         {"syn": "noun(E1) -> 'race'", "sem": lambda: Atom("race", E1)},

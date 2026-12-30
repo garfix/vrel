@@ -50,6 +50,9 @@ class BasicGenerator(SomeGenerator):
                 result = []
                 elements = binding[rule.list_element.name]
                 for element in elements:
+                    # an atom is always written as a list of atoms
+                    if isinstance(element, Atom):
+                        element = [element]
                     element_binding = binding | {rule.list_element.name: element}
                     result.append(self.rewrite(rule, element_binding))
 

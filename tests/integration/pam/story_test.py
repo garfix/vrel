@@ -859,6 +859,38 @@ class TestStory(unittest.TestCase):
         self.assertEqual(len(dragons), 1)
         self.assertTrue(system.model.get_same_as_handler().same_as(know.arguments[1], dragons[0]["E1"]))
 
+    def test_lasting_state(self):
+        """
+        Someone wants a subsumption state if it provides for a recurring goal
+        """
+        married = "John and Mary were married. "
+        job = "Why did Mary need employment?"
+        thermos = "Why did Mary buy a thermos?"
+        for story, question, answer in [
+            # a marriage provides for both
+            (
+                married + "Then one day, Mary was killed in a car accident. John had to get a job.",
+                "Why did John need employment?",
+                "Mary died and so he needed a source of money.",
+            ),
+            # the marriage has not ended
+            (married + "Mary had to get a job.", job, "I don't know."),
+            # they were not married
+            ("One day, John was killed in a car accident. Mary had to get a job.", job, "I don't know."),
+            # it doesn't provide what was lost
+            (
+                married + "Then one day, John was killed in a car accident. Mary bought a thermos.",
+                thermos,
+                "I don't know.",
+            ),
+            # it is not her goal
+            ("John loved drinking hot coffee. Mary bought a thermos.", thermos, "I don't know."),
+            # it doesn't provide for this goal
+            ("John loved drinking hot coffee. He bought a stereo.", "Why did John buy a stereo?", "I don't know."),
+        ]:
+            with self.subTest(story=story, question=question):
+                DialogTester(self, [[story, "OK"], [question, answer]], create_system()).run()
+
     def find_goals(self, system, predicate: str) -> list:
         goals = []
         for node in self.find_analyzer(system).nodes:

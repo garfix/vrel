@@ -119,16 +119,19 @@ class TestPAM(unittest.TestCase):
                     "Because he was afraid he was going to lose his license if he got another summons.",
                 ],
             ],
-            # [
-            #     # Goal subsumption (5.2 Goal subsumption state establishment)
-            #     ["John loved drinking hot coffee. He bought a thermos.", "OK"],
-            #     ["Why did John buy a thermos?", "So he could enjoy drinking hot coffee whenever he wanted to."],
-            # ],
-            # [
-            #     # Goal subsumption (1.2 PAM (3); 5.3 Goal subsumption state replacement)
-            #     ["John and Mary were married. Then one day, John was killed in a car accident. Mary had to get a job.", "OK"],
-            #     ["Why did Mary need employment?", "John died and so she needed a source of money."],
-            # ],
+            [
+                # Goal subsumption (5.2 Goal subsumption state establishment)
+                ["John loved drinking hot coffee. He bought a thermos.", "OK"],
+                ["Why did John buy a thermos?", "So he could enjoy drinking hot coffee whenever he wanted to."],
+            ],
+            [
+                # Goal subsumption (1.2 PAM (3); 5.4 Goal subsumption state termination)
+                [
+                    "John and Mary were married. Then one day, John was killed in a car accident. Mary had to get a job.",
+                    "OK",
+                ],
+                ["Why did Mary need employment?", "John died and so she needed a source of money."],
+            ],
             [
                 # Goal conflict resolution (7.3.1.1 Factors involved in time-based goal conflicts)
                 [

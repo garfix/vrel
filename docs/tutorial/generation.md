@@ -98,6 +98,8 @@ When a variable contains a list of values, and each of the values needs to be re
 
 In this example the result is an enumeration of names, separated by commas.
 
+The elements can also be atoms. Each atom is passed on as a list with a single atom, so that a condition like `E1 = goal(E2, E3)` applies to it.
+
 ## Combine
 
 The `combine` function tells the generator how the results of the body nodes are to be combined. Without a `combine` function, the results are cast to strings, any `None` values removed, and concatenated. The `combine` function may change that:

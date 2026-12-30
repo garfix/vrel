@@ -215,3 +215,18 @@ goal(E1, not(know(C1, E2, location(E1)))) => opponent(E1, E2, E3).
 goal(E1, not(hear(C1, E2, E1))) => goal(E1, not(know(C2, E2, location(E1)))).
 plan(keep_quiet(C1, E1)) => goal(E1, not(hear(C2, E2, E1))).
 quiet(C1, E1) => plan(keep_quiet(C2, E1)).
+
+
+# goal subsumption: a lasting state provides for a recurring goal
+
+goal(E1, have(C1, E1, E2)), provides(have(C1, E1, E2), G1) => goal(E1, whenever(G1)).
+# who loses what provided for a goal, needs something else for it
+goal(E1, whenever(G1)), provided(E1, G1, E2) => end(C1, E2).
+
+# John loved drinking hot coffee. He bought a thermos.
+
+goal(E1, whenever(drink(C1, E1, E2))) => love(C2, E1, C3), drink(C3, E1, E2).
+
+# Mary had to get a job.
+
+get(C1, E1, E2), must(C1), job(E2) -> plan(obtain(C3, E1, E2)) => goal(E1, have(C4, E1, E2)).

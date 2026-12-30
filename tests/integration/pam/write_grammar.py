@@ -9,6 +9,15 @@ def get_write_grammar():
             "if": "last_output('understood')",
         },
         {
+            "syn": "s() -> 'So' opportunity(State)+'.'",
+            "if": "last_output('explanation', Reasons), Reasons = goal(E1, State), State = whenever(drink(C1, E1, E2))",
+        },
+        {
+            # what was lost, and what was needed because of that
+            "syn": "s() -> loss(E2) 'and' 'so' need(State)+'.'",
+            "if": "last_output('explanation', Reasons), Reasons = goal(E1, State), State = whenever(G1), provided(E1, G1, E2), end(C1, E2)",
+        },
+        {
             "syn": "s() -> 'Because' reasons(Reasons)+'.'",
             "if": "last_output('explanation', Reasons)",
         },
@@ -35,6 +44,16 @@ def get_write_grammar():
         {
             "syn": "s() -> 'I don\\'t know.'",
             "if": "last_output('unknown')",
+        },
+        {
+            "syn": "opportunity(State) -> sub:desc(E1) 'could' 'enjoy' 'drinking' 'hot' 'coffee' 'whenever' wanted(E1)",
+            "if": "State = whenever(drink(C1, E1, E2))",
+        },
+        {"syn": "wanted(E1) -> sub:desc(E1) 'wanted' 'to'"},
+        {"syn": "loss(E1) -> sub:desc(E1) 'died'"},
+        {
+            "syn": "need(State) -> sub:desc(E1) 'needed' 'a' 'source' 'of' 'money'",
+            "if": "State = whenever(have(C1, E1, 'money'))",
         },
         {
             "syn": "reasons(Reasons) -> reason(Reasons)",

@@ -952,6 +952,86 @@ class PAMModule(PlainReadWriteModule):
                 write_function=self.common_write,
             )
         )
+        self.add_relation(
+            Relation(
+                "love",
+                parameters=[Parameter("id", "event"), Parameter("subject", "person"), Parameter("object", "event")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "drink",
+                parameters=[Parameter("id", "event"), Parameter("subject", "person"), Parameter("object", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "hot",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "coffee",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "thermos",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "be_married",
+                parameters=[Parameter("id", "event"), Parameter("person1", "person"), Parameter("person2", "person")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "die",
+                parameters=[Parameter("id", "event"), Parameter("subject", "person")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "in",
+                parameters=[Parameter("id", "event"), Parameter("location", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "accident",
+                parameters=[Parameter("id", "thing")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "must",
+                parameters=[Parameter("id", "event")],
+                query_function=self.common_query,
+                write_function=self.common_write,
+            )
+        )
 
     def common_write(self, arguments: list, context: ExecutionContext) -> list[list]:
         # print("WRITE", arguments)

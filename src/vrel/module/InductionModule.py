@@ -50,7 +50,7 @@ class InductionModule(SomeModule):
                 "explain",
                 parameters=[
                     Parameter("body", list[Atom]),
-                    Parameter("explanations", list[list[Atom]]),
+                    Parameter("explanations", list[Atom]),
                 ],
                 query_function=self.explain,
             )
@@ -60,7 +60,7 @@ class InductionModule(SomeModule):
                 "explain_choice",
                 parameters=[
                     Parameter("body", list[Atom]),
-                    Parameter("explanations", list[list[Atom]]),
+                    Parameter("explanations", list[Atom]),
                 ],
                 query_function=self.explain_choice,
             )
@@ -165,7 +165,7 @@ class InductionModule(SomeModule):
         if len(explanations) == 0:
             return []
 
-        return [[None, [[explanation] for explanation in explanations]]]
+        return [[None, explanations]]
 
     def explain_choice(self, arguments: list, context: ExecutionContext) -> list[list]:
         question, _ = arguments
@@ -175,7 +175,7 @@ class InductionModule(SomeModule):
         if not explanation:
             return []
 
-        return [[None, [[explanation]]]]
+        return [[None, [explanation]]]
 
     def find_consequences(self, arguments: list, context: ExecutionContext) -> list[list]:
         question, _ = arguments

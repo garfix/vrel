@@ -35,6 +35,8 @@ Call `log_nodes()` after it to see the resulting events, plans and goals.
 
 The rules are in `plan_analysis.pl`. `A => B` means that `A` can be explained by `B`. Wrap plans in `plan()` and goals in `goal()`; anything else is an event or a state. A goal has two arguments: the person whose goal it is, and what this person wants.
 
+An argument can be an atom, as in `goal(E1, have(C1, E1, E2))`. A comma always separates arguments. If a single argument consists of several atoms, place these in brackets: `check_pronoun(E1, E2, (male(E2), owns(E2, Noun)))`.
+
     # event => plan
     get(C1, E1, E2), gun(E2) => plan(obtain(C2, E1, 'gun')).
 
@@ -140,6 +142,25 @@ A question that mentions the manner asks for both reasons. To sneak is to walk q
         "sem": lambda: Atom("walk_over", C1, E1).mod(Atom("quiet", C1, E1)),
     },
 
+### Recurring goals
+
+Use `whenever` for a recurring goal: a goal that keeps coming back. A lasting state that provides for such a goal is a _subsumption state_. These rules hold for any subsumption state:
+
+    # someone wants a subsumption state because of what it provides
+    goal(E1, have(C1, E1, E2)), provides(have(C1, E1, E2), G1) => goal(E1, whenever(G1)).
+    # who loses what provided for a goal, needs something else for it
+    goal(E1, whenever(G1)), provided(E1, G1, E2) => end(C1, E2).
+
+The deductions tell what a state provides, and what ends it:
+
+    # provides(State, Goal)
+    provides(have(C1, E1, 'thermos'), drink(C2, E1, E2)) :- hot(E2).
+    provides(be_married(C1, E1, E2), have(C2, E1, 'money')).
+
+    # provided(Person, Goal, Other): this goal was provided for, as long as the other was there
+    provided(E1, G1, E2) :- married_to(E1, E2), provides(be_married(C1, E1, E2), G1).
+    end(C1, E1) :- die(C1, E1).
+
 ### Failing
 
 Use `fail` on the right-hand side for an event that tells that a goal wasn't reached:
@@ -232,7 +253,7 @@ There are five predicates. Each has two arguments: the question and the result. 
 
 | Predicate           | Question                    | Result                                          |
 | ------------------- | --------------------------- | ----------------------------------------------- |
-| `explain`           | why?                        | a list of reasons, one for the event and one for its manner, like `[[goal(...)], [goal(...)]]`. Each is `goal(Person, [...])`; `fail([...])` for a goal that failed; or `conflict(...)` |
+| `explain`           | why?                        | a list of reasons, one for the event and one for its manner, like `[goal(...), goal(...)]`. Each is `goal(Person, [...])`; `fail([...])` for a goal that failed; or `conflict(...)` |
 | `explain_choice`    | why did he decide to?       | a list with one reason. `fail([...], [...])`: the plan that failed, and the plan that made it fail; otherwise the reason that `explain` gives for the event |
 | `find_consequences` | what were the consequences? | one of the four below                           |
 | `find_prevented_goal` | what would have happened if not? | `goal(Person, [...])`: the goal that could have been reached |
@@ -258,7 +279,7 @@ In the write grammar, use `=` (unification) to select a rule by the form of the 
 },
 ```
 
-The answer to "how?" is a list of one or more steps, in the order of the story. The answer to "why?" is a list of one or more reasons, and works the same way. Use `list_element` to write each step with the `plan` rules, and `list_combine` to connect them:
+The answer to "how?" is a list of one or more steps, in the order of the story. Use `list_element` to write each step with the `plan` rules, and `list_combine` to connect them:
 
 ```python
 {
@@ -271,3 +292,14 @@ The answer to "how?" is a list of one or more steps, in the order of the story. 
     "if": "Plan = obtain(Event, E1, 'gun')",
 },
 ```
+
+The answer to "why?" is a list of one or more reasons, and works the same way. To use a different sentence for some answers, place a rule for a certain reason above the general one:
+
+```python
+{
+    "syn": "s() -> 'So' opportunity(State)+'.'",
+    "if": "last_output('explanation', Reasons), Reasons = goal(E1, State), State = whenever(drink(C1, E1, E2))",
+},
+```
+
+Use this only if there are no other reasons. The condition applies if one of the reasons matches, and the others are then left out.

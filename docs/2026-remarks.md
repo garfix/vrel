@@ -1,3 +1,11 @@
+## 2026-12-30
+
+Claude finished all stories (!) I wanted to leave out the point-of-view questions ("Tell the story from John's point of view") before, because I deemed them too complex and LLM's are already so good at them. But since Claude has proven to be able to work on this project so well, and even proposed to do them on its own, I really like to give them a go.
+
+I have a Claude Code Pro subscription which just costs $20 a month, I'm still just using a fraction of the usage limit.
+
+The use of Claude made me happy. I was struggling for a long time to work out details and fix bugs. These are not the things I want to spend much time on but had to. This model just has me make design decisions and check results. I love this. It also changes the time planning of the project profoundly. I expected to need to work on PAM for another year (!)
+
 ## 2026-12-27
 
 Claude Opus 5.6 Medium finished the remaining test-questions from "John was lost". It understands my code, it wrote code in my own declarative language, and it even made a subtle but important change in the language. I'm still utterly baffled by this, but at the same time I realize that tool can be a great companion. It took Claude 15 minutes of compute time and this cost me $13.60 (which is fine).

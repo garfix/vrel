@@ -5,6 +5,7 @@ from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.Model import Model
 from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
+from vrel.entity.Variable import Variable
 from vrel.module.DeductionModule import DeductionModule
 
 
@@ -71,3 +72,25 @@ class TestGenerator(unittest.TestCase):
                 solver.solve([atom])
             output = generator.generate_output()
             self.assertEqual(output, test["output"])
+
+    def test_list_of_atoms(self):
+        """
+        A condition can be used for each of the atoms in a list
+        """
+        model = Model([DeductionModule()])
+        generator = BasicGenerator(model)
+        generator.add_grammar_rules(
+            [
+                {"syn": "s() -> reasons(Reasons)", "if": "last_output('reasons', Reasons)"},
+                {
+                    "syn": "reasons(Reasons) -> reason(Reasons)",
+                    "list_element": Variable("Reasons"),
+                    "list_combine": lambda reasons: " and ".join(reasons),
+                },
+                {"syn": "reason(Reason) -> 'tired'", "if": "Reason = tired(E1)"},
+                {"syn": "reason(Reason) -> 'hungry'", "if": "Reason = hungry(E1)"},
+            ]
+        )
+
+        Solver(model).solve([Atom("out", "reasons", [Atom("hungry", 1), Atom("tired", 1)])])
+        self.assertEqual(generator.generate_output(), "hungry and tired")
