@@ -105,18 +105,23 @@ The `+` delimiter is essential in analyzing the parts of a word. The following r
 
 ## Multiple sentences
 
-Even if the input consists of multiple sentences, the default output of the parser is a single tree with `s` as the root category.
-It's possible to produce multiple parse trees; one for each sentence. In this case, specify the categories that form the root categories of these trees.
+The category `s` is always a sentence. The input can consist of several sentences, with a space between them. The parser produces a tree for each of them, and they are executed one by one. You don't need to write a rule for this. If you have different kinds of sentences, give each of them a rule for `s`:
 
 ```python
-parser = BasicParser(sentence_categories=["decl", "question"])
+{"syn": "s() -> question()+'?'", "sem": lambda question: question},
+{"syn": "s(C1) -> decl(C1)+'.'", "sem": lambda decl: decl},
 ```
 
-In this example, the topmost occurrences of the specified categories will serve as sentence roots.
+Some things to keep in mind:
+
+- An `s` inside another `s` is a part of that sentence, and not a sentence of its own.
+- The category `text` is built in. You can't use it in a read grammar.
+- If the sentences don't end with a period or a question mark, the parser can't always tell where a sentence ends. It prefers [as few sentences as possible](../techniques/parsing.md#few-sentences).
+- `get_output` only gives the output of the last sentence. If the input has two questions, only the second answer is shown.
 
 ## Choose the best tree
 
-A bigger grammar will produce more parse trees. The parser places the best tree up front, and the system uses that one. The trees are sorted by boost, and then by [depth](../techniques/parsing.md#attach-nearby).
+A bigger grammar will produce more parse trees. The parser places the best tree up front, and the system uses that one. The trees are sorted by the number of sentences, then by boost, and then by [depth](../techniques/parsing.md#attach-nearby).
 
 When you **just know** that one interpretation of a sentence should be preferred over the other, you can "boost" its rule, like this:
 

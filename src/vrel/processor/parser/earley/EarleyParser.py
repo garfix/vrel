@@ -2,8 +2,9 @@ import re
 from vrel.core.constants import (
     DELTA,
     POS_TYPE_REG_EXP,
-    ROOT_CATEGORY,
+    SENTENCE_CATEGORY,
     TERMINAL,
+    TEXT_CATEGORY,
     NO_SENTENCE,
     NOT_UNDERSTOOD,
     POS_TYPE_RELATION,
@@ -60,19 +61,14 @@ class EarleyParser:
         # gamma(G) -> delta(D)
         chart.enqueue(chart.build_incomplete_gamma_state())
 
-        # delta(D) -> s(P1)
-        # delta(D) -> s(P1, P2)
-        # delta(D) -> s(P1, P2, P3)
-        # ...
-        for c in grammar_rules.find_argument_counts(ROOT_CATEGORY):
-            variables = ["P" + str(j) for j in range(1, c + 1)]
-            rule = GrammarRule(
-                RuleConstituent(DELTA, ["D"], POS_TYPE_RELATION),
-                [RuleConstituent(ROOT_CATEGORY, variables, POS_TYPE_RELATION)],
-                sem=lambda s: s,
-            )
-            # this goes into the chart, and not into the grammar, which is used for other sentences as well
-            chart.enqueue(ChartState(rule, 1, 0, 0))
+        # delta(D) -> text()
+        rule = GrammarRule(
+            RuleConstituent(DELTA, ["D"], POS_TYPE_RELATION),
+            [RuleConstituent(TEXT_CATEGORY, [], POS_TYPE_RELATION)],
+        )
+        chart.enqueue(ChartState(rule, 1, 0, 0))
+
+        grammar_rules = self.add_text_rules(grammar_rules)
 
         for i in range(charCount + 1):
 
@@ -101,6 +97,31 @@ class EarleyParser:
                 j += 1
 
         return chart
+
+    def add_text_rules(self, grammar: Grammar) -> Grammar:
+        """
+        Returns a copy of the grammar, with the rules that tell that a text consists of sentences:
+
+        text() -> s(P1)
+        text() -> s(P1) text()
+
+        and the same for sentences with another number of arguments
+        """
+        if TEXT_CATEGORY in grammar.index:
+            raise Exception(f"The category '{TEXT_CATEGORY}' is built in, and can't be used in a read grammar")
+
+        text_grammar = Grammar([])
+        text_grammar.index = grammar.index.copy()
+
+        text = RuleConstituent(TEXT_CATEGORY, [], POS_TYPE_RELATION)
+        space = RuleConstituent(" ", [], POS_TYPE_WORD_FORM, separator=True)
+        for argument_count in grammar.find_argument_counts(SENTENCE_CATEGORY):
+            variables = ["P" + str(i) for i in range(1, argument_count + 1)]
+            sentence = RuleConstituent(SENTENCE_CATEGORY, variables, POS_TYPE_RELATION)
+            text_grammar.add_rule(GrammarRule(text, [sentence]))
+            text_grammar.add_rule(GrammarRule(text, [sentence, space, text]))
+
+        return text_grammar
 
     def predict(self, grammar_rules: Grammar, chart: Chart, state: ChartState):
         """

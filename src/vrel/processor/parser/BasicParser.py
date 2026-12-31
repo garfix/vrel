@@ -17,12 +17,10 @@ class BasicParser(SomeParser):
     grammar: Grammar
     parser: EarleyParser
     tree_sorter: SomeParseTreeSortHeuristics
-    sentence_categories: str
 
-    def __init__(self, sentence_categories=["s"]) -> None:
+    def __init__(self) -> None:
         self.parser = EarleyParser()
         self.tree_sorter = BasicParseTreeSortHeuristics()
-        self.sentence_categories = sentence_categories
         self.grammar = Grammar([])
 
     def add_grammar_rules(self, rules: SimpleGrammar):
@@ -38,11 +36,10 @@ class BasicParser(SomeParser):
 
         products = []
         for tree in sorted_trees:
-            sentence_trees = extract_sentences(tree, self.sentence_categories)
-            if len(sentence_trees) > 0:
-                products.append(BasicParserProduct(sentence_trees))
+            sentence_trees = extract_sentences(tree)
+            products.append(BasicParserProduct(sentence_trees))
 
-                for tree in sentence_trees:
-                    logger.add_section("Syntax tree", tree)
+            for sentence_tree in sentence_trees:
+                logger.add_section("Syntax tree", sentence_tree)
 
         return ProcessResult(products, result.error_type, result.error_args)

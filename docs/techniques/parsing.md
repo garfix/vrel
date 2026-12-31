@@ -13,8 +13,9 @@ This page describes how the trees are found, and how the best one is chosen. How
 3. **Expectation**. A rule is only tried at a position in the text where its result is expected.
 4. **Look-ahead**. A rule that needs a word is only tried if that word is there.
 5. **All trees**. All structures that the grammar allows are found. Only then the best one is chosen.
-6. **Known words first**. A tree with fewer guessed words is better.
-7. **Attach nearby**. A phrase that can modify several others, preferably modifies the nearest one.
+6. **Sentences**. A text consists of one or more sentences. If there is a choice, it has as few as possible.
+7. **Known words first**. A tree with fewer guessed words is better.
+8. **Attach nearby**. A phrase that can modify several others, preferably modifies the nearest one.
 
 ## The grammar
 
@@ -27,7 +28,7 @@ A **rewrite rule** tells which parts a phrase can consist of. This is a grammar 
     proper_noun -> 'mary'
     verb -> 'loves'
 
-The parser starts with the category `s`, and rewrites it until only words are left:
+A sentence always has the category `s`. The parser rewrites it until only words are left:
 
 ```
 s
@@ -42,6 +43,15 @@ s
 These rules are not the only ones possible. Linguistic frameworks have many ways of decomposing a sentence. This library uses some constructs of [X-bar theory](https://en.wikipedia.org/wiki/X-bar_theory), and creates semantic structures not unlike those of [dependency grammar](https://en.wikipedia.org/wiki/Dependency_grammar). But the rules at the level of the sentence are purely pragmatic. They extract the information that is needed to act on the sentence. So a rule can even look like this, a construction that no mainstream grammar would approve of:
 
     s -> 'what' 'is' aggregate 'each' nbar '?'
+
+### Text
+
+The input of the parser is a **text**: a story, or just a single question. Two rules are built in, and don't belong to the grammar of a language:
+
+    text -> s
+    text -> s text
+
+The parser actually starts with the category `text`. Each `s` directly below it is a sentence. It has a meaning of its own, and can be executed. An `s` inside another `s`, like a clause, is just a phrase.
 
 ### Characters
 
@@ -93,7 +103,7 @@ For "John loves Mary" it goes like this. The spaces are left out:
 | Mary     | scan     | `'mary'`                                            |
 |          | complete | `proper_noun -> 'mary' •`, `np -> proper_noun •`, `vp -> verb np •`, `s -> np vp •` |
 
-The sentence is accepted, because there is a complete `s` that covers the whole text.
+The sentence is accepted, because there is a complete `s` that covers the whole text. The states for `text` are left out here.
 
 A state is added only once. That is why the algorithm can handle a **left-recursive** rule like `nbar -> nbar pp`, that starts with its own category. It would send a simple top-down parser into an infinite loop. And a phrase that is a part of several structures, is analyzed just once.
 
@@ -105,15 +115,19 @@ The check applies to all states, not just to the predicted ones. The expression 
 
 ### Unknown words
 
-If there is no complete `s`, the sentence is not understood. The chart tells how far the parser got. In "John hates Mary" the last thing that was completed is "John", so the problem is at "hates".
+If there is no complete `text`, the input is not understood. The chart tells how far the parser got. In "John hates Mary" the last thing that was completed is "John", so the problem is at "hates".
 
 ## The trees
 
-The chart contains all complete phrases. The trees are built from it from top to bottom. Start with the `s` that covers the whole text, and find the complete states that can be its parts. Do the same for each of these parts. If there are several ways to do this, each one gives a different tree.
+The chart contains all complete phrases. The trees are built from it from top to bottom. Start with the `text` that covers the whole input, and find the complete states that can be its parts. Do the same for each of these parts. If there are several ways to do this, each one gives a different tree.
 
 ## The best tree
 
 A grammar of some size finds many trees for a sentence, and most of these are meaningless to a human reader. The trees are placed in order, and the first one is used.
+
+### Few sentences
+
+Usually a period or a question mark tells where a sentence ends. Without these, a text can sometimes be read as a single sentence, or as several: "John sleeps Mary walks". The tree with the fewest sentences comes first. This is more important than the preferred rules and the depth of the tree, that are described below.
 
 ### Known words first
 
@@ -154,6 +168,7 @@ The second one is more likely, because "two cities" is nearer. In this tree the 
 - **Depth is an approximation**. If the modifier is short, the trees may have the same depth. In "the brother of the actress who sings", this depends on how deep the rules for "who sings" are.
 - **Only form**. The preferences don't look at the meaning of the words, or at the story. In "the owner of the bicycle who left", the nearest noun is the bicycle, but bicycles don't leave.
 - **All trees are built**. The chart is compact, but the number of trees can grow very fast with the length of the sentence.
+- **Depth of a text**. The trees are compared for the whole text. If it has several sentences, the depth is that of the deepest one. So an ambiguity in another sentence may not be noticed.
 - **Equal trees**. If two trees are equally good, their order depends on the order in which the states were added. This has no linguistic meaning.
 - **No errors allowed**. A sentence that is not completely covered by the grammar, is not understood at all.
 

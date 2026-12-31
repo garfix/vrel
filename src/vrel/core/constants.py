@@ -5,7 +5,9 @@ from vrel.entity.Variable import ANONYMOUS, Variable
 TERMINAL = "terminal"
 GAMMA = "gamma"
 DELTA = "delta"
-ROOT_CATEGORY = "s"
+# a text consists of one or more sentences
+TEXT_CATEGORY = "text"
+SENTENCE_CATEGORY = "s"
 
 # output types
 RESOLVE_NAME = "resolve_name"

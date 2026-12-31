@@ -11,24 +11,10 @@ C3 = Variable("C3")
 def get_read_grammar():
     return [
         # sentence
-        {
-            "syn": "s() -> question()+'?'",
-            "sem": lambda question: None,
-        },
-        {
-            "syn": "s() -> story()",
-            "sem": lambda story: None,
-        },
-        # story of declarative sentences
-        {
-            "syn": "story() -> decl(C1) story()",
-            "sem": lambda decl, story: None,
-        },
-        {
-            "syn": "story() -> decl(C1)",
-            "sem": lambda decl: None,
-        },
-        {"syn": "s() -> command()+'.'", "sem": lambda command: None},
+        {"syn": "s() -> question()+'?'", "sem": lambda question: question},
+        {"syn": "s() -> command()+'.'", "sem": lambda command: command},
+        {"syn": "s(C1) -> decl(C1)", "sem": lambda decl: decl},
+        # command
         {
             "syn": "command() -> 'tell' 'the' 'story' 'from' obl:np(E1)+'\\'s' 'point' 'of' 'view'",
             "sem": lambda np: Atom("intent_tell_story", [Atom("narrate", E1).mod(np)]),

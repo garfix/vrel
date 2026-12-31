@@ -20,7 +20,7 @@ from .write_grammar import get_write_grammar
 
 path = pathlib.Path(__file__).parent
 
-parser = BasicParser(sentence_categories=["decl", "question", "command"])
+parser = BasicParser()
 parser.add_grammar_rules(get_read_grammar())
 
 write_rules = load_write_rules(get_en_us_write_grammar()) + load_write_rules(get_write_grammar())

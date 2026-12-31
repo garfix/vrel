@@ -1,6 +1,5 @@
 ## todo
 
-- Is there a better technique to encode the inference rules for the plan analyzer?
 - Create an interactive React application that shows the inner workings.
 - `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
 
@@ -75,12 +74,6 @@ Create constants for true / false.
 
 Is there an easier way?
 
-## Infinite loop detection
-
-If the executor comes into a loop, stop it, and print the looping commands.
-
-Also, possibly, add an option to just skip and continue from a loop.
-
 ## Agreement
 
 Create an example to show that agreement can be implemented.
@@ -113,19 +106,6 @@ Everything called inference should be called deduction, to contrast it with indu
 ## database
 
 - use a db like Neo4j to store second order, modal, and time-based sentences
-
-## module
-
-- (?) add `common_query` and `common_write` to SomeModule to reduce code duplication
-- $unification of 2 variables (both should be assigned a new anonymous variable. https://www.dai.ed.ac.uk/groups/ssp/bookpages/quickprolog/node12.html)
-
-## isolation of independent parts
-
-optimize isolate independent parts:
-
-- is it possible to place the independent parts directly after the head atom? faster?
-- isolate the list arguments of an atom (this is not done yet)
-- but: don't use isolate independent parts for predicates like "store"
 
 ## MCP
 

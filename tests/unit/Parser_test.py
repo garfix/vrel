@@ -88,6 +88,52 @@ class TestParser(unittest.TestCase):
             "s(np(noun(proper_noun(john 'john'))) vp(verb(loves 'loves') np(noun(proper_noun(mary 'mary')))))",
         )
 
+    def test_several_sentences(self):
+        """
+        Each `s` is a sentence. Sentences can have a different number of arguments
+        """
+        parser = BasicParser()
+        parser.add_grammar_rules(
+            [
+                {"syn": "s(E1) -> name(E1) 'sleeps'+'.'"},
+                {"syn": "s(E1, E2) -> name(E1) 'sees' name(E2)+'.'"},
+                {"syn": "s() -> 'who' 'sleeps'+'?'"},
+                # a sentence inside a sentence is not a sentence of the text
+                {"syn": "s(E1) -> 'then' s(E1)"},
+                {"syn": "name(E1) -> 'john'"},
+                {"syn": "name(E1) -> 'mary'"},
+            ]
+        )
+        system = BasicSystem(model=Model([]), parser=parser)
+
+        for text, sentences in [
+            ("John sleeps.", ["john sleeps."]),
+            ("John sees Mary. Then Mary sleeps.\nWho sleeps?", ["john sees mary.", "then mary sleeps.", "who sleeps?"]),
+        ]:
+            response = system.enter(SentenceRequest(text))
+            self.assertEqual(len(response.products), 1)
+            self.assertEqual([self.get_text(tree) for tree in response.products[0].parse_trees], sentences)
+
+    def get_text(self, node) -> str:
+        return node.form + "".join(self.get_text(child) for child in node.children)
+
+    def test_fewer_sentences_are_better(self):
+        """
+        Without punctuation, a text can be a single sentence, or several
+        """
+        parser = BasicParser()
+        parser.add_grammar_rules(
+            [
+                {"syn": "s() -> 'john' 'sleeps'"},
+                {"syn": "s() -> 'mary' 'walks'"},
+                {"syn": "s() -> 'john' 'sleeps' 'mary' 'walks'"},
+            ]
+        )
+        system = BasicSystem(model=Model([]), parser=parser)
+
+        response = system.enter(SentenceRequest("John sleeps Mary walks"))
+        self.assertEqual([len(product.parse_trees) for product in response.products], [1, 2])
+
     def test_quote(self):
 
         simple_grammar = [

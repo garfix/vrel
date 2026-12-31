@@ -80,19 +80,19 @@ class TestEarleyParser(unittest.TestCase):
         self.assertEqual(len(result.products), 4)
         self.assertEqual(
             result.products[0].inline_str(),
-            "s(np(noun(john 'john')) verb(loves 'loves') np(noun(proper_noun(mary 'mary'))))",
+            "text(s(np(noun(john 'john')) verb(loves 'loves') np(noun(proper_noun(mary 'mary')))))",
         )
         self.assertEqual(
             result.products[1].inline_str(),
-            "s(np(noun(proper_noun(john 'john'))) verb(loves 'loves') np(noun(proper_noun(mary 'mary'))))",
+            "text(s(np(noun(proper_noun(john 'john'))) verb(loves 'loves') np(noun(proper_noun(mary 'mary')))))",
         )
         self.assertEqual(
             result.products[2].inline_str(),
-            "s(np(noun(john 'john')) vp(verb(loves 'loves') np(noun(proper_noun(mary 'mary')))))",
+            "text(s(np(noun(john 'john')) vp(verb(loves 'loves') np(noun(proper_noun(mary 'mary'))))))",
         )
         self.assertEqual(
             result.products[3].inline_str(),
-            "s(np(noun(proper_noun(john 'john'))) vp(verb(loves 'loves') np(noun(proper_noun(mary 'mary')))))",
+            "text(s(np(noun(proper_noun(john 'john'))) vp(verb(loves 'loves') np(noun(proper_noun(mary 'mary'))))))",
         )
 
     def test_grammar_does_not_change(self):
@@ -112,6 +112,22 @@ class TestEarleyParser(unittest.TestCase):
 
         self.assertEqual(len(result.products), 1)
         self.assertEqual(list(grammar.index.keys()), ["s"])
+
+    def test_text_is_built_in(self):
+        """
+        A text consists of sentences; a grammar can't change that
+        """
+        grammar = Grammar(
+            [
+                GrammarRule(
+                    RuleConstituent("text", [], POS_TYPE_RELATION),
+                    [RuleConstituent("yes", [], POS_TYPE_WORD_FORM)],
+                )
+            ]
+        )
+
+        with self.assertRaisesRegex(Exception, "'text' is built in"):
+            EarleyParser().parse(grammar, "yes")
 
     def test_look_ahead(self):
         """
