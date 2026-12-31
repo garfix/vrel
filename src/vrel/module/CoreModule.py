@@ -494,13 +494,10 @@ class CoreModule(SomeModule):
 
         combined = arguments[0]
 
-        results = context.solver.solve(combined)
-        count = len(results)
-
-        if count > 0:
-            return []
-        else:
+        if context.solver.find_first(combined) is None:
             return [[None]]
+
+        return []
 
     # ('not_empty', [element, ...])
     def not_empty(self, arguments: list, context: ExecutionContext) -> list[list]:
@@ -630,20 +627,17 @@ class CoreModule(SomeModule):
         return result
 
     # ('scope', [body-atoms], [body-atoms], ...)
-    # executes the body atoms but returns no bindings
+    # checks if the body atoms have a result, but returns no bindings
     def scope(self, arguments: list, context: ExecutionContext) -> BindingResult | list[list]:
 
         body = []
         for argument in arguments:
             body.extend(argument)
 
-        results = context.solver.solve(body)
-        if len(results) == 0:
+        if context.solver.find_first(body) is None:
             return []
 
-        result = [[None] * len(arguments)]
-
-        return result
+        return [[None] * len(arguments)]
 
     # ('reify', variable-atoms, constant-atoms)
     def reify(self, arguments: list, context: ExecutionContext) -> list[list]:

@@ -70,7 +70,7 @@ These parts can be found by looking at the variables. Take the first atom, and a
     borders(O, X), african(X), country(X)
     borders(O, Y), asian(Y), country(Y)
 
-The question asks for `O`, and not for `X` or `Y`. So each group can be put in a `scope`. This solves the atoms inside, but only tells if there is a result (rule 5):
+The question asks for `O`, and not for `X` or `Y`. So each group can be put in a `scope`. This solves the atoms inside, but only tells if there is a result, and stops at the first one (rule 5):
 
     ocean(O),
     scope(borders(O, X), african(X), country(X)),
@@ -93,7 +93,7 @@ These are the numbers of queries to the database for some questions of the Chat-
 | Question                                                                            | Not optimized | Order | Independent parts | Both  |
 | ----------------------------------------------------------------------------------- | ------------- | ----- | ----------------- | ----- |
 | What are the capitals of the countries bordering the Baltic?                        | 470           | 24    | 470               | 24    |
-| What is the ocean that borders African countries and that borders Asian countries?  | 3149          | 3149  | 431               | 431   |
+| What is the ocean that borders African countries and that borders Asian countries?  | 3149          | 3149  | 282               | 282   |
 | What are the continents no country in which contains more than two cities whose population exceeds 1 million? | 25675 | 5935 | 25675 | 5935 |
 | Which country bordering the Mediterranean borders a country that is bordered by a country whose population exceeds the population of India? | fails | 929 | fails | 929 |
 
@@ -101,7 +101,6 @@ Each step helps other questions. Many simple questions don't need either of them
 
 ## Limitations
 
-- **All results of a scope**. A scope only tells if there is a result, but it looks for all of them. It could stop at the first one.
 - **Asked for, but not first**. If the variable that is asked for is not in the first atom, the group that it belongs to is not divided any further, although that may be possible later on.
 - **Nested atoms**. The independent parts are only looked for at the top level, and not in the lists of atoms inside an atom.
 - **Not and how many**. An atom that contains other atoms always comes after the ones that are looked up. Sometimes it is better to start with it. For "Which countries border two seas?", it is best to look for the borders of the few seas first, instead of trying all countries.
@@ -113,9 +112,11 @@ Each step helps other questions. Many simple questions don't need either of them
 
 **Chat-80**. Warren (1981) describes the technique, and Warren and Pereira (1982) give a summary. Both examples on this page are Warren's, with his numbers, and the results have the same order and the same independent parts as his. He reports that many questions would take several minutes or more without this technique, and less than a second with it.
 
-There are some differences. Warren marks an _independent subproblem_ with braces, and stops looking when it has one result. In this library a scope looks for all results. Warren also has better estimates for atoms that contain other atoms. "Not" has an infinite cost as long as it has unknown variables, but not after that. A set, as in "two seas", costs as much as the cheapest atom inside it. In this library these atoms simply come last.
+Warren marks an _independent subproblem_ with braces, and stops looking when it has one result. A scope does the same.
 
-The source code of [Chat-80](https://github.com/JanWielemaker/chat80) uses logarithms of the sizes, so they are subtracted and not divided. This library uses the sizes themselves, and the application may give a rough order of magnitude, like 100 or 1000. Finally, in Chat-80 the two steps are combined: after each atom, the rest is divided into independent parts, and each part is ordered by itself. So it doesn't have the second limitation.
+There are some differences. Warren has better estimates for atoms that contain other atoms. "Not" has an infinite cost as long as it has unknown variables, but not after that. A set, as in "two seas", costs as much as the cheapest atom inside it. In this library these atoms simply come last.
+
+The source code of [Chat-80](https://github.com/JanWielemaker/chat80) uses logarithms of the sizes, so they are subtracted and not divided. This library uses the sizes themselves, and the application may give a rough order of magnitude, like 100 or 1000. Finally, in Chat-80 the two steps are combined: after each atom, the rest is divided into independent parts, and each part is ordered by itself. So it doesn't have the limitation "Asked for, but not first".
 
 **Databases**. Warren compares this to the query optimization of relational databases, and finds that the strategy of System R (Selinger et al., 1979) is very similar. It estimates the number of results in almost the same way. But System R tries to compare all orders, which takes a time that is exponential in the length of the question. Chat-80 just makes a best guess at each step, and Warren found that good enough. He didn't find the independent parts in any of the database systems that he looked at.
 

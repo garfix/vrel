@@ -10,9 +10,9 @@ class SomeSolver(ABC):
         pass
 
     # Same as `solve` but returns the first result, or None
+    @abstractmethod
     def find_first(self, atoms: list[Atom], binding: dict = {}) -> dict | None:
-        result = self.solve(atoms)
-        return result[0] if len(result) > 0 else None
+        pass
 
     @abstractmethod
     def write_atoms(self, atoms: list[Atom]):

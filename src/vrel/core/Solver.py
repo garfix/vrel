@@ -35,6 +35,20 @@ class Solver(SomeSolver):
                 result.extend(self.solve_rest(atoms[1:], b))
             return result
 
+    def find_first(self, atoms: list[Atom], binding: dict = {}) -> dict | None:
+        """
+        Same as `solve`, but stops at the first result. Returns None if there isn't any
+        """
+        if len(atoms) == 0:
+            return binding
+
+        for b in self.solve_single(atoms[0], binding):
+            result = self.find_first(atoms[1:], b)
+            if result is not None:
+                return result
+
+        return None
+
     def solve_single(self, atom: Atom, binding: dict):
 
         if not isinstance(atom, Atom):

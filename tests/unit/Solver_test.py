@@ -53,6 +53,18 @@ class SimpleModule(SomeModule):
         return out_values
 
 
+class CountingModule(SimpleModule):
+    """Counts the number of times that `contains` is called"""
+
+    def __init__(self, data_source: SomeDataSource) -> None:
+        super().__init__(data_source)
+        self.count = 0
+
+    def contains(self, arguments: list, context: ExecutionContext) -> list[list]:
+        self.count += 1
+        return super().contains(arguments, context)
+
+
 class TestSolver(unittest.TestCase):
 
     def test_solver(self):
@@ -104,3 +116,46 @@ class TestSolver(unittest.TestCase):
             question, answer = test
             result = solver.solve(question)
             self.assertEqual(answer, result)
+
+    def test_find_first(self):
+
+        connection = sqlite3.connect(":memory:")
+        cursor = connection.cursor()
+        data_source = Sqlite3DataSource(connection)
+
+        cursor.execute("CREATE TABLE river (id TEXT)")
+        cursor.execute("CREATE TABLE contains (country TEXT, river TEXT)")
+
+        for river in ["amazon", "brahmaputra", "ganges"]:
+            data_source.insert("river", ["id"], [river])
+
+        data_source.insert("contains", ["country", "river"], ["india", "brahmaputra"])
+        data_source.insert("contains", ["country", "river"], ["india", "ganges"])
+
+        module = CountingModule(data_source)
+        solver = Solver(Model([module]))
+
+        indian_river = [Atom("river", E1), Atom("contains", "india", E1)]
+        brahmaputra = Id("brahmaputra", "entity")
+        ganges = Id("ganges", "entity")
+
+        # each test: atoms, binding, result, the number of times that `contains` is called
+        tests = [
+            # the amazon is not in India, the brahmaputra is, the ganges is not tried
+            [indian_river, {}, {"E1": brahmaputra}, 2],
+            # the binding is used
+            [indian_river, {"E1": ganges}, {"E1": ganges}, 1],
+            # no result: all rivers are tried
+            [[Atom("river", E1), Atom("contains", "brasil", E1)], {}, None, 3],
+            # no atoms: nothing can fail
+            [[], {"E1": ganges}, {"E1": ganges}, 0],
+            # `scope` and `not` only need the first result
+            [[Atom("scope", indian_river)], {}, {}, 2],
+            [[Atom("not", indian_river)], {}, None, 2],
+        ]
+
+        for atoms, binding, expected, expected_count in tests:
+            with self.subTest(atoms=str(atoms), binding=str(binding)):
+                module.count = 0
+                self.assertEqual(expected, solver.find_first(atoms, binding))
+                self.assertEqual(expected_count, module.count)
