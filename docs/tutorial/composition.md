@@ -76,6 +76,18 @@ Use this operation when one atom **requires** another atom to perform its functi
 
 If you doubt whether to modify A by B or B by A, use [dependency relations](https://en.wikipedia.org/wiki/Dependency_grammar), and modify the **head** by the **dependent**, but the final choice depends on your application.
 
+The order of the modifiers determines the **scope** of words like "every" and "two": the phrase that is added last has the widest scope. If a rule adds several noun phrases, add the subject last:
+
+```python
+{
+    # Every parent has two children: they may be different children for each parent
+    "syn": "s(E1) -> np(E1) 'has' np(E2)",
+    "sem": lambda np1, np2: Atom("have", E1, E2).mod(np2).mod(np1),
+},
+```
+
+This goes right by itself if the object is added by a rule for `vp`, and the subject by a rule for `s`. See [Scope](../techniques/composition.md#scope).
+
 **determiner** adds a determiner to an atom.
 
 ```python

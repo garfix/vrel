@@ -75,10 +75,11 @@ class TestQuantification(unittest.TestCase):
         simple_grammar = [
             {
                 "syn": "s() -> np(E1) verb(E1, E2) np(E2)",
+                # the subject is added last, because it has the widest scope
                 "sem": lambda np1, verb, np2: Atom(
                     "exec",
                     [
-                        Atom("create_query", [Atom(verb, E1, E2).mod(np1).mod(np2)], Query),
+                        Atom("create_query", [Atom(verb, E1, E2).mod(np2).mod(np1)], Query),
                         Atom("exec", Query),
                     ],
                 ),
@@ -154,6 +155,10 @@ class TestQuantification(unittest.TestCase):
             Atom("borders", "france", "mediterranean"),
             Atom("borders", "germany", "baltic"),
             Atom("borders", "andorra", "pyrenees"),
+            Atom("borders", "atlantic", "france"),
+            Atom("borders", "mediterranean", "france"),
+            Atom("borders", "baltic", "germany"),
+            Atom("borders", "pyrenees", "andorra"),
         ]
         solver = Solver(Model([DeductionModule([InferenceRule(fact, []) for fact in facts])]))
 
@@ -177,13 +182,21 @@ class TestQuantification(unittest.TestCase):
             ["a country borders two seas", a_country, two_seas, True],
             ["two countries border two seas", two_countries, two_seas, False],
             ["every country that borders a sea borders a sea", every_country.mod(that_borders_a_sea), a_sea, True],
-            ["every country that borders a sea borders two seas", every_country.mod(that_borders_a_sea), two_seas, False],
+            [
+                "every country that borders a sea borders two seas",
+                every_country.mod(that_borders_a_sea),
+                two_seas,
+                False,
+            ],
         ]
 
         for sentence, subject, object, expected in tests:
-            with self.subTest(sentence=sentence):
-                query = make_query([Atom("borders", E1, E2).mod(object).mod(subject)])
-                self.assertEqual(expected, len(solver.solve(query)) > 0)
+            # the subject is added last, in the active and in the passive ("a country is bordered by a sea")
+            active = Atom("borders", E1, E2).mod(object).mod(subject)
+            passive = Atom("borders", E2, E1).mod(object).mod(subject)
+            for voice, molecule in [["active", active], ["passive", passive]]:
+                with self.subTest(sentence=sentence, voice=voice):
+                    self.assertEqual(expected, len(solver.solve(make_query([molecule]))) > 0)
 
     def test_order_of_conditions(self):
         """

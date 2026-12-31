@@ -6,7 +6,7 @@ Grammars are written as a list of Python dictionaries, one for each rule. This p
 [
     {
         "syn": "s(C1) -> sub:np(E1) 'sees' obj:np(E2)+'.'",
-        "sem": lambda np1, np2: Atom("see", C1, E1, E2).mod(np1).mod(np2),
+        "sem": lambda np1, np2: Atom("see", C1, E1, E2).mod(np2).mod(np1),
     },
     {
         "syn": "np(E1) -> /\\w+/",
@@ -57,7 +57,7 @@ These are syntactic functions: they follow the form of the sentence, not its mea
 {
     # The farmer was asked by John
     "syn": "s(C1) -> sub:np(E2) 'was' 'asked' 'by' obl:np(E1)",
-    "sem": lambda np1, np2: Atom("ask", C1, E1, E2).mod(np1).mod(np2),
+    "sem": lambda np1, np2: Atom("ask", C1, E1, E2).mod(np2).mod(np1),
 },
 ```
 

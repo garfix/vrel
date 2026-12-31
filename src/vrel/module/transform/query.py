@@ -6,7 +6,7 @@ from vrel.entity.Variable import Variable
 Turns a list of sentence molecules into a queryable list of atoms.
 - Determiners are applied and removed from the atom
 - Modifiers are added to the list and removed from the atom
-- The first argument of an atom has the widest scope, whether it has a determiner or not
+- The modifier that was added last has the widest scope, whether it has a determiner or not
 
     input (example):
 
@@ -72,35 +72,18 @@ def make_query(term: any) -> list[Atom]:
         conditions = [new_atom]
         quantifications = []
 
-        # from the last argument to the first: the first one gets the widest scope
-        for arg in reversed(atom.arguments):
-            for mod in atom.modifiers:
-                if isinstance(arg, Variable) and get_linked_argument(atom, mod.atom) == arg:
-                    if mod.atom.determiner is None:
-                        conditions.extend(make_query(mod.atom))
-                    else:
-                        quantifications = [create_quantification(conditions + quantifications, mod.atom)]
-                        conditions = []
-
-        # a modifier that isn't linked to an argument may need the variables of the other modifiers
+        # the modifier that was added last gets the widest scope
         for mod in atom.modifiers:
-            if get_linked_argument(atom, mod.atom) is None:
+            if mod.atom.determiner is None:
                 conditions.extend(make_query(mod.atom))
+            else:
+                quantifications = [create_quantification(conditions + quantifications, mod.atom)]
+                conditions = []
 
         return conditions + quantifications
 
     else:
         return term
-
-
-def get_linked_argument(atom: Atom, modifier: Atom) -> Variable | None:
-    """
-    Returns the last argument of `atom` that is also an argument of `modifier`
-    """
-    for arg in reversed(atom.arguments):
-        if isinstance(arg, Variable) and arg in modifier.arguments:
-            return arg
-    return None
 
 
 def create_quantification(body: list[Atom], np_with_determiner: Atom):

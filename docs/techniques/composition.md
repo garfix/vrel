@@ -135,7 +135,7 @@ The same holds for "not", "how many", and an adjective like "former": a former p
 
 The meaning of the whole sentence doesn't tell yet how "every" and "two" relate to each other. A **quantifier** has two parts. The **range** is the noun phrase it came with, and the **body** is what is said about it. The **scope** of a quantifier is the part of the meaning that it applies to.
 
-This is determined when the sentence is complete. The order of the arguments decides: **the first argument of the predicate gets the widest scope**. Start with the verb, and go through its arguments from the last one to the first:
+This is determined when the sentence is complete. The structure of the sentence decides: **the phrase that was added last gets the widest scope**. The verb first gets its object, and then the verb phrase gets its subject. So start with the verb, and go through its modifiers in the order in which they were added:
 
 - If the noun phrase has a quantifier, place it around everything that is there already.
 - If it doesn't, like "a sea", add its conditions to what is there already. These go before any quantifiers, because a quantifier can only be checked when the entities outside of it are known.
@@ -145,7 +145,9 @@ For the example this gives:
     every $1: [country($1), small($1)]
         there are two $2: [sea($2), borders($1, $2)]
 
-For every small country, there are two seas that it borders. They may be different seas for each country. In "Two seas border every country" the seas are the first argument, and it is the other way around: there are two seas, and these border every country.
+For every small country, there are two seas that it borders. They may be different seas for each country. In "Two seas border every country" the seas were added last, and it is the other way around: there are two seas, and these border every country.
+
+The order of the arguments of the verb plays no role. In the passive "Every small country is bordered by two seas", the seas are the first argument: `borders($2, $1)`. But the country is still the subject, and it was added last. So "every" has the widest scope here too.
 
 "Every" needs to know the range and the body separately. For "two" this is not necessary. It just counts the entities that are in both, so these form a single list. It must count _different_ entities: in "Two countries border a sea", a country that borders three seas still counts as one.
 
@@ -175,7 +177,7 @@ So there is a choice between a few general rules, and many specific ones. Genera
 
 ## Limitations
 
-- **One scope**. The scope only depends on the order of the arguments. That is not always the best one. In "Every country is bordered by two seas", the seas are the first argument of `borders`, so this is taken to mean that there are two seas that border all countries. The other readings are not found.
+- **One scope**. The scope only depends on the structure of the sentence, and the other readings are not found. "Every country borders two seas" could also be about the same two seas for all countries. And in "A representative of every company came", people think of a different representative for each company, although "every company" is inside the other phrase.
 - **"Every" without any**. "Every country that borders no sea is small" fails if there are no such countries. In logic it is true then. To people it just sounds odd.
 - **One entity per variable**. In "John and Bill like Mary", the verb has one subject, but it must be used for two people. The operations can't make two copies of the verb phrase.
 - **No features**. A category only has entities, and no properties like singular or past. So "every countries" is accepted, unless singular and plural get their own categories.
@@ -230,7 +232,9 @@ In an earlier article, Copestake et al. (2001) describe the composition as an al
 
 ### Scope
 
-People often prefer the order of the words. LUNAR used that order, unless there was a reason not to. Chat-80 (Warren and Pereira, 1982) has rules that tell which determiners usually "govern" others. "Each", for example, takes a wide scope, wherever it is in the sentence. The order of the words only decides if these rules don't. We use the order of the arguments, which is the same as the order of the words in an active sentence, but not in a passive one. In the passive example above, the order of the words would give the right reading.
+People often prefer the order of the words. LUNAR used that order, unless there was a reason not to. Chat-80 (Warren and Pereira, 1982) has rules that tell which determiners usually "govern" others. "Each", for example, takes a wide scope, wherever it is in the sentence. The order of the words only decides if these rules don't.
+
+We use the structure instead. In a simple sentence the result is the same, because the subject comes first, and is also the highest noun phrase in the tree. That the scope follows from the place in the tree is an old idea in linguistics too. In the theory of Reinhart (1976), it depends on which phrase is higher in the structure of the sentence as it is spoken. É. Kiss and Pafel (2017) mention two problems of this theory: it can't explain why a sentence with a quantified subject and object can have two readings, and it gives the wrong one for "Many children in every city are waiting for Santa Claus". These are the same limitations as ours.
 
 The choice depends on more than form. "Every restaurant has a menu" can mean that they share a single menu, but nobody will think so. Jurafsky and Martin call this choice "a largely unsolved problem".
 
@@ -255,6 +259,7 @@ It gives up precision for this simplicity. Montague's rules have a mathematical 
 - Copestake, A., Flickinger, D., Pollard, C. and Sag, I. A. (2005). [Minimal Recursion Semantics: An Introduction](https://www.cl.cam.ac.uk/~aac10/papers/mrs.pdf). _Research on Language and Computation_ 3, 281-332.
 - Copestake, A., Lascarides, A. and Flickinger, D. (2001). [An Algebra for Semantic Construction in Constraint-based Grammars](https://aclanthology.org/P01-1019/). _Proceedings of the 39th Annual Meeting of the ACL_, 140-147.
 - Davidson, D. (1967). The Logical Form of Action Sentences. In _The Logic of Decision and Action_. University of Pittsburgh Press.
+- É. Kiss, K. and Pafel, J. (2017). [Quantifier Scope Ambiguities](https://www.ling.uni-stuttgart.de/institut/ilg/team/Dateien/KissPafel-2017-Quantifier-scope-ambiguities.pdf). In _The Wiley Blackwell Companion to Syntax_, 2nd edition.
 - Fillmore, C. J., Kay, P. and O'Connor, M. C. (1988). Regularity and idiomaticity in grammatical constructions: The case of _let alone_. _Language_ 64(3), 501-538.
 - Heim, I. and Kratzer, A. (1998). _Semantics in Generative Grammar_. Blackwell.
 - Hobbs, J. R. and Shieber, S. M. (1987). [An Algorithm for Generating Quantifier Scopings](https://aclanthology.org/J87-1005/). _Computational Linguistics_ 13(1-2), 47-63.
@@ -263,6 +268,7 @@ It gives up precision for this simplicity. Montague's rules have a mathematical 
 - Montague, R. (1973). The Proper Treatment of Quantification in Ordinary English. In _Approaches to Natural Language_. Reidel.
 - Moore, R. C. (1989). [Unification-Based Semantic Interpretation](https://aclanthology.org/P89-1005/). _Proceedings of the 27th Annual Meeting of the ACL_, 33-41.
 - Pereira, F. C. N. and Warren, D. H. D. (1980). Definite Clause Grammars for Language Analysis. _Artificial Intelligence_ 13, 231-278.
+- Reinhart, T. (1976). _The syntactic domain of anaphora_. PhD thesis, MIT.
 - Schubert, L. K. and Pelletier, F. J. (1982). [From English to Logic: Context-Free Computation of "Conventional" Logical Translation](https://www.cs.rochester.edu/~schubert/papers/from-english-to-logic82.pdf). _American Journal of Computational Linguistics_ 8(1), 26-44.
 - Warren, D. H. D. and Pereira, F. C. N. (1982). [An Efficient Easily Adaptable System for Interpreting Natural Language Queries](https://aclanthology.org/J82-3002/). _American Journal of Computational Linguistics_ 8(3-4), 110-122.
 - Woods, W. A. (1977). Semantics and Quantification in Natural Language Question Answering. _Advances in Computers_ 17, 1-87.
