@@ -4,7 +4,7 @@ from vrel.core.constants import DISJUNCTION, UNIFICATION
 from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
-from vrel.entity.Variable import Variable
+from vrel.entity.Variable import ANONYMOUS, Variable
 from vrel.entity.InferenceRule import InferenceRule
 
 
@@ -422,6 +422,10 @@ class SimpleInferenceRuleParser:
         if re.match(self.re_variable, token):
             pos = new_pos
             return Variable(token), pos
+
+        # each `_` is a different variable, so its position is used as its name
+        if token == ANONYMOUS:
+            return Variable(f"_{pos}"), new_pos
 
         # a comma separates arguments, so several atoms in one argument need brackets
         # check_pronoun(E1, E2, (male(E2), owns(E2, Noun)))

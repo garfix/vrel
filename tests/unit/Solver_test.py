@@ -2,15 +2,17 @@ import sqlite3
 import unittest
 
 from vrel.core.Model import Model
-from vrel.core.constants import E1, E2
+from vrel.core.constants import E1, E2, _
 from vrel.data_source.Sqlite3DataSource import Sqlite3DataSource
 from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
+from vrel.entity.InferenceRule import InferenceRule
 from vrel.entity.Variable import Variable
 from vrel.entity.Relation import Parameter, Relation
 from vrel.interface.SomeDataSource import SomeDataSource
 from vrel.core.Solver import Solver
 from vrel.interface.SomeModule import SomeModule
+from vrel.module.DeductionModule import DeductionModule
 from vrel.entity.ExecutionContext import ExecutionContext
 
 
@@ -159,3 +161,28 @@ class TestSolver(unittest.TestCase):
                 module.count = 0
                 self.assertEqual(expected, solver.find_first(atoms, binding))
                 self.assertEqual(expected_count, module.count)
+
+    def test_anonymous_variable(self):
+        facts = [
+            InferenceRule(Atom("give", "Mary", "John", "book"), []),
+            InferenceRule(Atom("give", "Bill", "Bill", "pen"), []),
+        ]
+        rules = [
+            InferenceRule(Atom("receiver", E1), [Atom("give", _, E1, _)]),
+            InferenceRule(Atom("anything", _, _), []),
+        ]
+        solver = Solver(Model([DeductionModule(facts + rules)]))
+
+        # each `_` can be something else, and is not a part of the result
+        self.assertEqual(solver.solve([Atom("give", _, _, E1)]), [{"E1": "book"}, {"E1": "pen"}])
+        self.assertEqual(
+            solver.solve([Atom("give", _, E1, "book"), Atom("give", _, _, E2)]),
+            [{"E1": "John", "E2": "book"}, {"E1": "John", "E2": "pen"}],
+        )
+        # a normal variable is the same everywhere
+        self.assertEqual(solver.solve([Atom("give", E1, E1, _)]), [{"E1": "Bill"}])
+
+        # in a rule
+        self.assertEqual(solver.solve([Atom("receiver", E1)]), [{"E1": "John"}, {"E1": "Bill"}])
+        self.assertEqual(solver.solve([Atom("receiver", _)]), [{}])
+        self.assertEqual(solver.solve([Atom("anything", 1, 2)]), [{}])

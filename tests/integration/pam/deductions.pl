@@ -9,10 +9,10 @@ to(C1, E2) :- into(C1, E2).
 
 # a threat is not told; it is a plan that the listener recognizes
 threaten(C1, E1, E2) :- plan(threaten(C1, E1, E2)).
-threaten(C1, E1, E2) :- plan(force(C1, E1, E2, E3)).
+threaten(C1, E1, E2) :- plan(force(C1, E1, E2, _)).
 
 # to have a goal is to want something; so a question about what someone wanted can be about a goal
-want(C1, E1, C2) :- goal(E1, see(C2, E1, E2)).
+want(_, E1, C2) :- goal(E1, see(C2, E1, _)).
 watch(C1, E1, E2) :- goal(E1, see(C1, E1, E2)).
 need(C1, E1, E2) :- goal(E1, have(C1, E1, E2)).
 
@@ -22,7 +22,7 @@ break(C1, E1, E2) :- plan(damage(C1, E1, E2)).
 car_part(E1) :- ignition_wire(E1).
 
 # to tell or say something
-express(C1, E1, C2) :- tell(C1, E1, E2, C2).
+express(C1, E1, C2) :- tell(C1, E1, _, C2).
 express(C1, E1, C2) :- say(C1, E1, C2).
 
 # what someone may respond to
@@ -30,14 +30,14 @@ demand(C1, E1, E2, E3) :- plan(request(C1, E1, E2, E3)).
 demand(C1, E1, E2, E3) :- plan(bargain(C1, E1, E2, E3)).
 danger(C1, E1, E2, E3) :- plan(force(C1, E1, E2, E3)).
 
-crime(C1, E1) :- threaten(C1, E1, E2).
+crime(C1, E1) :- threaten(C1, E1, _).
 offence(C1, E1) :- go_through(C1, E1, E2), red_light(E2).
 
 # an offer is not told either
 offer(C1, E1, E3, E2) :- plan(dissuade(C1, E1, E2, E3)).
 
 
-tell(X, B, C, D) :- ask(Y, C, B, D).
+tell(_, B, C, D) :- ask(_, C, B, D).
 
 
 female(`person:Willa`).
@@ -80,44 +80,44 @@ male(E1) :- cop(E1).
 
 # the effects of plans
 
-have(C1, E1, E2) :- plan(obtain(C2, E1, E2)).
-have(C1, E1, E2) :- plan(take(C2, E1, E2)).
-have(C1, E2, E3) :- plan(comply(C2, E1, E2, E3)).
-have(C1, E2, E3) :- plan(yield(C2, E1, E2, E3)).
-receive(C1, E2, E3, E1) :- plan(accept(C2, E2, E1, E3)).
-keep(C1, E1, E3, E2) :- plan(decline(C2, E1, E2, E3)).
-be_near(C1, E1, E2) :- plan(approach(C2, E1, E2)).
-be_near(C1, E1, E2) :- plan(use_vehicle(C2, E1, E2)).
-be_in(C1, E1, E2) :- plan(walk_to(C2, E1, E2)).
-be_away(C1, E1) :- plan(walk_away(C2, E1)).
-see(C1, E1, E2) :- plan(watch(C2, E1, E2)).
-hand_in(C1, E1, E2) :- plan(write(C2, E1, E2)).
-broken(C1, E2) :- plan(damage(C2, E1, E2)).
-have(C1, E1, N1) :- plan(buy(C2, E1, N1)).
-have(C1, E1, N1) :- plan(steal(C2, E1, N1)).
+have(_, E1, E2) :- plan(obtain(_, E1, E2)).
+have(_, E1, E2) :- plan(take(_, E1, E2)).
+have(_, E2, E3) :- plan(comply(_, _, E2, E3)).
+have(_, E2, E3) :- plan(yield(_, _, E2, E3)).
+receive(_, E2, E3, E1) :- plan(accept(_, E2, E1, E3)).
+keep(_, E1, E3, E2) :- plan(decline(_, E1, E2, E3)).
+be_near(_, E1, E2) :- plan(approach(_, E1, E2)).
+be_near(_, E1, E2) :- plan(use_vehicle(_, E1, E2)).
+be_in(_, E1, E2) :- plan(walk_to(_, E1, E2)).
+be_away(_, E1) :- plan(walk_away(_, E1)).
+see(_, E1, E2) :- plan(watch(_, E1, E2)).
+hand_in(_, E1, E2) :- plan(write(_, E1, E2)).
+broken(_, E2) :- plan(damage(_, _, E2)).
+have(_, E1, N1) :- plan(buy(_, E1, N1)).
+have(_, E1, N1) :- plan(steal(_, E1, N1)).
 
 # plans that make another plan fail
 
-fail(request(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
-fail(bargain(C1, E1, E2, E3)) :- plan(decline(C2, E2, E1, E3)).
-fail(stop(C1, E2, E1)) :- plan(accept(C2, E2, E1, E3)).
-fail(race(C1, E2, E3)) :- plan(damage(C2, E1, E4)), car_part(E4), of(E4, E2).
+fail(request(_, E1, E2, E3)) :- plan(decline(_, E2, E1, E3)).
+fail(bargain(_, E1, E2, E3)) :- plan(decline(_, E2, E1, E3)).
+fail(stop(_, E2, E1)) :- plan(accept(_, E2, E1, _)).
+fail(race(_, E2, _)) :- plan(damage(_, _, E4)), car_part(E4), of(E4, E2).
 
 # the resources that plans need, whose resources these are, and what they are used for
 
-needs(watch(C1, E1, E2), 'time', E1, E2).
-needs(write(C1, E1, E2), 'time', E1, E2).
-needs(buy(C1, E1, N1), 'money', E1, N1).
+needs(watch(_, E1, E2), 'time', E1, E2).
+needs(write(_, E1, E2), 'time', E1, E2).
+needs(buy(_, E1, N1), 'money', E1, N1).
 # an assumption: there is one television, that everyone in the story shares
-needs(watch(C1, E1, E2), 'television', 'everyone', E2).
-needs(race(C1, E1, E2), 'first place', E2, E1).
-needs(take(C1, E1, E2), 'possession', E2, E1).
-needs(protect(C1, E1, E2), 'possession', E2, E1).
+needs(watch(_, _, E2), 'television', 'everyone', E2).
+needs(race(_, E1, E2), 'first place', E2, E1).
+needs(take(_, E1, E2), 'possession', E2, E1).
+needs(protect(_, E1, E2), 'possession', E2, E1).
 
 # the resources that there is not enough of
 
-short('time', E1) :- have(C1, E1, E2), due(E2, 'next day').
-short('money', E1) :- money_for_one(C1, E1).
+short('time', E1) :- have(_, E1, E2), due(E2, 'next day').
+short('money', E1) :- money_for_one(_, E1).
 # it shows one program at a time
 short('television', 'everyone').
 # a race has one winner
@@ -127,40 +127,40 @@ short('possession', E1) :- treasure(E1).
 
 # people whose goals are in conflict are opponents, in the race or whatever else they need
 
-opponent(E1, E2, E3) :- conflict(R1, E3, E1, G1, E2, G2).
-opponent(E1, E2, E3) :- conflict(R1, E3, E2, G2, E1, G1).
+opponent(E1, E2, E3) :- conflict(_, E3, E1, _, E2, _).
+opponent(E1, E2, E3) :- conflict(_, E3, E2, _, E1, _).
 
 # ways to perform an action
 
-go(C1, E1) :- plan(walk_to(C2, E1, E2)).
-get_into(C1, E1, E2) :- plan(walk_to(C2, E1, E2)).
-go_over(C1, E1) :- plan(use_vehicle(C2, E1, E2)).
-leave(C1, E1) :- plan(walk_away(C2, E1)).
+go(_, E1) :- plan(walk_to(_, E1, _)).
+get_into(_, E1, E2) :- plan(walk_to(_, E1, E2)).
+go_over(_, E1) :- plan(use_vehicle(_, E1, _)).
+leave(_, E1) :- plan(walk_away(_, E1)).
 
 # themes: goals that need no explanation
 
-theme(be_at(C1, E1, E2)).
-theme(pass(C1, E1, E2)).
-theme(see(C1, E1, E2)).
-theme(win(C1, E1, E2)).
-theme(have(C1, E1, E2)) :- treasure(E2).
-theme(keep(C1, E1, E2, E3)) :- guard(C2, E1, E2).
+theme(be_at(_, _, _)).
+theme(pass(_, _, _)).
+theme(see(_, _, _)).
+theme(win(_, _, _)).
+theme(have(_, _, E2)) :- treasure(E2).
+theme(keep(_, E1, E2, _)) :- guard(_, E1, E2).
 # an assumption: who has just enough money to buy something, wants to have it
-theme(have(C1, E1, N1)) :- can_buy(C2, E1, E2), resolve_noun(E2, N1).
+theme(have(_, E1, N1)) :- can_buy(_, E1, E2), resolve_noun(E2, N1).
 
 
 # goal subsumption: the recurring goals that a subsumption state provides for
 
-provides(have(C1, E1, 'thermos'), drink(C2, E1, E2)) :- hot(E2).
-provides(have(C1, E1, E2), have(C2, E1, 'money')) :- job(E2).
-provides(be_married(C1, E1, E2), have(C2, E1, 'money')).
+provides(have(_, E1, 'thermos'), drink(_, E1, E2)) :- hot(E2).
+provides(have(_, E1, E2), have(_, E1, 'money')) :- job(E2).
+provides(be_married(_, E1, _), have(_, E1, 'money')).
 
-married_to(E1, E2) :- be_married(C1, E1, E2).
-married_to(E1, E2) :- be_married(C1, E2, E1).
+married_to(E1, E2) :- be_married(_, E1, E2).
+married_to(E1, E2) :- be_married(_, E2, E1).
 
 # provided(Person, Goal, Other): this goal was provided for, as long as the other was there
 
-provided(E1, G1, E2) :- married_to(E1, E2), provides(be_married(C1, E1, E2), G1).
+provided(E1, G1, E2) :- married_to(E1, E2), provides(be_married(_, E1, E2), G1).
 
 # what ends such a state
 end(C1, E1) :- die(C1, E1).
@@ -168,10 +168,10 @@ end(C1, E1) :- die(C1, E1).
 
 # what someone sees, without taking part in it
 
-witness(E1, walk_to(C1, E2, E3)) :- owner(E1), liquor_store(E3).
-witness(E1, walk_away(C1, E2)) :- owner(E1).
+witness(E1, walk_to(_, _, E3)) :- owner(E1), liquor_store(E3).
+witness(E1, walk_away(_, _)) :- owner(E1).
 # what happens to your things
-witness(E1, damage(C1, E2, E3)) :- of(E3, E1).
+witness(E1, damage(_, _, E3)) :- of(E3, E1).
 
 # the narrator of a story is "I", and not "he" or "she"
 
@@ -180,4 +180,4 @@ other(E1) :- not(narrator(E1)).
 
 # an assumption: who is not called by name, doesn't know the others
 
-stranger(E1) :- narrator(E2), not(resolve_name(E2, Name)).
+stranger(_) :- narrator(E2), not(resolve_name(E2, Name)).

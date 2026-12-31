@@ -2,7 +2,7 @@ import unittest
 
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
-from vrel.core.constants import COMBINED, E1, E2
+from vrel.core.constants import COMBINED, E1, E2, _
 from vrel.entity.Atom import Atom
 from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.processor.parser.BasicParser import BasicParser
@@ -203,3 +203,27 @@ class TestComposer(unittest.TestCase):
         since2 = country2.exec[0].arguments[0][0]
         self.assertEqual(country1.arguments[0], since1.arguments[0])
         self.assertNotEqual(since1.arguments[1], since2.arguments[1])
+
+    def test_anonymous_variable(self):
+        simple_grammar = [
+            {
+                "syn": "s(_) -> np(E1) verb(_, E1) np(_)",
+                "sem": lambda np1, verb, np2: [np1, verb, np2, Atom("event", _), Atom("event", _)],
+            },
+            {"syn": "verb(E1, E2) -> 'saw'", "sem": lambda: Atom("see", E1, E2)},
+            {"syn": "np(E1) -> 'mary'", "sem": lambda: Atom("mary", E1)},
+            {"syn": "np(E1) -> 'john'", "sem": lambda: Atom("john", E1)},
+        ]
+
+        parser = BasicParser()
+        parser.add_grammar_rules(simple_grammar)
+        system = BasicSystem(model=Model([]), parser=parser, composer=SemanticComposer())
+        semantics = system.enter(SentenceRequest("Mary saw John")).products[0].sentences[0].semantics
+        mary, see, john, event1, event2 = semantics
+
+        self.assertEqual(see.arguments[1], mary.arguments[0])
+
+        # each `_` is a different variable, both in the syntax and in the semantics
+        variables = [atom.arguments[0].name for atom in semantics]
+        self.assertEqual(len(set(variables)), 5)
+        self.assertNotIn("_", variables)

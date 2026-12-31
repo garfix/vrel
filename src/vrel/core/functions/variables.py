@@ -7,6 +7,20 @@ from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGe
 REIFIED_TYPE = "entity"
 
 
+def name_anonymous_variables(term: any, variable_generator: VariableGenerator):
+    """
+    Gives each `_` a name of its own
+    """
+    if isinstance(term, list):
+        return [name_anonymous_variables(arg, variable_generator) for arg in term]
+    elif isinstance(term, Atom):
+        return term.apply_to_each_atom(lambda arg: name_anonymous_variables(arg, variable_generator))
+    elif isinstance(term, Variable) and term.is_anonymous():
+        return Variable(variable_generator.next())
+    else:
+        return term
+
+
 def generate_variables(term: any, variable_generator: VariableGenerator, variable_map: dict):
     # list
     if isinstance(term, list):
@@ -16,7 +30,9 @@ def generate_variables(term: any, variable_generator: VariableGenerator, variabl
         return term.apply_to_each_atom(lambda arg: generate_variables(arg, variable_generator, variable_map))
     # variable
     elif isinstance(term, Variable):
-        if term.name in variable_map:
+        if term.is_anonymous():
+            return Variable(variable_generator.next())
+        elif term.name in variable_map:
             return variable_map[term.name]
         else:
             v = Variable(variable_generator.next())
@@ -36,7 +52,9 @@ def generate_constants(term: any, variable_generator: VariableGenerator, variabl
         return term.apply_to_each_atom(lambda arg: generate_constants(arg, variable_generator, variable_map))
     # variable
     elif isinstance(term, Variable):
-        if term.name in variable_map:
+        if term.is_anonymous():
+            return Id(variable_generator.next(), REIFIED_TYPE)
+        elif term.name in variable_map:
             return variable_map[term.name]
         else:
             v = Id(variable_generator.next(), REIFIED_TYPE)

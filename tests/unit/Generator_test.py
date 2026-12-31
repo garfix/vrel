@@ -5,11 +5,26 @@ from vrel.core.BasicGenerator import BasicGenerator
 from vrel.core.Model import Model
 from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
+from vrel.entity.InferenceRule import InferenceRule
 from vrel.entity.Variable import Variable
 from vrel.module.DeductionModule import DeductionModule
 
 
 class TestGenerator(unittest.TestCase):
+
+    def test_anonymous_variable(self):
+        facts = DeductionModule([InferenceRule(Atom("give", "event", "John", "book"), [])])
+        generator = BasicGenerator(Model([facts]))
+        generator.add_grammar_rules(
+            [
+                # the `_` in the syntax has nothing to do with the ones in the condition
+                {"syn": "phrase(_, E1) -> value(E1) 'gave a' value(E2)", "if": "give(_, E1, E2)"},
+                {"syn": "phrase(_, _) -> 'nothing'"},
+            ]
+        )
+
+        self.assertEqual(generator.generate_node("phrase", ["other", "John"], False), "John gave a book")
+        self.assertEqual(generator.generate_node("phrase", ["other", "Mary"], False), "nothing")
 
     def test_generator(self):
 

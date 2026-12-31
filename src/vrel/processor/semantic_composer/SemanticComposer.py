@@ -1,4 +1,5 @@
 from vrel.core.functions.terms import unify_variables
+from vrel.core.functions.variables import name_anonymous_variables
 from vrel.entity.Atom import Atom
 from vrel.entity.ParseTreeNode import ParseTreeNode
 from vrel.entity.ProcessResult import ProcessResult
@@ -64,7 +65,7 @@ class SemanticComposer(SomeComposer):
                     child_semantics.append(child.rule.sem())
 
         # create the semantics of this node by executing its function, passing the values of its children as arguments
-        semantics = node.rule.sem(*child_semantics)
+        semantics = name_anonymous_variables(node.rule.sem(*child_semantics), self.variable_generator)
 
         # extend the map with variables found in the result of the semantics function
         self.extend_map_with_semantics(map, semantics)

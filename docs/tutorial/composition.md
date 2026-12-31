@@ -10,6 +10,8 @@ A grammar rule can be extended with a **semantic attachment**, expressed by the 
 
 An atom is a combination of a predicate with some arguments. Examples are `Atom('river', E1)`, `Atom('give', E1, E2, E3)`. The arguments may be variables (as in the example) or values.
 
+For an argument that can be anything, use the anonymous variable `_`. Each `_` is a different variable: `Atom('give', _, E1, _)` tells that someone gives something to `E1`. Import it like the other variables: `from vrel.core.constants import E1, _`.
+
 Most sems are lists of atoms. This allows us to combine sems by simply adding the lists. Sems that don't need to be combinable can just be single atoms, or even simple values.
 
 ## Adding semantics to the syntax rule

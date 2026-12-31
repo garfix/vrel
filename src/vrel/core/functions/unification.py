@@ -14,6 +14,10 @@ def unification(
     if binding is None:
         return None
 
+    # `_` matches anything, and is not bound
+    if is_anonymous(term1) or is_anonymous(term2):
+        return binding
+
     # list: matches if either all atoms of term1 match with term2, or all atoms of term2 match with term1 (or both)
     if isinstance(term1, list) and isinstance(term2, list):
         binding = unify_lists(term1, term2, binding, same_as_handler)
@@ -36,6 +40,10 @@ def unification(
         binding = None
 
     return binding
+
+
+def is_anonymous(term: any) -> bool:
+    return isinstance(term, Variable) and term.is_anonymous()
 
 
 def unify_lists(term1: list, term2: list, binding: dict, same_as_handler: SomeSameAsHandler | None):

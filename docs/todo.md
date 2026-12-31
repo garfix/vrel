@@ -1,7 +1,7 @@
 ## todo
 
-Create an interactive React application that shows the inner workings.
-
+- Is there a better technique to encode the inference rules for the plan analyzer?
+- Create an interactive React application that shows the inner workings.
 - `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
 
 Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als tree de andere keer plat. Het type moet dan veranderen en dit type moet ook bekend zijn in de code.

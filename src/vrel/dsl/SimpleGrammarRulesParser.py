@@ -7,6 +7,7 @@ from vrel.entity.Grammar import Grammar
 from vrel.entity.RuleConstituent import RuleConstituent
 from vrel.entity.SimpleGrammarRule import SimpleGrammarRule
 from vrel.entity.SimpleGrammar import SimpleGrammar
+from vrel.entity.Variable import ANONYMOUS
 
 
 class SimpleGrammarRulesParser:
@@ -210,6 +211,10 @@ class SimpleGrammarRulesParser:
         if re.match(self.re_variable, token):
             pos = new_pos
             return token, pos
+
+        # each `_` is a different variable; the name also differs from the ones in the condition of the rule
+        if token == ANONYMOUS:
+            return f"_syn{pos}", new_pos
 
         return None, 0
 

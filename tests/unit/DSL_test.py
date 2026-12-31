@@ -186,6 +186,24 @@ class TestDSL(unittest.TestCase):
             rules = parser.parse_rules(question)
             self.assertEqual(answer, rules)
 
+    def test_anonymous_variable(self):
+        parser = SimpleInferenceRuleParser()
+
+        # each `_` is a different variable
+        (rule,) = parser.parse_rules("childless(_, E1) :- not(parent(_, E1)).")
+        first, person = rule.head.arguments
+        second = rule.body[0].arguments[0][0].arguments[0]
+        self.assertEqual(person, E1)
+        self.assertIsInstance(first, Variable)
+        self.assertIsInstance(second, Variable)
+        self.assertNotEqual(first, second)
+
+        (rule,) = parser.parse_induction_rules("get(_, E1) => plan(take(_, E1)).")
+        self.assertNotEqual(rule.antecedent[0].arguments[0], rule.consequent[0].arguments[0][0].arguments[0])
+
+        (atom,) = parser.parse_condition("give(_, _, E1)")
+        self.assertEqual(len(set(variable.name for variable in atom.arguments)), 3)
+
     def test_condition(self):
         parser = SimpleInferenceRuleParser()
 

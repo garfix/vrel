@@ -1,5 +1,5 @@
 from vrel.entity.Sentinel import Sentinel
-from vrel.entity.Variable import Variable
+from vrel.entity.Variable import ANONYMOUS, Variable
 
 # abstract word categories
 TERMINAL = "terminal"
@@ -29,6 +29,9 @@ E2 = Variable("E2")
 E3 = Variable("E3")
 E4 = Variable("E4")
 E5 = Variable("E5")
+
+# the anonymous variable: `Atom("walk", _, E1)`
+_ = Variable(ANONYMOUS)
 
 
 # cardinalities (order of magnitude)

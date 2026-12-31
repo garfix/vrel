@@ -21,7 +21,7 @@ parser = BasicParser()
 parser.add_grammar_rules(grammar)
 ```
 
-The variables `E1` and `V` that you see after each category within brackets, help to integrate the semantics of child nodes with their parent. You will see how they are important when we get to semantics.
+The variables `E1` and `V` that you see after each category within brackets, help to integrate the semantics of child nodes with their parent. You will see how they are important when we get to semantics. Use `_` for a variable that plays no role in the rule, as in `s(_) -> np(E1) vp(E1)`.
 
 This is the parse tree of "John loves Mary":
 
