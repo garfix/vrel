@@ -8,7 +8,7 @@ The basic system just has a parser, a composer, and an executor. Everything else
 
 ## A simple grammar formalism
 
-The library uses **Entity Unification Grammar**, a formalism I developed to make semantic composition easy. Easier, that is, than [Montague grammar](https://en.wikipedia.org/wiki/Montague_grammar) and [Feature Structure Unification](https://en.wikipedia.org/wiki/Feature_structure), in the sense that the cognitive load of developing a new rule is lower: the number of semantic operations is low, and picking the right operator is usually an obvious choice.
+The library uses **Entity-Modifier Grammar**, a formalism I developed to make semantic composition easy. Easier, that is, than [Montague grammar](https://en.wikipedia.org/wiki/Montague_grammar) and [Feature Structure Unification](https://en.wikipedia.org/wiki/Feature_structure), in the sense that the cognitive load of developing a new rule is lower: the number of semantic operations is low, and picking the right operator is usually an obvious choice.
 
 It is explained [here](composition.md).
 

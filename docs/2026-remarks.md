@@ -1,3 +1,9 @@
+## 2026-12-31
+
+I asked Claude to write more technique pages, and it also suggested to fix a number of bugs (which it found when writing the comments; some of which were scoping issues). When asked for a better name for our grammar it suggested "Entity-Modifier Grammar". I learned that none of my grammar is original, but that it combines ideas of others in a unique way, that may be perceived as simpler. This is humbling, but it's good to have that reality check now.
+
+Each technique page Claude writes also shows the shortcomings of our system. Which may be used as todo's (at some point).
+
 ## 2026-12-30
 
 Claude finished all stories (!) I wanted to leave out the point-of-view questions ("Tell the story from John's point of view") before, because I deemed them too complex and LLM's are already so good at them. But since Claude has proven to be able to work on this project so well, and even proposed to do them on its own, I really like to give them a go.

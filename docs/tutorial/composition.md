@@ -2,7 +2,7 @@
 
 The meaning of a sentence or phrase can be composed of the meaning of its constituent phrases. Known as [Frege's principle](https://en.wikipedia.org/wiki/Principle_of_compositionality), this is the basis of deriving the meaning of a sentence.
 
-Semantic composition as laid out here uses **Entity Unification Grammar**, a formalism I developed to make semantic composition easy (easier than [Montague grammar](https://en.wikipedia.org/wiki/Montague_grammar) and [Feature Structure Unification](https://en.wikipedia.org/wiki/Feature_structure)). The technique, and how it compares to other formalisms, is described in [Semantic composition: theory](../techniques/composition.md).
+Semantic composition as laid out here uses **Entity-Modifier Grammar**, a formalism I developed to make semantic composition easy (easier than [Montague grammar](https://en.wikipedia.org/wiki/Montague_grammar) and [Feature Structure Unification](https://en.wikipedia.org/wiki/Feature_structure)). The technique, and how it compares to other formalisms, is described in [Semantic composition: theory](../techniques/composition.md).
 
 ## Semantic attachments
 

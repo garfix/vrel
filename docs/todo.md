@@ -1,7 +1,5 @@
 ## todo
 
-In composition.md when comparing this grammar, also provide syntactic examples of how it compares to other systems, to express the simplicity.
-
 Create an interactive React application that shows the inner workings.
 
 - `resolve_constants` and `resolve_names` is now done in the executor. This should be done before the resolver.
