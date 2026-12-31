@@ -3,14 +3,18 @@ import unittest
 
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
-from vrel.core.constants import E1, E2, COMBINED, SEPARATE
+from vrel.core.Solver import Solver
+from vrel.core.constants import E1, E2, E3, COMBINED, SEPARATE
 from vrel.data_source.Sqlite3DataSource import Sqlite3DataSource
 from vrel.entity.Atom import Atom
+from vrel.entity.InferenceRule import InferenceRule
 from vrel.entity.Relation import Parameter, Relation
 from vrel.entity.Variable import Variable
 from vrel.interface.SomeDataSource import SomeDataSource
 from vrel.interface.SomeModule import SomeModule
 from vrel.entity.SentenceRequest import SentenceRequest
+from vrel.module.DeductionModule import DeductionModule
+from vrel.module.transform.query import make_query
 from vrel.processor.parser.BasicParser import BasicParser
 from vrel.processor.semantic_composer.SemanticComposer import SemanticComposer
 from vrel.processor.semantic_executor.AtomExecutor import AtomExecutor
@@ -135,3 +139,66 @@ class TestQuantification(unittest.TestCase):
         request = SentenceRequest("Every parent has2 two children")
         response = system.enter(request)
         self.assertEqual(len(response.products[0].bindings), 3)
+
+    def test_scope(self):
+
+        # two countries border a sea, andorra only borders a mountain range
+        facts = [
+            Atom("country", "france"),
+            Atom("country", "germany"),
+            Atom("country", "andorra"),
+            Atom("sea", "atlantic"),
+            Atom("sea", "mediterranean"),
+            Atom("sea", "baltic"),
+            Atom("borders", "france", "atlantic"),
+            Atom("borders", "france", "mediterranean"),
+            Atom("borders", "germany", "baltic"),
+            Atom("borders", "andorra", "pyrenees"),
+        ]
+        solver = Solver(Model([DeductionModule([InferenceRule(fact, []) for fact in facts])]))
+
+        a_country = Atom("country", E1)
+        every_country = a_country.with_determiner(Atom("det_all", E1, SEPARATE))
+        two_countries = a_country.with_determiner(Atom("det_equals", E1, COMBINED, 2))
+        no_country = a_country.with_determiner(Atom("det_none", E1, COMBINED))
+
+        a_sea = Atom("sea", E2)
+        every_sea = a_sea.with_determiner(Atom("det_all", E2, SEPARATE))
+        two_seas = a_sea.with_determiner(Atom("det_equals", E2, COMBINED, 2))
+
+        that_borders_a_sea = Atom("borders", E1, E3).mod(Atom("sea", E3))
+
+        tests = [
+            ["a country borders a sea", a_country, a_sea, True],
+            ["every country borders a sea", every_country, a_sea, False],
+            ["two countries border a sea", two_countries, a_sea, True],
+            ["no country borders a sea", no_country, a_sea, False],
+            ["a country borders every sea", a_country, every_sea, False],
+            ["a country borders two seas", a_country, two_seas, True],
+            ["two countries border two seas", two_countries, two_seas, False],
+            ["every country that borders a sea borders a sea", every_country.mod(that_borders_a_sea), a_sea, True],
+            ["every country that borders a sea borders two seas", every_country.mod(that_borders_a_sea), two_seas, False],
+        ]
+
+        for sentence, subject, object, expected in tests:
+            with self.subTest(sentence=sentence):
+                query = make_query([Atom("borders", E1, E2).mod(object).mod(subject)])
+                self.assertEqual(expected, len(solver.solve(query)) > 0)
+
+    def test_order_of_conditions(self):
+        """
+        A modifier can use a variable of the modifier before it: a country whose population exceeds 50
+        """
+        facts = [
+            Atom("country", "france"),
+            Atom("country", "andorra"),
+            Atom("population", "france", 68),
+            Atom("population", "andorra", 1),
+        ]
+        solver = Solver(Model([DeductionModule([InferenceRule(fact, []) for fact in facts])]))
+
+        molecule = Atom("country", E1).mod(Atom("population", E1, E2)).mod(Atom("greater_than", E2, 50))
+        query = make_query([molecule])
+
+        self.assertEqual(["country", "population", "greater_than"], [atom.predicate for atom in query])
+        self.assertEqual([{"E1": "france", "E2": 68}], solver.solve(query))

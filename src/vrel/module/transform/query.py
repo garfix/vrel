@@ -6,6 +6,7 @@ from vrel.entity.Variable import Variable
 Turns a list of sentence molecules into a queryable list of atoms.
 - Determiners are applied and removed from the atom
 - Modifiers are added to the list and removed from the atom
+- The first argument of an atom has the widest scope, whether it has a determiner or not
 
     input (example):
 
@@ -46,7 +47,6 @@ Turns a list of sentence molecules into a queryable list of atoms.
                     ]
                     A2. 2)
             ])
-        <modifier_clause_h>
     ]
 """
 
@@ -68,46 +68,47 @@ def make_query(term: any) -> list[Atom]:
         new_atom.modifiers = []
         new_atom.determiner = None
 
-        extracted_atoms = []
-        for mod in atom.modifiers:
-            if mod.atom.determiner is None:
-                extracted_atoms.append(mod.atom)
+        # the conditions, and the quantifications: these come last, because they need the variables of the conditions
+        conditions = [new_atom]
+        quantifications = []
 
-        # quantifier precedence is here based on the reversed order of the arguments
-        # this works most of the time, but not always: there are counter examples
+        # from the last argument to the first: the first one gets the widest scope
         for arg in reversed(atom.arguments):
-            if isinstance(arg, Variable):
-                np_with_determiner = get_modifier_with_determiner(atom, arg)
-                if np_with_determiner is not None:
-                    new_atom = create_quantification(new_atom, np_with_determiner)
+            for mod in atom.modifiers:
+                if isinstance(arg, Variable) and get_linked_argument(atom, mod.atom) == arg:
+                    if mod.atom.determiner is None:
+                        conditions.extend(make_query(mod.atom))
+                    else:
+                        quantifications = [create_quantification(conditions + quantifications, mod.atom)]
+                        conditions = []
 
-        return [new_atom] + make_query(extracted_atoms)
+        # a modifier that isn't linked to an argument may need the variables of the other modifiers
+        for mod in atom.modifiers:
+            if get_linked_argument(atom, mod.atom) is None:
+                conditions.extend(make_query(mod.atom))
+
+        return conditions + quantifications
 
     else:
         return term
 
 
-def get_modifier_with_determiner(atom: Atom, variable: Variable) -> Atom | None:
+def get_linked_argument(atom: Atom, modifier: Atom) -> Variable | None:
     """
-    Returns the (first) modifier of `atom` that has `variable` as an argument, and that has a determiner
-    The goal was to link each modifier to an argument, but it's dreary and error-prone for a developer to do that.
-    The insight here is that each modifier can be linked only to a single argument, based on the variable in the modifier.
+    Returns the last argument of `atom` that is also an argument of `modifier`
     """
-    for mod in atom.modifiers:
-        if mod.atom.determiner is not None:
-            for arg in mod.atom.arguments:
-                if arg == variable:
-                    return mod.atom
+    for arg in reversed(atom.arguments):
+        if isinstance(arg, Variable) and arg in modifier.arguments:
+            return arg
     return None
 
 
-def create_quantification(atom: Atom, np_with_determiner: Atom):
+def create_quantification(body: list[Atom], np_with_determiner: Atom):
     # get the determiner atom from the argument
     det = np_with_determiner.determiner
 
     # the scoping argument may itself contain scoping, so recurse into it
     range = make_query(np_with_determiner)
-    body = [atom]
 
     # bind the range and body
     q_atom = det.copy()

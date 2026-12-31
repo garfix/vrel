@@ -2,7 +2,7 @@ import unittest
 
 from vrel.core.BasicSystem import BasicSystem
 from vrel.core.Model import Model
-from vrel.core.constants import E1
+from vrel.core.constants import COMBINED, E1, E2
 from vrel.entity.Atom import Atom
 from vrel.entity.SentenceRequest import SentenceRequest
 from vrel.processor.parser.BasicParser import BasicParser
@@ -152,3 +152,54 @@ class TestComposer(unittest.TestCase):
 
         # product: BasicParserProduct = request.get_current_product(parser)
         self.assertEqual(str(response.products[0].sentences[0].semantics), "John")
+
+    def test_new_variables_in_attachment(self):
+        """
+        A variable that only occurs in the semantics is different for each phrase, wherever it is in the atom
+        """
+
+        simple_grammar = [
+            {"syn": "s(E1) -> np(E1) 'borders' np(E2)", "sem": lambda np1, np2: [np1, np2]},
+            {"syn": "np(E1) -> 'a' nbar(E1)", "sem": lambda nbar: nbar},
+            {
+                "syn": "np(E1) -> 'no' nbar(E1)",
+                "sem": lambda nbar: nbar.with_determiner(Atom("det_none", E1, COMBINED)),
+            },
+            {
+                "syn": "nbar(E1) -> 'rich' nbar(E1)",
+                "sem": lambda nbar: nbar.mod(Atom("income", E1, E2)).mod(Atom("high", E2)),
+            },
+            {
+                "syn": "nbar(E1) -> 'new' nbar(E1)",
+                "sem": lambda nbar: nbar.with_execute([Atom("store", [Atom("since", E1, E2)])]),
+            },
+            {"syn": "nbar(E1) -> 'country'", "sem": lambda: Atom("country", E1)},
+        ]
+
+        def compose(text: str) -> list[Atom]:
+            parser = BasicParser()
+            parser.add_grammar_rules(simple_grammar)
+            system = BasicSystem(model=Model([]), parser=parser, composer=SemanticComposer())
+            return system.enter(SentenceRequest(text)).products[0].sentences[0].semantics
+
+        # modifiers: each country has its own income, and this is the one that is high
+        country1, country2 = compose("a rich country borders a rich country")
+        for country in [country1, country2]:
+            income, high = country.get_modifier_atoms()
+            self.assertEqual(country.arguments[0], income.arguments[0])
+            self.assertEqual(income.arguments[1], high.arguments[0])
+        self.assertNotEqual(
+            country1.get_modifier_atoms()[1].arguments[0], country2.get_modifier_atoms()[1].arguments[0]
+        )
+
+        # determiner: has the variable of the noun
+        country1, country2 = compose("no country borders no country")
+        self.assertEqual(country1.arguments[0], country1.determiner.arguments[0])
+        self.assertEqual(country2.arguments[0], country2.determiner.arguments[0])
+
+        # executed atoms
+        country1, country2 = compose("a new country borders a new country")
+        since1 = country1.exec[0].arguments[0][0]
+        since2 = country2.exec[0].arguments[0][0]
+        self.assertEqual(country1.arguments[0], since1.arguments[0])
+        self.assertNotEqual(since1.arguments[1], since2.arguments[1])

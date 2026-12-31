@@ -135,16 +135,28 @@ The same holds for "not", "how many", and an adjective like "former": a former p
 
 The meaning of the whole sentence doesn't tell yet how "every" and "two" relate to each other. A **quantifier** has two parts. The **range** is the noun phrase it came with, and the **body** is what is said about it. The **scope** of a quantifier is the part of the meaning that it applies to.
 
-This is determined when the sentence is complete. Take the quantifiers from the modifiers of an atom, and place them around the atom. The first argument of the predicate gets the widest scope:
+This is determined when the sentence is complete. The order of the arguments decides: **the first argument of the predicate gets the widest scope**. Start with the verb, and go through its arguments from the last one to the first:
+
+- If the noun phrase has a quantifier, place it around everything that is there already.
+- If it doesn't, like "a sea", add its conditions to what is there already. These go before any quantifiers, because a quantifier can only be checked when the entities outside of it are known.
+
+For the example this gives:
 
     every $1: [country($1), small($1)]
         there are two $2: [sea($2), borders($1, $2)]
 
 For every small country, there are two seas that it borders. They may be different seas for each country. In "Two seas border every country" the seas are the first argument, and it is the other way around: there are two seas, and these border every country.
 
-"Every" needs to know the range and the body separately. For "two" this is not necessary. It just counts the entities that are in both, so these form a single list.
+"Every" needs to know the range and the body separately. For "two" this is not necessary. It just counts the entities that are in both, so these form a single list. It must count _different_ entities: in "Two countries border a sea", a country that borders three seas still counts as one.
 
-All other modifiers are simply placed next to each other. If there are no quantifiers, the meaning is a list of conditions. "Which small countries border a sea?" becomes
+"A" is not a quantifier here, but its place matters just as much. Compare
+
+| Sentence                     | Meaning                                                       | The same one?                   |
+| ---------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| Every country borders a sea. | `every $1: [country($1)] [borders($1, $2), sea($2)]`          | each country may have its own sea |
+| A country borders every sea. | `country($1), every $2: [sea($2)] [borders($1, $2)]`          | it is one country for all seas  |
+
+If there are no quantifiers at all, the meaning is just a list of conditions. "Which small countries border a sea?" becomes
 
     country($1), small($1), borders($1, $2), sea($2)
 
@@ -164,7 +176,7 @@ So there is a choice between a few general rules, and many specific ones. Genera
 ## Limitations
 
 - **One scope**. The scope only depends on the order of the arguments. That is not always the best one. In "Every country is bordered by two seas", the seas are the first argument of `borders`, so this is taken to mean that there are two seas that border all countries. The other readings are not found.
-- **"A" within "every"**. "A" is not treated as a quantifier, but as a plain condition. This goes well in most sentences. But in "Every country borders a sea" the condition `sea($2)` ends up outside of "every". The result says that every country borders something, and that there is a sea.
+- **"Every" without any**. "Every country that borders no sea is small" fails if there are no such countries. In logic it is true then. To people it just sounds odd.
 - **One entity per variable**. In "John and Bill like Mary", the verb has one subject, but it must be used for two people. The operations can't make two copies of the verb phrase.
 - **No features**. A category only has entities, and no properties like singular or past. So "every countries" is accepted, unless singular and plural get their own categories.
 - **Distant parts**. In "What are the countries from which a river flows into the Black Sea?", the country is far away from "flows". Its variable must be passed along by all rules in between, and these need an extra variable for it.

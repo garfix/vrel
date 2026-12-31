@@ -519,8 +519,7 @@ class CoreModule(SomeModule):
 
         quant_var, combined, number = arguments
 
-        results = context.solver.solve(combined)
-        count = len(results)
+        count = self.count_entities(quant_var, combined, context)
 
         if count == number:
             return [[None, None, None]]
@@ -532,9 +531,7 @@ class CoreModule(SomeModule):
 
         quant_var, combined, number = arguments
 
-        results = context.solver.solve(combined)
-
-        count = len(results)
+        count = self.count_entities(quant_var, combined, context)
 
         if count > number:
             return [[None, None, None]]
@@ -546,13 +543,16 @@ class CoreModule(SomeModule):
 
         quant_var, combined, number = arguments
 
-        results = context.solver.solve(combined)
-        count = len(results)
+        count = self.count_entities(quant_var, combined, context)
 
         if count < number:
             return [[None, None, None]]
         else:
             return []
+
+    # counts the different values of the variable, because an entity can have several results
+    def count_entities(self, variable: Variable, atoms: list[Atom], context: ExecutionContext) -> int:
+        return len(OrderedSet([binding[variable.name] for binding in context.solver.solve(atoms)]))
 
     # ('det_all', Var, [range-atoms], [body-atoms])
     def determiner_all(self, arguments: list, context: ExecutionContext) -> list[list]:

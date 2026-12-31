@@ -56,6 +56,8 @@ class Atom:
         a = self.copy()
         a.arguments = [func(arg) for arg in a.arguments]
         a.modifiers = [Modifier(atom=func(mod.atom), position=mod.position) for mod in self.modifiers]
+        if self.determiner is not None:
+            a.determiner = func(self.determiner)
         a.exec = [func(command) for command in a.exec]
         return a
 

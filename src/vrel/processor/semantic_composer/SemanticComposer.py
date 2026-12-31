@@ -104,4 +104,6 @@ class SemanticComposer(SomeComposer):
             for arg in term.arguments:
                 self.extend_map_with_semantics(map, arg)
             for mod in term.modifiers:
-                self.extend_map_with_semantics(map, mod)
+                self.extend_map_with_semantics(map, mod.atom)
+            self.extend_map_with_semantics(map, term.determiner)
+            self.extend_map_with_semantics(map, term.exec)
