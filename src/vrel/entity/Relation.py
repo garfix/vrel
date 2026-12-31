@@ -4,10 +4,10 @@ from vrel.core.constants import IGNORED
 
 class Parameter:
     name: str
-    argument_size: int | None
+    argument_size: int | str
     type: any
 
-    def __init__(self, name: str, entity_type: any, argument_size: int = None):
+    def __init__(self, name: str, entity_type: any, argument_size: int | str = IGNORED):
         self.name = name
         self.argument_size = argument_size
         self.type = entity_type

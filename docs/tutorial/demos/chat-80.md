@@ -28,7 +28,7 @@ Chat-80 is unique (afaik) in that it has built-in query optimization functionali
 - sort by cost
 - isolate independent parts
 
-These are described [here](../introduction/composition.md)
+These are described in [Query optimization: theory](../../techniques/query-optimization.md)
 
 ## References
 

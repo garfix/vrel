@@ -93,40 +93,50 @@ If you doubt whether to modify A by B or B by A, use [dependency relations](http
 
 ## Query optimization
 
-The composition phase results in a list of atoms. Some of these contain a list of atoms as their arguments themselves. These atoms are about to be executed in order to process the sentence. The atoms form the meaning of the sentence and when executed they perform the function of the sentence. But is this an _efficient_ implementation of the function? Is it fast?
+The composition phase results in a list of atoms. Executed in this order, a question about a large database may take a long time. The `OptimizerModule` can rewrite the atoms, so that they give the same answer with far fewer queries. It places the atoms with the fewest results first, and isolates the parts of the question that are independent of each other. The technique is described in [Query optimization: theory](../techniques/query-optimization.md).
 
-This system, like Prolog, processes atoms (called "goals" in Prolog) one by one. Each atom can either increase or decrease the number of variable bindings. Each of these bindings is then used as input to the subsequent atoms.
+Add the module to the model:
 
-David Warren, one of the pioneer of the Prolog language, and together with Fernando Pereira designer of the famous Chat-80 system, recognized that the inference rules of Prolog are logically sound, but suffer from two performance problems. In the article "Efficient processing of interactive relational database queries expressed in logic" he worked out two ways to overcome them. Both of them have been implemented in the current system, as `BasicQueryOptimizer` which can be added to the composer as `query_optimizer`.
+```python
+model = Model([facts, inferences, OptimizerModule()])
+```
 
-### Place resolve_name atoms up front
-
-But let's start with an optimization I added myself. I added `FrontResolveName`, an optimizer that puts all `resolve_name` atoms in the list up front. In most cases a name resolver yields only one or just a few results. Best to place these atoms up front.
-
-### Sort by cost
-
-Warren's first optimization is named "ordering goals in a conjunction" and implemented here by `SortByCost`. The basic idea is that an atom that creates less variable alternatives should be placed before an atom that creates more alternatives. The first one "costs less". Cost is determined by the number of tuples in the relation denoted by the predicate of the atom: the **size** of the relation. Larger relations cost more. But that is not all. Once an argument of the atom is bound, the situation changes as the number of values produced changes quite a bit. How much this number changes depends on the number of different values of the argument: its **cardinality**.
-
-In Warren's example a relation "borders" has a size of 900 tuples. Each of its arguments has cardinality 180. (There are 180 countries which are bordering in 900 different ways) When none of its arguments are bound, the cost of the atom is simply 900. When one argument is bound, the cost reduces to 900/180 and when both arguments are bound the cost reduces even further, to 900/180/180.
-
-While the outcome of any ordering is the same, the performance of an query sorted by cost can increase dramatically.
-
-Atoms that represent database relations are the main candidates for sorting by cost. Other atoms often depend on other atoms. For example `('>', E1, E2)` should not move to a front position. It should only be used if both E1 and E2 are bound.
-
-### Isolating subqueries
-
-The second optimization is named "isolating independent parts of a query" and implemented here by "IsolateIndependentParts". The problem is best described by Warren himself: "The problem is essentially that resolution treats all goals in a conjunction as being dependent. This is fine so long as the goals share uninstantiated variables. However when two parts of a conjunction no longer share variables, they should be solved independently."
-
-The best illustration of the problem is in this sentence: "Which is the ocean that borders african countries and that borders asian countries?" which translates to
+Make a rule that optimizes the semantics of a sentence. Keep the atoms in this order: `optimize_isolate` needs the result of `optimize_cost_sort`.
 
 ```prolog
-answer(X) :- ocean(X), borders(X, C1), african(C1), country(C1), borders(X, C2), asian(C2), country(C2).
+optimize(SemIn, SemOut) :-
+    create_query(SemIn, Q),
+    optimize_cost_sort(Q, S),
+    optimize_isolate(S, SemOut).
 ```
 
-You can see the similar structures for african and asian countries. The crux is in the fact that C2 is evaluated not once, but for each separate binding of C1. This is inefficient and unnecessary.
+Use this rule in the intents that answer a question, before the atoms are executed:
 
-Warren didn't give an algorithm for this optimization. It is available in the Prolog code of Chat-80, for the enthusiast. I attempted an implementation based on the numerous examples he gave and I will try to give a bit of an explanation. First I create a dependency graph that links each atom to all other atoms that use the same variable(s). The order of the atoms is retained, and this is important because it the result of earlier optimizations. From this first graph I create a second graph. All atoms are processed anew. If an atom is "global" (it is needed for the response of the sentence), it's made to be independent on other atoms. If the atom has a dependency on a succeeding atom, it is also made to be independent. Otherwise, it is made to be dependent on the first atom it depends on. From this second graph the new query is generated, where each isolated subquery is placed in the body of an `isolated` atom. This kind of predicate executes all atoms in its body, but returns only a single value.
-
+```prolog
+intent_list(E1, Sem) :-
+    optimize(Sem, SemOpt),
+    find_all(E1, SemOpt, Elements),
+    out('list', Elements).
 ```
 
+Don't use it for atoms that change something, like `store`.
+
+### Relation sizes
+
+To place the atoms in the best order, the optimizer needs to know the size of each relation (`relation_size`: the number of facts), and the number of different values of each argument (`argument_size`). An order of magnitude is enough. The constants `SMALL` (10), `MEDIUM` (100), `LARGE` (1000) and `VERY_LARGE` (10000) are in `vrel.core.constants`.
+
+```python
+Relation(
+    "borders",
+    query_function=self.borders,
+    relation_size=LARGE,
+    parameters=[
+        Parameter("country_id1", "area", argument_size=MEDIUM),
+        Parameter("country_id2", "area", argument_size=MEDIUM),
+    ],
+)
 ```
+
+A relation without a size is placed after the ones that have a size. This is what you want for a relation like `>`, that can only be executed when its arguments are known. An argument without a size has no influence on the order.
+
+The application in `tests/integration/chat80` is a complete example.
