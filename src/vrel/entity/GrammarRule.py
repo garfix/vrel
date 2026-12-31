@@ -1,3 +1,5 @@
+from __future__ import annotations
+import copy
 from typing import Callable
 from vrel.core.constants import POS_TYPE_RELATION, POS_TYPE_WORD_FORM, SYN_FUNCTION_SUBJECT
 from vrel.entity.Atom import Atom
@@ -57,8 +59,11 @@ class GrammarRule:
         self.list_combine = list_combine
         self.boost = boost
 
+        self.hash = self.calculate_hash()
+
+    def calculate_hash(self) -> int:
         h = [c.hash for c in self.consequents] + [self.antecedent.hash]
-        self.hash = hash(tuple(h))
+        return hash(tuple(h))
 
     def starts_clause(self) -> bool:
         """
@@ -73,20 +78,24 @@ class GrammarRule:
 
         return False
 
-    def copy(self):
-        r = GrammarRule(
-            antecedent=self.antecedent,
-            consequents=self.consequents,
-            sem=self.sem,
-            condition=self.condition,
-            ref=self.ref,
-            format=self.format,
-            combine=self.combine,
-            post=self.post,
-            list_element=self.list_element,
-            list_combine=self.list_combine,
-            boost=self.boost,
-        )
+    def copy(self) -> GrammarRule:
+        return copy.copy(self)
+
+    def with_antecedent(self, antecedent: RuleConstituent) -> GrammarRule:
+        r = self.copy()
+        r.antecedent = antecedent
+        r.hash = r.calculate_hash()
+        return r
+
+    def with_consequents(self, consequents: list[RuleConstituent]) -> GrammarRule:
+        r = self.copy()
+        r.consequents = consequents
+        r.hash = r.calculate_hash()
+        return r
+
+    def with_ref(self, ref: BasicReference | None) -> GrammarRule:
+        r = self.copy()
+        r.ref = ref
         return r
 
     def equals(self, other_rule) -> bool:

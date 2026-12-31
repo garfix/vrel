@@ -18,10 +18,6 @@ Een list of atoms mag niet voor meerdere dingen gebruikt worden, de ene keer als
 - neem in de Relation op welke parameter de unieke id bevat
   - check op deze parameter in extract_determiner_arguments (`arguments[0]`)
 
-## Modify entity
-
-Use `withX` to create a copy of an entity; don't use the constructor to copy, because it doesn't take into account future changes.
-
 ## Parse trees
 
 Add the gamma node to the resulting parse tree. This helps to process the tree, as the root node doesn't need to be treated differently. For example in creating a textual representation. A recursive function can then be applied to all consequents, in stead of the antecedent. Consequents have some attributes (function) that can only be used properly when its sibling nodes are near .
@@ -41,10 +37,6 @@ Create a system that combines multiple systems and proves that it can't just dea
 - How to implement the current context? As a list, the last item of which is the recent context, and the others the fallback-context?
 - Should there be enter-context / leave-context conditions? Have other systems done this?
 
-## Customize
-
-- PronounModule must have its data source as a parameter (which defaults to the current data source)
-
 ## Resolve name / constant
 
 - Consider if resolve can (or should) be done as function, if so, or not, give a good reason.
@@ -57,22 +49,9 @@ Just an idea: next to `query_function` and `write_function`, create a `command_f
 
 If elegantly possible, create a plugin structure for Solver.
 
-## Documenteer
-
-De eerste argument van een atom moet zijn identifier variable zijn.
-De volgorder van de modifiers van een atom doet ertoe als ze determiners hebben.
-
-## Dialog and database
-
-Make a distinction between dialog constants (short term) and database ids (long term)
-
 ## booleans
 
 Create constants for true / false.
-
-## remove sentence_categories
-
-Is there an easier way?
 
 ## Agreement
 
@@ -94,22 +73,6 @@ Work out context in inference rules:
 
 - syntax: `name{ rule. rule. }`
 - application: the rules must only be applied when context name is active
-
-## multiple sentences
-
-- the parser should always return multiple sentences, and there should be a better standard way on how to find different sentences
-
-## inference to deduction
-
-Everything called inference should be called deduction, to contrast it with induction.
-
-## database
-
-- use a db like Neo4j to store second order, modal, and time-based sentences
-
-## MCP
-
-Write an MCP server to make Vrel interact with an LLM.
 
 ## done
 

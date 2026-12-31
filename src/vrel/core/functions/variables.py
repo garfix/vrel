@@ -90,10 +90,7 @@ def variablize(term):
         return [variablize(arg) for arg in term]
     # atom
     elif isinstance(term, Atom):
-        a = term.copy()
-        a.arguments = variablize(a.arguments)
-        a.modifiers = variablize(a.modifiers)
-        return a
+        return term.apply_to_each_atom(lambda arg: variablize(arg))
     # variable
     elif isinstance(term, str) and term[0:3] == "DLG":
         return Variable(term)

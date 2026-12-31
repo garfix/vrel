@@ -827,7 +827,7 @@ class PlanAnalyzer:
 
     # a plan is a way to perform an action if the action can be deduced from it: who walks to a place, goes there
     def is_way_to(self, plan: PlanNode, action: Atom) -> bool:
-        return self.has_effect(plan, [Atom(action.predicate, *action.arguments)])
+        return self.has_effect(plan, [action.flatten()])
 
     # the plans that fulfilled the goals of this plan, in the order of the story
     def get_preparation(self, plan: PlanNode) -> list[list[Atom]]:

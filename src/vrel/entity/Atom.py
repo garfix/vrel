@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from vrel.entity.Id import Id
 from vrel.entity.Sentinel import Sentinel
 from vrel.entity.Variable import Variable
@@ -13,6 +13,9 @@ MODIFIER_POSITION_ANYWHERE = "modifier"
 class Modifier:
     atom: Atom
     position: str
+
+    def with_atom(self, atom: Atom) -> Modifier:
+        return replace(self, atom=atom)
 
 
 class Atom:
@@ -42,20 +45,22 @@ class Atom:
             else:
                 raise Exception(f"Unknown argument type: {arg}")
 
-    def copy(self):
-        a = Atom(
-            self.predicate,
-            *self.arguments,
-        )
+    def copy(self) -> Atom:
+        """
+        All copies are made here. Use the `with_` functions for a copy with a change.
+        The fields are written out for speed
+        """
+        a = Atom(self.predicate)
+        a.arguments = self.arguments
+        a.modifiers = self.modifiers
         a.determiner = self.determiner
-        a.modifiers = [*self.modifiers]
-        a.exec = [*self.exec]
+        a.exec = self.exec
         return a
 
     def apply_to_each_atom(self, func):
         a = self.copy()
         a.arguments = [func(arg) for arg in a.arguments]
-        a.modifiers = [Modifier(atom=func(mod.atom), position=mod.position) for mod in self.modifiers]
+        a.modifiers = [mod.with_atom(func(mod.atom)) for mod in self.modifiers]
         if self.determiner is not None:
             a.determiner = func(self.determiner)
         a.exec = [func(command) for command in a.exec]
@@ -66,12 +71,22 @@ class Atom:
         a.arguments = self.arguments
         return a
 
+    def with_arguments(self, arguments: list):
+        a = self.copy()
+        a.arguments = arguments
+        return a
+
+    def with_modifiers(self, modifiers: list[Modifier]):
+        a = self.copy()
+        a.modifiers = modifiers
+        return a
+
     def with_execute(self, atoms: list[Atom]):
         a = self.copy()
         a.exec = atoms
         return a
 
-    def with_determiner(self, determiner: Atom):
+    def with_determiner(self, determiner: Atom | None):
         a = self.copy()
         a.determiner = determiner
         return a
@@ -80,10 +95,7 @@ class Atom:
         if not isinstance(atom, Atom):
             raise Exception(f"Is not an atom: {atom}")
 
-        a = self.copy()
-        a.modifiers.append(Modifier(atom, position))
-        a.type = type
-        return a
+        return self.with_modifiers([*self.modifiers, Modifier(atom, position)])
 
     def get_modifier_atoms(self):
         return list(map(lambda mod: mod.atom, self.modifiers))

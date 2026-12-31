@@ -73,7 +73,7 @@ def remove_names_from_modifiers(modifiers: list[Modifier]) -> list[Atom]:
     new_modifiers = []
     for mod in modifiers:
         if mod.atom.predicate != PRED_NAME:
-            new_modifiers.append(Modifier(atom=remove_names_from_atom(mod.atom), position=mod.position))
+            new_modifiers.append(mod.with_atom(remove_names_from_atom(mod.atom)))
 
     return new_modifiers
 
@@ -95,7 +95,6 @@ def remove_names_from_arguments(args: list[any]) -> list[any]:
 
 
 def remove_names_from_atom(atom: Atom) -> Atom:
-    a = atom.copy()
-    a.arguments = remove_names_from_arguments(atom.arguments)
-    a.modifiers = remove_names_from_modifiers(atom.modifiers)
-    return a
+    return atom.with_arguments(remove_names_from_arguments(atom.arguments)).with_modifiers(
+        remove_names_from_modifiers(atom.modifiers)
+    )

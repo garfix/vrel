@@ -1,3 +1,5 @@
+from __future__ import annotations
+import copy
 from vrel.core.constants import (
     SYN_FUNCTION_INDIRECT_OBJECT,
     SYN_FUNCTION_OBJECT,
@@ -30,6 +32,18 @@ class DialogEntity:
     def __init__(self, ids: list[Id], mentions: list[Mention]):
         self.ids = ids
         self.mentions = mentions
+
+    def copy(self) -> DialogEntity:
+        # ids and mentions are added to an entity, so the copy needs its own lists
+        e = copy.copy(self)
+        e.ids = [*self.ids]
+        e.mentions = [*self.mentions]
+        return e
+
+    def with_ids(self, ids: list[Id]) -> DialogEntity:
+        e = self.copy()
+        e.ids = ids
+        return e
 
     def add_mention(self, mention: Mention):
         # only different mentions count

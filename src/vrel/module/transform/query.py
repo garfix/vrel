@@ -63,10 +63,8 @@ def make_query(term: any) -> list[Atom]:
 
         atom = term
 
-        new_atom = atom.copy()
-        new_atom.arguments = [make_query(arg) for arg in atom.arguments]
-        new_atom.modifiers = []
-        new_atom.determiner = None
+        new_arguments = [make_query(arg) for arg in atom.arguments]
+        new_atom = atom.with_arguments(new_arguments).with_modifiers([]).with_determiner(None)
 
         # the conditions, and the quantifications: these come last, because they need the variables of the conditions
         conditions = [new_atom]
@@ -94,13 +92,9 @@ def create_quantification(body: list[Atom], np_with_determiner: Atom):
     range = make_query(np_with_determiner)
 
     # bind the range and body
-    q_atom = det.copy()
-
     if det.arguments[1] == COMBINED:
-        q_atom.arguments = [det.arguments[0], range + body, *det.arguments[2:]]
+        return det.with_arguments([det.arguments[0], range + body, *det.arguments[2:]])
     elif det.arguments[1] == SEPARATE:
-        q_atom.arguments = [det.arguments[0], range, body, *det.arguments[2:]]
+        return det.with_arguments([det.arguments[0], range, body, *det.arguments[2:]])
     else:
         raise Exception(f"Unknown sentinel: {det.arguments[1]}")
-
-    return q_atom

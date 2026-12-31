@@ -110,18 +110,16 @@ class EarleyParser:
         if TEXT_CATEGORY in grammar.index:
             raise Exception(f"The category '{TEXT_CATEGORY}' is built in, and can't be used in a read grammar")
 
-        text_grammar = Grammar([])
-        text_grammar.index = grammar.index.copy()
-
+        text_rules = []
         text = RuleConstituent(TEXT_CATEGORY, [], POS_TYPE_RELATION)
         space = RuleConstituent(" ", [], POS_TYPE_WORD_FORM, separator=True)
         for argument_count in grammar.find_argument_counts(SENTENCE_CATEGORY):
             variables = ["P" + str(i) for i in range(1, argument_count + 1)]
             sentence = RuleConstituent(SENTENCE_CATEGORY, variables, POS_TYPE_RELATION)
-            text_grammar.add_rule(GrammarRule(text, [sentence]))
-            text_grammar.add_rule(GrammarRule(text, [sentence, space, text]))
+            text_rules.append(GrammarRule(text, [sentence]))
+            text_rules.append(GrammarRule(text, [sentence, space, text]))
 
-        return text_grammar
+        return grammar.with_rules(text_rules)
 
     def predict(self, grammar_rules: Grammar, chart: Chart, state: ChartState):
         """
@@ -199,12 +197,7 @@ class EarleyParser:
         for charted_state in chart.find_waiting_states(completed_state.start_char_index, antecedent):
 
             # create a new state that is a dot-advancement of an older state
-            advanced_state = ChartState(
-                charted_state.rule,
-                charted_state.dot_position + 1,
-                charted_state.start_char_index,
-                completed_state.end_char_index,
-            )
+            advanced_state = charted_state.with_dot_advanced(completed_state.end_char_index)
 
             # enqueue the new state
             if self.can_continue(chart, advanced_state):

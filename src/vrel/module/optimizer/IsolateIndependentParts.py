@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+from __future__ import annotations
+from dataclasses import dataclass, replace
 from vrel.core.functions.terms import get_variables
 from vrel.entity.Atom import Atom
 
@@ -7,6 +8,9 @@ from vrel.entity.Atom import Atom
 class AtomBatch:
     atoms: list[Atom]
     variables: set[str]
+
+    def with_atoms(self, atoms: list[Atom]) -> AtomBatch:
+        return replace(self, atoms=atoms)
 
 
 class IsolateIndependentParts:
@@ -90,5 +94,4 @@ class IsolateIndependentParts:
                     ordered_atoms.append(batch_atom)
                     break
 
-        ordered_batch = AtomBatch(ordered_atoms, batch.variables)
-        return ordered_batch
+        return batch.with_atoms(ordered_atoms)

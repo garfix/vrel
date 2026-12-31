@@ -1,3 +1,5 @@
+from __future__ import annotations
+import copy
 from vrel.entity.BasicReference import BasicReference
 
 
@@ -15,6 +17,14 @@ class Reference(BasicReference):
         super().__init__(id)
         self.pronoun = pronoun
         self.reflexive = reflexive
+
+    def copy(self) -> Reference:
+        return copy.copy(self)
+
+    def with_id(self, id) -> Reference:
+        r = self.copy()
+        r.id = id
+        return r
 
     def __repr__(self):
         return f"Reference({self.id} | {self.pronoun} | {self.reflexive})"

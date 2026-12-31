@@ -36,7 +36,7 @@ class DialogContext:
         """
         dialog_context = DialogContext()
         dialog_context.sentence_number = self.sentence_number
-        dialog_context.entities = [DialogEntity([*entity.ids], [*entity.mentions]) for entity in self.entities]
+        dialog_context.entities = [entity.copy() for entity in self.entities]
         dialog_context.descriptions = {**self.descriptions}
         return dialog_context
 
@@ -106,7 +106,7 @@ class DialogContext:
             entity = self.find_entity(old_entity.ids[0])
             if entity is None:
                 ids = same_as_handler.get_same_as(old_entity.ids[0])
-                self.entities.append(DialogEntity(ids, old_entity.mentions))
+                self.entities.append(old_entity.with_ids(ids))
             else:
                 for mention in old_entity.mentions:
                     entity.add_mention(mention)

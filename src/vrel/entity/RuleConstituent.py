@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass
+import copy
 from vrel.core.constants import SYN_FUNCTION_PRED
 from vrel.entity.PositionType import PositionType
 
@@ -34,9 +34,27 @@ class RuleConstituent:
         self.syntactic_function = syntactic_function
         self.implied_syntactic_functions = implied_syntactic_functions or {}
 
-        h = [c for c in arguments] + [self.predicate, self.position_type, self.syntactic_function]
+        self.hash = self.calculate_hash()
+
+    def calculate_hash(self) -> int:
+        h = [*self.arguments] + [self.predicate, self.position_type, self.syntactic_function]
         h += self.implied_syntactic_functions.items()
-        self.hash = hash(tuple(h))
+        return hash(tuple(h))
+
+    def copy(self) -> RuleConstituent:
+        return copy.copy(self)
+
+    def with_arguments(self, arguments: list[str]) -> RuleConstituent:
+        c = self.copy()
+        c.arguments = arguments
+        c.hash = c.calculate_hash()
+        return c
+
+    def with_implied_syntactic_functions(self, implied_syntactic_functions: dict[str, str]) -> RuleConstituent:
+        c = self.copy()
+        c.implied_syntactic_functions = implied_syntactic_functions
+        c.hash = c.calculate_hash()
+        return c
 
     def equals(self, other: RuleConstituent):
         if self.predicate != other.predicate:

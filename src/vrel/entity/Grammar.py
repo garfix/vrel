@@ -1,4 +1,4 @@
-import copy
+from __future__ import annotations
 from vrel.entity.GrammarRule import GrammarRule
 
 
@@ -10,6 +10,21 @@ class Grammar:
         self.index = {}
         for rule in grammar_rules:
             self.add_rule(rule)
+
+    def copy(self) -> Grammar:
+        g = Grammar([])
+        for category, rules in self.index.items():
+            g.index[category] = {argument_count: [*rules[argument_count]] for argument_count in rules}
+        return g
+
+    def with_rules(self, grammar_rules: list[GrammarRule]) -> Grammar:
+        """
+        A copy with these rules added
+        """
+        g = self.copy()
+        for rule in grammar_rules:
+            g.add_rule(rule)
+        return g
 
     def add_rule(self, rule: GrammarRule):
         antecedent = rule.antecedent.predicate
@@ -41,9 +56,7 @@ class Grammar:
 
         variants = []
         for consequent_variant in consequent_variants:
-            new_rule = copy.copy(rule)
-            new_rule.consequents = consequent_variant
-            variants.append(new_rule)
+            variants.append(rule.with_consequents(consequent_variant))
 
         return variants
 

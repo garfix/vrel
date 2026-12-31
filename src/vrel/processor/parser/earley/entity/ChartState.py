@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from __future__ import annotations
 from vrel.core.constants import TERMINAL
 from vrel.entity.GrammarRule import GrammarRule
 
@@ -16,6 +16,18 @@ class ChartState:
         self.dot_position = dot_position
         self.start_char_index = start_char_index
         self.end_char_index = end_char_index
+
+
+    def copy(self) -> ChartState:
+        # the fields are written out for speed
+        return ChartState(self.rule, self.dot_position, self.start_char_index, self.end_char_index)
+
+
+    def with_dot_advanced(self, end_char_index: int) -> ChartState:
+        s = self.copy()
+        s.dot_position += 1
+        s.end_char_index = end_char_index
+        return s
 
 
     def __hash__(self) -> int:

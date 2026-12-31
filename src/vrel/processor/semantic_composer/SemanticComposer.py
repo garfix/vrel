@@ -74,9 +74,7 @@ class SemanticComposer(SomeComposer):
         unified_semantics = unify_variables(semantics, map)
 
         # replace the formal parameters in the node with the unified variables
-        unified_parse_node: ParseTreeNode = unify_variables(node, map)
-        unified_parse_node.children = child_nodes
-        unified_parse_node.sem = unified_semantics
+        unified_parse_node = unify_variables(node, map).with_children(child_nodes).with_sem(unified_semantics)
 
         return unified_semantics, unified_parse_node
 

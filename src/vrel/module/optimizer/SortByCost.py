@@ -48,9 +48,7 @@ class SortByCost:
                     new_arg = self.sort(arg, solver, model, bound_variables)
             new_arguments.append(new_arg)
 
-        a = atom.copy()
-        a.arguments = new_arguments
-        return a
+        return atom.with_arguments(new_arguments)
 
     def calculate_cost(self, model: SomeModel, atom: Atom, bound_variables: set, solver: SomeSolver):
         predicate = atom.predicate

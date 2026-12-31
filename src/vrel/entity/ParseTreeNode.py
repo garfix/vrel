@@ -1,4 +1,5 @@
 from __future__ import annotations
+import copy
 from vrel.entity.Atom import Atom
 from vrel.entity.GrammarRule import GrammarRule
 
@@ -29,6 +30,24 @@ class ParseTreeNode:
         self.rule = rule
         self.reg_exp_count = reg_exp_count
         self.sem = sem
+
+    def copy(self) -> ParseTreeNode:
+        return copy.copy(self)
+
+    def with_children(self, children: list[ParseTreeNode]) -> ParseTreeNode:
+        n = self.copy()
+        n.children = children
+        return n
+
+    def with_rule(self, rule: GrammarRule) -> ParseTreeNode:
+        n = self.copy()
+        n.rule = rule
+        return n
+
+    def with_sem(self, sem: list[Atom]) -> ParseTreeNode:
+        n = self.copy()
+        n.sem = sem
+        return n
 
     def is_leaf_node(self) -> bool:
         return len(self.children) == 0

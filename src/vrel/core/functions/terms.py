@@ -179,34 +179,22 @@ def unify_variables(term: any, var_map: dict[str, str]) -> any:
             return term
     elif isinstance(term, ParseTreeNode):
         # note: children are deliverately left out, so as no to do them twice
-        return ParseTreeNode(
-            term.category,
-            term.children,
-            term.form,
-            unify_variables(term.rule, var_map),
-            term.reg_exp_count,
-        )
+        return term.with_rule(unify_variables(term.rule, var_map))
     elif isinstance(term, Reference):
-        return Reference(unify_variables(term.id, var_map), term.pronoun, term.reflexive)
+        return term.with_id(unify_variables(term.id, var_map))
     elif isinstance(term, GrammarRule):
-        r = term.copy()
-        r.antecedent = unify_variables(r.antecedent, var_map)
-        r.consequents = unify_variables(r.consequents, var_map)
-        r.ref = unify_variables(term.ref, var_map)
-        return r
-    elif isinstance(term, RuleConstituent):
-        mapped_arguments = [var_map[arg] if arg in var_map else arg for arg in term.arguments]
-        return RuleConstituent(
-            term.predicate,
-            mapped_arguments,
-            term.position_type,
-            optional=term.optional,
-            separator=term.separator,
-            syntactic_function=term.syntactic_function,
-            implied_syntactic_functions={
-                function: var_map.get(arg, arg) for function, arg in term.implied_syntactic_functions.items()
-            },
+        return (
+            term.with_antecedent(unify_variables(term.antecedent, var_map))
+            .with_consequents(unify_variables(term.consequents, var_map))
+            .with_ref(unify_variables(term.ref, var_map))
         )
+    elif isinstance(term, RuleConstituent):
+        implied_functions = {
+            function: var_map.get(arg, arg) for function, arg in term.implied_syntactic_functions.items()
+        }
+        return term.with_arguments(
+            [var_map.get(arg, arg) for arg in term.arguments]
+        ).with_implied_syntactic_functions(implied_functions)
     else:
         raise Exception(f"Unknown type for unification: {type(term)}")
 
