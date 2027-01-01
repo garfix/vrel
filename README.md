@@ -26,7 +26,7 @@ All demos are in the form of automatic test suites.
 - A replication of a dialog with Cooper's system (3-valued logic queries)
 - A proof-of-concept of a dialog with Wikidata (using Sparql)
 - A replication of several dialogs with PAM (goal analysis, summary)
-- Partial replication of a dialog with Luigi (hypothetical questions)
+- Partial replication of a dialog with LUIGI (hypothetical questions)
 
 ## Tutorial
 

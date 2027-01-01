@@ -1,3 +1,19 @@
+## 2027-01-01
+
+I told Claude I preferred a single model over a separate model for plan analysis. That's when Claude suggested using a **situation** in order to use a single model, while temporarily replacing the facts of a module with some other facts. The Solver would then handle the situation.
+
+I asked Claude if hypothetical questions would then be answerable as well, as in the LUIGI model. Claude then built an app that replicates the Kitchen world of LUIGI, answering hypothetical questions. We agreed that this was a better use for the word "situation", and what we named situation before would better be named **Premises**, Claude suggested. And so it is.
+
+Premises allow us to answer a question with the facts of some module swapped out for a different set of facts. Useful in plan analysis.
+
+Situations allow us to create a possible world with facts that are not stored in the database but only in a Situation object. The Solver now handles this smoothy.
+
+Conflicts are now first class citizens, rather than just relations. Plans, goals and conflicts are stored in the InductionModule.
+
+Almost all code that is now written is done by Claude. Sometimes I commit it, sometimes Claude commits.
+
+I can't believe we just did LUIGI as a side project...
+
 ## 2026-12-31
 
 I asked Claude to write more technique pages, and it also suggested to fix a number of bugs (which it found when writing the comments; some of which were scoping issues). When asked for a better name for our grammar it suggested "Entity-Modifier Grammar". I learned that none of my grammar is original, but that it combines ideas of others in a unique way, that may be perceived as simpler. This is humbling, but it's good to have that reality check now.
