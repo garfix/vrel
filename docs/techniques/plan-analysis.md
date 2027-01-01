@@ -39,7 +39,7 @@ There are three kinds of elements:
 
 A goal always belongs to a **person**, and the state doesn't tell who that is. That Bill is fined can be the goal of a cop, and that Bill is _not_ fined can be the goal of Bill, or of his mother.
 
-A rule tells how one element explains another. "A ⇒ B" means: A can be explained by B.
+A rule tells how one element explains another. "A ⇒ B" means: A can be explained by B. It is not a logical implication: B is a _possible_ reason for A, and there may be others, each with a rule of its own. Which one applies depends on the story.
 
 | Rule                                  | Meaning                                                  |
 | ------------------------------------- | -------------------------------------------------------- |

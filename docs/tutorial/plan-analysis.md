@@ -30,7 +30,15 @@ Call `log_nodes()` after it to see the resulting events, plans and goals.
 
 ## Write the rules
 
-The rules are in `plan_analysis.pl`. `A => B` means that `A` can be explained by `B`. Wrap plans in `plan()` and goals in `goal()`; anything else is an event or a state. A goal has two arguments: the person whose goal it is, and what this person wants.
+The rules are in `plan_analysis.pl`. `A => B` means: `A` **can be explained by** `B`. Read it as "`A`, possibly because of `B`".
+
+The arrow is not a logical implication. This rule doesn't say that everyone who wants money is going to rob something, or that everyone who robs a place does it for the money:
+
+    goal(E1, rob(_, E1, E2)) => goal(E1, have(_, E1, 'money')).
+
+It says that _if_ someone wants to rob a place, wanting money is a possible reason. There can be several rules with the same left-hand side, one for each possible reason. A rule is only used if its reason fits the story; otherwise the next rule is tried.
+
+Wrap plans in `plan()` and goals in `goal()`; anything else is an event or a state. A goal has two arguments: the person whose goal it is, and what this person wants.
 
 An argument that plays no role in the rule is written as `_`. It can be anything, and each `_` can be something else. In most rules this is the event itself.
 
@@ -72,11 +80,20 @@ Use the same variable for the same person, so that the rule fits only one readin
 
 If the plans for two goals need the same resource for a different use, and there is not enough of it, the analyzer adds a fact: `conflict(Resource, Owner, Person1, State1, Person2, State2)`. Which resources are needed and short is told by [deductions](#write-the-deductions). When one of the plans is carried out, the other one fails.
 
-Use the conflict on the right-hand side, as the cause of a goal:
+For example, John wants to watch the football game, but he also has to write a paper, and there is no time for both. The two goals belong to the same person here, but they can also belong to two people:
 
-    goal(E1, have_more(_, R1, E1)) => conflict(R1, E1, E2, G1, E3, G2).
+    conflict('time', John, John, <see the game>, John, <hand in the paper>)
+
+A conflict can be the reason for a new goal. If John asks for an extension, it is because he wants more time, and he wants more time because of the conflict:
+
+    # someone may want more of something, because there is not enough of it for two goals
+    goal(E1, have_more(_, R1, E1)) => conflict(R1, E1, _, _, _, _).
     plan(extend_deadline(_, E1)) => goal(E1, have_more(_, 'time', E1)).
     ask_for(_, E1, E2), extension(E2) => plan(extend_deadline(_, E1)).
+
+The first rule only needs to know what is short (`R1`), and whose it is (`E1`). Which two goals are in conflict doesn't matter, so these arguments are `_`.
+
+The rule doesn't say that there is a conflict whenever someone wants more of something. People can want more money for many reasons. If the story has no conflict about it, this rule isn't used. Add a rule for each other reason that your stories need.
 
 The event memory must have a relation `conflict` with six parameters. A conflict is only noticed if there is an expected plan for both goals, so tell which plan is expected for a goal in the story:
 
