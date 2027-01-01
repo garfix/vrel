@@ -1,4 +1,3 @@
-from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
@@ -8,7 +7,6 @@ from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import GoalNode
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
 from vrel.module.induction.PlanNode import FAILED, PlanNode
-from vrel.module.induction.populate import populate
 
 # relations between a step and the one before it
 NONE = "none"
@@ -134,12 +132,11 @@ class StoryTeller:
             if self.is_narrator(argument):
                 return True
 
-        if not self.analyzer.has_relation("witness"):
+        if not self.analyzer.has_relation("witness", self.context):
             return False
 
-        populate(self.analyzer.event_memory, self.analyzer.dialog)
-        solver = Solver(self.analyzer.induction_model)
-        return len(solver.solve([Atom("witness", self.narrator, plan.get_content())])) > 0
+        query = [Atom("witness", self.narrator, plan.get_content())]
+        return len(self.analyzer.solve(query, self.analyzer.dialog, self.context)) > 0
 
     def is_narrator(self, value: any) -> bool:
         return isinstance(value, Id) and self.context.model.get_same_as_handler().same_as(self.narrator, value)

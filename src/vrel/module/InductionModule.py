@@ -1,15 +1,14 @@
-from vrel.core.Model import Model
 from vrel.core.functions.terms import bind_variables, has_variables
 from vrel.core.functions.unification import unification
 from vrel.core.functions.variables import generate_variables
 from vrel.entity.Atom import Atom
+from vrel.entity.BindingResult import BindingResult
 from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
 from vrel.entity.Relation import Parameter, Relation
 from vrel.interface.SomeModule import SomeModule
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.dsl.load_rules import load_induction_rules
-from vrel.module.PlainReadWriteModule import PlainReadWriteModule
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
 from vrel.module.induction.StoryTeller import StoryTeller
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
@@ -28,14 +27,11 @@ class InductionModule(SomeModule):
 
     def __init__(
         self,
-        event_memory: PlainReadWriteModule,
-        knowledge: list[SomeModule],
+        facts: SomeModule,
         plan_analyzer_rules: list[InductionRule] = [],
     ) -> None:
         """
-        event_memory: the module that holds the event that is being analyzed.
-        Its contents are replaced for each event, so it can't be the module that stores the facts of the story.
-        knowledge: the other modules that are needed to analyze an event, like the deductions and the same-as relations
+        facts: the module that stores the facts of the story
         """
         super().__init__()
 
@@ -107,13 +103,35 @@ class InductionModule(SomeModule):
                 query_function=self.tell_story,
             )
         )
+        # the concepts of plan analysis: what the analyzer has found
+        # anything else in a story is an event or a state, and belongs to the application
+        self.add_relation(
+            Relation("plan", parameters=[Parameter("action", list[Atom])], query_function=self.query_concept)
+        )
+        self.add_relation(
+            Relation(
+                "goal",
+                parameters=[Parameter("person", "person"), Parameter("state", list[Atom])],
+                query_function=self.query_concept,
+            )
+        )
+        self.add_relation(
+            Relation(
+                "conflict",
+                parameters=[
+                    Parameter("goal1", list[Atom]),
+                    Parameter("goal2", list[Atom]),
+                    Parameter("resource", str),
+                    Parameter("owner", "thing"),
+                ],
+                query_function=self.query_concept,
+            )
+        )
         self.rules = {}
         self.variable_generator = VariableGenerator("ID")
 
         # the analyzer contains data that need to persist between sentences
-        # it has a model of its own, because a rule must be matched with a single event, not with all facts of the story
-        induction_model = Model([event_memory, *knowledge])
-        self.plan_analyzer = PlanAnalyzer(induction_model, event_memory)
+        self.plan_analyzer = PlanAnalyzer([facts, self])
         self.fact_induction_rules = []
         self.plan_analyzer_rules = [*plan_analyzer_rules]
 
@@ -122,6 +140,18 @@ class InductionModule(SomeModule):
 
     def import_plan_analyzer_rules(self, path: str):
         self.plan_analyzer_rules.extend(load_induction_rules(path))
+
+    # ('goal', person, [state]), ('plan', [action]), ('conflict', [goal1], [goal2], resource, owner)
+    def query_concept(self, arguments: list, context: ExecutionContext) -> BindingResult:
+        pattern = Atom(context.relation.predicate, *arguments)
+        bindings = []
+        for node in self.plan_analyzer.nodes:
+            # an expected plan has not happened
+            if not node.is_expected:
+                binding = unification(node.atom, pattern, {}, self.same_as_handler)
+                if binding is not None:
+                    bindings.append(binding)
+        return BindingResult(bindings)
 
     # ('induce_facts', [body-atoms])
     def induce_facts(self, arguments: list, context: ExecutionContext) -> list[list]:

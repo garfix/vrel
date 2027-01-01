@@ -35,6 +35,22 @@ The executor doesn't execute the list of atoms by itself. It orders the `Solver`
 
 The solver goes through the atoms one by one, executing it and collecting its result bindings. Each binding is then passed to the next atom as input. If an atom gives no results, the solver returns an empty list. If all atoms succeed, the solver returns a list of all bindings.
 
+### Situations
+
+Normally, the solver uses all facts that are stored. Sometimes you need to know what follows from just a few facts, as if nothing else had happened. Give the solver a **situation**: a list of facts, and the modules whose facts they replace.
+
+```python
+# what follows from everything that is stored?
+Solver(model).solve(query)
+
+# what follows if only these facts are true?
+Solver(model, situation=Situation([Atom("river", "ganges")], [facts])).solve(query)
+```
+
+All other modules, like the one with the deductions, work as usual. The stored facts don't change. A situation is only about finding facts; if the solver writes an atom, it is stored normally.
+
+[Plan analysis](plan-analysis.md#set-up-the-module) uses this to look at a single event of a story.
+
 ## ExecutionContext
 
 The solves queries the model for all modules that implement a relation. Each relation has `query_function`. This function is called by the solver. The solver passes the current variable bindings as values to the function and expects a list of new values. But it provides more to the relation, because relations can have a wide variety of functions.

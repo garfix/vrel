@@ -47,10 +47,10 @@ class TestExplanation(unittest.TestCase):
     """
 
     def explain(self, rules: str, events: list[str | Atom], deductions: str = "") -> PlanAnalyzer:
-        event_memory = EventModule()
+        facts = EventModule()
         deduction_rules = SimpleInferenceRuleParser().parse_rules(deductions)
-        model = Model([event_memory, DeductionModule(deduction_rules), SameAsModule()])
-        analyzer = PlanAnalyzer(model, event_memory)
+        model = Model([facts, DeductionModule(deduction_rules), SameAsModule()])
+        analyzer = PlanAnalyzer([facts])
         for event in events:
             atom = event if isinstance(event, Atom) else Atom(event, JOHN)
             reading = Atom("reading", [atom], [])

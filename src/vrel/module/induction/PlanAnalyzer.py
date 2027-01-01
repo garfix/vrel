@@ -7,9 +7,9 @@ from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
 from vrel.entity.ExecutionContext import ExecutionContext
+from vrel.entity.Situation import Situation
 from vrel.entity.Variable import Variable
-from vrel.interface.SomeModel import SomeModel
-from vrel.module.PlainReadWriteModule import PlainReadWriteModule
+from vrel.interface.SomeModule import SomeModule
 from vrel.module.induction.ConflictNode import ConflictNode
 from vrel.module.induction.EventNode import EventNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
@@ -19,8 +19,6 @@ from vrel.module.induction.PlanNode import FAILED, PlanNode
 from vrel.module.induction.Prediction import Prediction
 from vrel.module.induction.clause_check import can_be_identical
 from vrel.module.induction.find_event import find_event
-from vrel.module.induction.match import match, match_all
-from vrel.module.induction.populate import populate
 from vrel.module.transform.query import make_query
 from vrel.processor.semantic_composer.helper.VariableGenerator import VariableGenerator
 
@@ -48,16 +46,15 @@ def is_failure(rule: InductionRule) -> bool:
 # Based on MicroPAM (see https://github.com/garfix/micropam)
 class PlanAnalyzer:
 
-    induction_model: SomeModel
-    event_memory: PlainReadWriteModule
+    # the modules with the facts of the story; when a single event is considered, these facts are left out
+    fact_modules: list[SomeModule]
     nodes: list[ExplanationNode]
     known_facts: list[list[Atom]]
     variable_generator: VariableGenerator
     dialog: list[Atom]
 
-    def __init__(self, induction_model: SomeModel, event_memory: PlainReadWriteModule):
-        self.induction_model = induction_model
-        self.event_memory = event_memory
+    def __init__(self, fact_modules: list[SomeModule]):
+        self.fact_modules = fact_modules
         self.known_facts = []
         self.nodes = []
         self.variable_generator = VariableGenerator("PA")
@@ -125,7 +122,7 @@ class PlanAnalyzer:
         context: ExecutionContext,
     ) -> list[Inference | Prediction] | None:
 
-        matches = self.find_matching_rules(subject, rules)
+        matches = self.find_matching_rules(subject, rules, context)
 
         prediction = self.predict(subject, matches, context)
         if prediction is not None:
@@ -150,7 +147,7 @@ class PlanAnalyzer:
                 return explanation
 
         # a theme needs no explanation
-        if self.is_theme(subject):
+        if self.is_theme(subject, context):
             return steps
 
         return None
@@ -315,7 +312,7 @@ class PlanAnalyzer:
 
         plan = event.parent
         for goal in self.get_goals():
-            if goal.outcome is None and self.has_effect(plan, goal.get_content()):
+            if goal.outcome is None and self.has_effect(plan, goal.get_content(), context):
                 goal.set_outcome(FULFILLED, plan)
 
         for failed_plan in self.find_failed_plans(plan, context):
@@ -331,7 +328,7 @@ class PlanAnalyzer:
     # two goals conflict if their plans need the same resource for different uses, and there is not enough of it
     # a conflict is a fact, so it can be the cause of a new goal
     def store_conflicts(self, context: ExecutionContext):
-        if not self.has_relation("needs") or not self.has_relation("short"):
+        if not self.has_relation("needs", context) or not self.has_relation("short", context):
             return
 
         plans = self.get_open_plans()
@@ -349,8 +346,8 @@ class PlanAnalyzer:
     def find_shared_resources(self, plan1: PlanNode, plan2: PlanNode, context: ExecutionContext) -> list[list]:
         same_as_handler = context.model.get_same_as_handler()
         shared = []
-        for resource1, owner1, use1 in self.find_scarce_resources(plan1):
-            for resource2, owner2, use2 in self.find_scarce_resources(plan2):
+        for resource1, owner1, use1 in self.find_scarce_resources(plan1, context):
+            for resource2, owner2, use2 in self.find_scarce_resources(plan2, context):
                 if (
                     resource1 == resource2
                     and are_equal(owner1, owner2, same_as_handler)
@@ -360,12 +357,10 @@ class PlanAnalyzer:
         return shared
 
     # the rules `needs(plan, resource, owner, use)` and `short(resource, owner)` tell what a plan needs, that there is not enough of
-    def find_scarce_resources(self, plan: PlanNode) -> list[list]:
-        populate(self.event_memory, self.dialog)
+    def find_scarce_resources(self, plan: PlanNode, context: ExecutionContext) -> list[list]:
         resource, owner, use = Variable("Resource"), Variable("Owner"), Variable("Use")
-        bindings = Solver(self.induction_model).solve(
-            [Atom("needs", plan.get_content(), resource, owner, use), Atom("short", resource, owner)]
-        )
+        query = [Atom("needs", plan.get_content(), resource, owner, use), Atom("short", resource, owner)]
+        bindings = self.solve(query, self.dialog, context)
         return [[binding["Resource"], binding["Owner"], binding["Use"]] for binding in bindings]
 
     # the known plans for a goal, that can still be carried out
@@ -425,11 +420,10 @@ class PlanAnalyzer:
 
     # the rules `fail(plan1) :- plan(plan2)` tell which plans fail because of this plan
     def find_failed_plans(self, plan: PlanNode, context: ExecutionContext) -> list[PlanNode]:
-        if not self.has_relation("fail"):
+        if not self.has_relation("fail", context):
             return []
 
-        populate(self.event_memory, make_query([plan.atom]) + self.dialog)
-        bindings = Solver(self.induction_model).solve([Atom("fail", Variable("Plan"))])
+        bindings = self.solve([Atom("fail", Variable("Plan"))], make_query([plan.atom]) + self.dialog, context)
 
         same_as_handler = context.model.get_same_as_handler()
         failed_plans = []
@@ -442,53 +436,57 @@ class PlanAnalyzer:
         return failed_plans
 
     # a goal that needs no explanation
-    def is_theme(self, subject: list[Atom]) -> bool:
-        if subject[0].predicate != "goal" or not self.has_relation("theme"):
+    def is_theme(self, subject: list[Atom], context: ExecutionContext) -> bool:
+        if subject[0].predicate != "goal" or not self.has_relation("theme", context):
             return False
 
         theme = Atom("theme", subject[0].arguments[1])
         known = make_query(subject) + self.dialog
-        return match([theme], known, {}, self.induction_model, self.event_memory) is not None
+        return len(self.solve([theme], known, context)) > 0
 
-    def has_relation(self, predicate: str) -> bool:
-        return len(self.induction_model.find_relations(predicate)) > 0
+    # what follows from these facts alone, without the rest of the story?
+    def solve(self, query: list[Atom], facts: list[Atom], context: ExecutionContext) -> list[dict]:
+        return Solver(context.model, situation=Situation(facts, self.fact_modules)).solve(query)
+
+    def has_relation(self, predicate: str, context: ExecutionContext) -> bool:
+        return len(context.model.find_relations(predicate)) > 0
 
     # can the state be deduced from the plan?
-    def has_effect(self, plan: PlanNode, state: list[Atom]) -> bool:
+    def has_effect(self, plan: PlanNode, state: list[Atom], context: ExecutionContext) -> bool:
         for atom in state:
             # that something is not known to be the case, does not mean that the plan prevented it
             if atom.predicate == "not":
                 return False
-            if not self.has_relation(atom.predicate):
+            if not self.has_relation(atom.predicate, context):
                 return False
 
-        effect = match(state, make_query([plan.atom]), {}, self.induction_model, self.event_memory)
-        return effect is not None
+        return len(self.solve(state, make_query([plan.atom]), context)) > 0
 
     # the rules that apply to the subject, each with its binding
-    def find_matching_rules(self, subject: list[Atom], rules: list[InductionRule]) -> list[tuple[InductionRule, dict]]:
+    def find_matching_rules(
+        self, subject: list[Atom], rules: list[InductionRule], context: ExecutionContext
+    ) -> list[tuple[InductionRule, dict]]:
         query = make_query(subject)
 
         matches = []
         for rule in rules:
-            binding = self.match_antecedent(rule, query)
+            binding = self.match_antecedent(rule, query, context)
             if binding is not None:
                 matches.append((rule, binding))
         return matches
 
-    def match_antecedent(self, rule: InductionRule, subject: list[Atom]) -> dict | None:
+    def match_antecedent(self, rule: InductionRule, subject: list[Atom], context: ExecutionContext) -> dict | None:
         # a rule for an event doesn't apply to a goal or plan, even if the event can be deduced from it; and vice versa
         if get_kind(subject[0]) != get_kind(rule.antecedent[0]):
             return None
 
         # the first atom is about the event itself, not about an embedded clause: "he asked if he would give it"
-        populate(self.event_memory, subject[:1])
-        for binding in Solver(self.induction_model).solve(rule.antecedent[:1]):
+        for binding in self.solve(rule.antecedent[:1], subject[:1], context):
             # the other atoms are conditions; these may have been told anywhere in the story
             known = subject + self.dialog
-            conditions = match(rule.antecedent[1:], known, binding, self.induction_model, self.event_memory)
-            if conditions is not None:
-                return binding | conditions
+            conditions = self.solve(bind_variables(rule.antecedent[1:], binding), known, context)
+            if len(conditions) > 0:
+                return binding | conditions[0]
 
         return None
 
@@ -507,7 +505,7 @@ class PlanAnalyzer:
         self, pattern: list[Atom], atoms: list[Atom], binding: dict, context: ExecutionContext
     ) -> dict | None:
         constants = self.without_ids(binding)
-        for match_binding in match_all(pattern, atoms, constants, self.induction_model, self.event_memory):
+        for match_binding in self.solve(bind_variables(pattern, constants), atoms, context):
             if self.can_be_identical(binding, match_binding, context):
                 return match_binding
         return None
@@ -561,7 +559,7 @@ class PlanAnalyzer:
     ) -> tuple[PlanNode | None, list[dict]]:
 
         if subject[0].predicate == "plan":
-            matches = self.find_matching_rules(subject, rules)
+            matches = self.find_matching_rules(subject, rules, context)
             prediction = self.predict(subject, matches, context)
             if prediction is not None and prediction.rule.plan is None:
                 goal = self.find_node(prediction.fact)
@@ -627,7 +625,7 @@ class PlanAnalyzer:
         return children
 
     def find_event(self, question: list[Atom], context: ExecutionContext) -> ExplanationNode | None:
-        event, binding = find_event(question, self.nodes, self.induction_model, self.event_memory, self.dialog)
+        event, binding = find_event(question, self.nodes, self.dialog, self.fact_modules, context.model)
 
         # the entities in the question are the same as the matching entities in the story
         question_ids = {name: reify_variable(Variable(name)) for name in binding}
@@ -824,15 +822,15 @@ class PlanAnalyzer:
             return []
 
         # a plan is not a way to perform itself
-        if event is not plan and self.is_way_to(plan, question[0]):
+        if event is not plan and self.is_way_to(plan, question[0], context):
             return [plan.get_content()]
 
         # the plan doesn't tell how it was done; tell what was done to make it possible
         return self.get_preparation(plan)
 
     # a plan is a way to perform an action if the action can be deduced from it: who walks to a place, goes there
-    def is_way_to(self, plan: PlanNode, action: Atom) -> bool:
-        return self.has_effect(plan, [action.flatten()])
+    def is_way_to(self, plan: PlanNode, action: Atom, context: ExecutionContext) -> bool:
+        return self.has_effect(plan, [action.flatten()], context)
 
     # the plans that fulfilled the goals of this plan, in the order of the story
     def get_preparation(self, plan: PlanNode) -> list[list[Atom]]:

@@ -174,22 +174,6 @@ class PAMModule(PlainReadWriteModule):
         )
         self.add_relation(
             Relation(
-                "plan",
-                parameters=[Parameter("content", "event")],
-                query_function=self.common_query,
-                write_function=self.common_write,
-            )
-        )
-        self.add_relation(
-            Relation(
-                "goal",
-                parameters=[Parameter("holder", "person"), Parameter("state", "event")],
-                query_function=self.common_query,
-                write_function=self.common_write,
-            )
-        )
-        self.add_relation(
-            Relation(
                 "side",
                 parameters=[Parameter("id", "thing")],
                 query_function=self.common_query,
@@ -899,20 +883,6 @@ class PAMModule(PlainReadWriteModule):
                 "ignition_wire",
                 parameters=[
                     Parameter("id", "thing"),
-                ],
-                query_function=self.common_query,
-                write_function=self.common_write,
-            )
-        )
-        # derived by the plan analyzer
-        self.add_relation(
-            Relation(
-                "conflict",
-                parameters=[
-                    Parameter("goal1", "list[Atom]"),
-                    Parameter("goal2", "list[Atom]"),
-                    Parameter("resource", str),
-                    Parameter("owner", "thing"),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,

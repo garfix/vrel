@@ -51,8 +51,7 @@ def create_system():
 
     # add the plan analyzer
 
-    event_memory = PAMModule()
-    inductions = InductionModule(event_memory, [inferences, same_as], plan_analyzer_rules)
+    inductions = InductionModule(facts, plan_analyzer_rules)
 
     # define the model
 

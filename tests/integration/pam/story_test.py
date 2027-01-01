@@ -689,15 +689,35 @@ class TestStory(unittest.TestCase):
 
         system.enter(SentenceRequest("John wanted money. He got a gun and walked into the liquor store."))
         event, _ = find_event(
-            question, analyzer.nodes, analyzer.induction_model, analyzer.event_memory, analyzer.dialog
+            question, analyzer.nodes, analyzer.dialog, analyzer.fact_modules, system.model
         )
         self.assertIsNone(event)
 
         system.enter(SentenceRequest("He told the owner he wanted some money."))
         event, _ = find_event(
-            question, analyzer.nodes, analyzer.induction_model, analyzer.event_memory, analyzer.dialog
+            question, analyzer.nodes, analyzer.dialog, analyzer.fact_modules, system.model
         )
         self.assertIsNotNone(event)
+
+    def test_concepts_are_relations(self):
+        """
+        An application can ask for the goals, plans and conflicts that the analyzer found
+        """
+        system = create_system()
+        system.enter(SentenceRequest("John wanted money. He got a gun."))
+        solver = Solver(system.model)
+
+        goals = solver.solve([Atom("goal", Id("John", "person"), E1)])
+        self.assertEqual([goal["E1"][0].predicate for goal in goals], ["have", "rob", "have"])
+        self.assertEqual(solver.solve([Atom("goal", Id("Bill", "person"), E1)]), [])
+        # the threat is only expected
+        plans = solver.solve([Atom("plan", E1)])
+        self.assertEqual([plan["E1"][0].predicate for plan in plans], ["obtain"])
+
+        system = create_system()
+        system.enter(SentenceRequest(self.football_or_paper))
+        conflicts = Solver(system.model).solve([Atom("conflict", E1, E2, "time", E3)])
+        self.assertEqual([conflict["E3"] for conflict in conflicts], [Id("John", "person")])
 
     def test_outcome(self):
         """

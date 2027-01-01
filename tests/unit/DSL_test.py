@@ -301,7 +301,7 @@ class TestDSL(unittest.TestCase):
             parser.parse_induction_rules("a(1) => b(1).\na(2) => .")
 
     def test_error_in_file(self):
-        inductions = InductionModule(PlainReadWriteModule(), [])
+        inductions = InductionModule(PlainReadWriteModule())
 
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "rules.pl"

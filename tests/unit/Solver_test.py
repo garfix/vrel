@@ -9,6 +9,7 @@ from vrel.entity.Id import Id
 from vrel.entity.InferenceRule import InferenceRule
 from vrel.entity.Variable import Variable
 from vrel.entity.Relation import Parameter, Relation
+from vrel.entity.Situation import Situation
 from vrel.interface.SomeDataSource import SomeDataSource
 from vrel.core.Solver import Solver
 from vrel.interface.SomeModule import SomeModule
@@ -186,3 +187,36 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(solver.solve([Atom("receiver", E1)]), [{"E1": "John"}, {"E1": "Bill"}])
         self.assertEqual(solver.solve([Atom("receiver", _)]), [{}])
         self.assertEqual(solver.solve([Atom("anything", 1, 2)]), [{}])
+
+    def test_situation(self):
+        connection = sqlite3.connect(":memory:")
+        cursor = connection.cursor()
+        data_source = Sqlite3DataSource(connection)
+        cursor.execute("CREATE TABLE river (id TEXT)")
+        cursor.execute("CREATE TABLE contains (country TEXT, river TEXT)")
+        data_source.insert("river", ["id"], ["amazon"])
+        data_source.insert("contains", ["country", "river"], ["brasil", "amazon"])
+
+        facts = SimpleModule(data_source)
+        rules = DeductionModule(
+            [
+                InferenceRule(Atom("wet", E1), [Atom("contains", E1, E2), Atom("river", E2)]),
+                InferenceRule(Atom("dry", E1), [Atom("not", [Atom("contains", E1, _)])]),
+            ]
+        )
+        model = Model([facts, rules])
+        ganges = [Atom("river", "ganges"), Atom("contains", "india", "ganges")]
+        solver = Solver(model, situation=Situation(ganges, [facts]))
+
+        # only the facts of the situation are true
+        self.assertEqual(solver.solve([Atom("river", E1)]), [{"E1": "ganges"}])
+        self.assertEqual(solver.solve([Atom("contains", "brasil", E1)]), [])
+        # the rules still apply, also to atoms inside other atoms
+        self.assertEqual(solver.solve([Atom("wet", E1)]), [{"E1": "india"}])
+        self.assertEqual(solver.solve([Atom("dry", "india")]), [])
+        self.assertEqual(solver.solve([Atom("dry", "brasil")]), [{}])
+        # nothing is true
+        self.assertEqual(Solver(model, situation=Situation([], [facts])).solve([Atom("river", E1)]), [])
+
+        # the stored facts have not changed
+        self.assertEqual(Solver(model).solve([Atom("river", E1)]), [{"E1": Id("amazon", "entity")}])

@@ -4,14 +4,18 @@ This page shows how to let an application find the plans and goals of the people
 
 ## Set up the module
 
-The `InductionModule` analyzes one event at a time. It needs a module that holds that event: the event memory. This must not be the module that stores the facts of the story, because its contents are replaced for each event. The second argument lists the modules with the knowledge that is needed to analyze an event: the deductions and the `same_as` relations. From these modules and the event memory, the `InductionModule` creates a model of its own: the induction model.
+The `InductionModule` needs the module that stores the facts of the story, and the rules for plan analysis. Like any other module, it is a part of the model.
 
 ```python
-event_memory = PAMModule()
-inductions = InductionModule(event_memory, [inferences, same_as], load_induction_rules(path / "plan_analysis.pl"))
+facts = PAMModule()
+inductions = InductionModule(facts, load_induction_rules(path / "plan_analysis.pl"))
 
 model = Model([facts, inferences, inductions, same_as, pronouns])
 ```
+
+The module analyzes one event at a time. To find out if a rule fits an event, it must leave the rest of the story out. So it uses the solver with a [situation](execution.md#situations), in which only this event is true. The deductions and the `same_as` relations still apply.
+
+In a situation, all relations of the facts module are replaced. So place a relation that calculates something, and that is needed in a rule, in another module.
 
 ## Analyze a story
 
@@ -48,6 +52,8 @@ These are the concepts in the rules:
 | conflict       | `conflict(Goal1, Goal2, Resource, Owner)` | the analyzer, see [Conflicts](#conflicts) |
 
 A goal has two arguments: the person whose goal it is, and what this person wants.
+
+The library defines `plan`, `goal` and `conflict`. The application defines the events and states.
 
 An argument that plays no role in the rule is written as `_`. It can be anything, and each `_` can be something else. In most rules this is the event itself.
 
@@ -104,7 +110,7 @@ The first rule only needs to know what is short (`R1`), and whose it is (`E1`). 
 
 The rule doesn't say that there is a conflict whenever someone wants more of something. People can want more money for many reasons. If the story has no conflict about it, this rule isn't used. Add a rule for each other reason that your stories need.
 
-The event memory must have a relation `conflict` with four parameters. A conflict is only noticed if there is an expected plan for both goals, so tell which plan is expected for a goal in the story:
+A conflict is only noticed if there is an expected plan for both goals, so tell which plan is expected for a goal in the story:
 
     want(_, E1, C2), watch(C2, E1, E2) -> plan(watch(_, E1, E2)) => goal(E1, see(_, E1, E2)).
 
@@ -218,7 +224,7 @@ Use `->` for the first arrow if the plan is expected, but not enabled by the lef
 
 ## Write the deductions
 
-Some knowledge about plans is needed as ordinary deductions, in `deductions.pl`. It must be a part of the induction model.
+Some knowledge about plans is needed as ordinary deductions, in `deductions.pl`.
 
     # the effects of plans: these fulfill goals
     have(_, E1, E2) :- plan(obtain(_, E1, E2)).
@@ -256,7 +262,7 @@ Some knowledge about plans is needed as ordinary deductions, in `deductions.pl`.
     want(_, E1, C2) :- goal(E1, see(C2, E1, _)).
     watch(C1, E1, E2) :- goal(E1, see(C1, E1, E2)).
 
-The predicates that are used here must be relations of the event memory, or be defined by a deduction. `theme`, `fail`, `needs` and `short` are optional.
+The predicates that are used here must be relations in the model, or be defined by a deduction. `theme`, `fail`, `needs` and `short` are optional.
 
 A plan can fail before it's carried out, if it is expected. But it can only fail if it's clear whose plan it is. "Bill refused" doesn't tell whom he refused. The rules must connect this to the request, so mention all participants in the goal between them:
 
@@ -292,6 +298,15 @@ The results of `find_consequences`:
 | `fulfilled(State)`       | a goal was fulfilled                                     | He had some money.                                         |
 | `caused(Goal, Action)`   | someone got a goal, and acted on it                      | The shopkeeper didn't want to get hurt so the shopkeeper gave him the money. |
 | `caused(Goal)`           | someone got a goal                                       |                                                            |
+
+### Ask for goals, plans and conflicts
+
+`goal`, `plan` and `conflict` are ordinary relations of the model. So an application can ask for what the analyzer has found. After "John wanted money. He got a gun.":
+
+    goal(E1, State)     John: to have a gun, to rob a place, to have money
+    plan(Action)        John obtains a gun
+
+A plan that is only expected, like the threat, is not found, because it hasn't happened. Goals that were reached or have failed are found as well, and their outcome isn't told.
 
 ## Write the answers
 

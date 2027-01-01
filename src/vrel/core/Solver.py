@@ -1,9 +1,11 @@
 from vrel.core.functions.terms import bind_variables, flatten, get_variables
 from vrel.core.functions.results import tuple_results_to_bindings
+from vrel.core.functions.unification import unification
 from vrel.core.constants import DISJUNCTION
 from vrel.entity.Atom import Atom
 from vrel.entity.BindingResult import BindingResult
 from vrel.entity.Relation import Relation
+from vrel.entity.Situation import Situation
 from vrel.interface.SomeLogger import SomeLogger
 from vrel.interface.SomeModel import SomeModel
 from vrel.interface.SomeSolver import SomeSolver
@@ -14,10 +16,13 @@ class Solver(SomeSolver):
 
     model: SomeModel
     logger: SomeLogger
+    # if there is one, the facts in this situation replace the stored facts
+    situation: Situation | None
 
-    def __init__(self, model: SomeModel, logger: SomeLogger = None) -> None:
+    def __init__(self, model: SomeModel, logger: SomeLogger = None, situation: Situation = None) -> None:
         self.model = model
         self.logger = logger
+        self.situation = situation
 
     def solve(self, atoms: Atom | list[Atom]) -> list[dict]:
         if not isinstance(atoms, list):
@@ -88,7 +93,10 @@ class Solver(SomeSolver):
         results = []
 
         for relation in relations:
-            out_bindings = self.find_relation_values(relation, bound_arguments, binding)
+            if self.situation is not None and self.situation.replaces(relation):
+                out_bindings = self.find_facts(atom.predicate, bound_arguments, binding)
+            else:
+                out_bindings = self.find_relation_values(relation, bound_arguments, binding)
 
             # deduplicate results
             for out_binding in out_bindings:
@@ -96,6 +104,16 @@ class Solver(SomeSolver):
                     results.append(out_binding)
 
         return results
+
+    # the facts of the situation that match the atom
+    def find_facts(self, predicate: str, bound_arguments: list, binding: dict) -> list[dict]:
+        pattern = Atom(predicate, *bound_arguments)
+        out_bindings = []
+        for fact in self.situation.get_facts(predicate):
+            fact_binding = unification(fact, pattern, {}, self.model.get_same_as_handler())
+            if fact_binding is not None:
+                out_bindings.append(binding | fact_binding)
+        return out_bindings
 
     def find_relation_values(self, relation: Relation, bound_arguments: list, binding: dict) -> list[dict]:
 

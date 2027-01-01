@@ -105,12 +105,12 @@ class TestFailingPlan(unittest.TestCase):
     """
 
     def tell(self, *events: str) -> PlanAnalyzer:
-        event_memory = EventModule()
+        facts = EventModule()
         deductions = DeductionModule(SimpleInferenceRuleParser().parse_rules(DEDUCTIONS))
-        model = Model([event_memory, deductions, SameAsModule()])
+        model = Model([facts, deductions, SameAsModule()])
         rules = SimpleInferenceRuleParser().parse_induction_rules(RULES)
 
-        analyzer = PlanAnalyzer(model, event_memory)
+        analyzer = PlanAnalyzer([facts])
         for i, event in enumerate(events):
             atom = Atom(event, Id(str(i), "event"), *EVENTS[event])
             analyzer.analyze([Atom("reading", [atom], [])], rules, ModelContext(model))
