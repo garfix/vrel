@@ -19,6 +19,7 @@ class Relation:
     relation_size: str
     query_function: callable
     write_function: callable
+    remove_function: callable
 
     def __init__(
         self,
@@ -27,6 +28,7 @@ class Relation:
         query_function: callable = None,
         write_function: callable = None,
         relation_size: str = IGNORED,
+        remove_function: callable = None,
     ) -> None:
         if not re.fullmatch("\\$?[\\w_]+", predicate):
             raise Exception("Predicate is not a word: " + predicate)
@@ -36,6 +38,7 @@ class Relation:
         self.query_function = query_function
         self.relation_size = relation_size
         self.write_function = write_function
+        self.remove_function = remove_function
 
     def get_parameter_names(self):
         if self.parameters is None:

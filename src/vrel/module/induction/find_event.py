@@ -1,6 +1,6 @@
 from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
-from vrel.entity.Situation import Situation
+from vrel.entity.Premises import Premises
 from vrel.interface.SomeModel import SomeModel
 from vrel.interface.SomeModule import SomeModule
 from vrel.module.induction.ExplanationNode import ExplanationNode
@@ -45,14 +45,14 @@ def match_event(
         for binding in bindings:
             # the first atom is about the event itself, not about an embedded clause: "he asked if he would give it"
             facts = event[:1] if i == 0 else event
-            results = Solver(model, situation=Situation(facts, fact_modules)).solve_single(atom, binding)
+            results = Solver(model, premises=Premises(facts, fact_modules)).solve_single(atom, binding)
 
             if len(results) == 0:
                 if i == 0:
                     return []
 
                 # if the event yields no results, try the dialog
-                results = Solver(model, situation=Situation(dialog, fact_modules)).solve_single(atom, binding)
+                results = Solver(model, premises=Premises(dialog, fact_modules)).solve_single(atom, binding)
 
             new_bindings.extend(results)
 

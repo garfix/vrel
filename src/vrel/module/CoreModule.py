@@ -1,3 +1,4 @@
+from vrel.core.Solver import Solver
 from vrel.core.functions.terms import bind_variables
 from vrel.core.functions.are_equal import are_equal
 from vrel.core.functions.unification import unification
@@ -5,6 +6,7 @@ from vrel.core.functions.variables import reify
 from vrel.entity.Atom import Atom
 from vrel.entity.BindingResult import BindingResult
 from vrel.entity.Relation import Parameter, Relation
+from vrel.entity.Situation import Situation
 from vrel.entity.Variable import Variable
 from vrel.interface.SomeModule import SomeModule
 from vrel.entity.ExecutionContext import ExecutionContext
@@ -219,6 +221,25 @@ class CoreModule(SomeModule):
                     Parameter("body", list[Atom]),
                 ],
                 query_function=self.store,
+            )
+        ),
+        self.add_relation(
+            Relation(
+                "remove",
+                parameters=[
+                    Parameter("body", list[Atom]),
+                ],
+                query_function=self.remove,
+            )
+        ),
+        self.add_relation(
+            Relation(
+                "suppose",
+                parameters=[
+                    Parameter("actions", list[Atom]),
+                    Parameter("query", list[Atom]),
+                ],
+                query_function=self.suppose,
             )
         ),
         self.add_relation(
@@ -665,6 +686,34 @@ class CoreModule(SomeModule):
             context.solver.write_atom(atom)
 
         return [[None]]
+
+    # ('remove', [body-atoms])
+    def remove(self, arguments: list, context: ExecutionContext) -> list[list]:
+
+        atoms = arguments[0]
+
+        if not isinstance(atoms, list):
+            raise Exception(f"'remove' expects a list of atoms; given: {atoms}")
+
+        for atom in atoms:
+            context.solver.remove_atom(atom)
+
+        return [[None]]
+
+    # ('suppose', [action-atoms], [query-atoms])
+    # The results of the query, in an imagined situation in which the actions have been performed
+    def suppose(self, arguments: list, context: ExecutionContext) -> BindingResult:
+
+        actions, query = arguments
+
+        # a situation can be imagined within another one
+        situation = Situation() if context.solver.situation is None else context.solver.situation.copy()
+        solver = Solver(context.model, context.logger, situation, context.solver.premises)
+        for action in actions:
+            # if it's not known what an action does, its consequences are not known either
+            if len(solver.solve([action])) == 0:
+                return BindingResult([])
+        return BindingResult(solver.solve(query))
 
     # ('$unification', term1, term2)
     # for example: ('$unification', [('just_left_of, 'sofa', 'table')], [('just_left_of', E1, E2)]

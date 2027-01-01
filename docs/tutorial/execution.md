@@ -37,19 +37,32 @@ The solver goes through the atoms one by one, executing it and collecting its re
 
 ### Situations
 
-Normally, the solver uses all facts that are stored. Sometimes you need to know what follows from just a few facts, as if nothing else had happened. Give the solver a **situation**: a list of facts, and the modules whose facts they replace.
+Normally, the solver uses the facts that are stored. Give it a **situation** to find out what follows if some facts were different:
 
 ```python
-# what follows from everything that is stored?
-Solver(model).solve(query)
+# the ball is on the floor, and not on the table
+situation = Situation([Atom("at", "ball", "floor")])
+situation.remove(Atom("at", "ball", "table"))
 
-# what follows if only these facts are true?
-Solver(model, situation=Situation([Atom("river", "ganges")], [facts])).solve(query)
+Solver(model, situation=situation).solve(query)
 ```
 
-All other modules, like the one with the deductions, work as usual. The stored facts don't change. A situation is only about finding facts; if the solver writes an atom, it is stored normally.
+All other facts are still true, and the rules work as usual. If the solver stores or removes a fact, this only changes the situation, and not the stored facts. This is how [hypothetical questions](hypothetical-questions.md) are answered.
 
-[Plan analysis](plan-analysis.md#set-up-the-module) uses this to look at a single event of a story.
+### Premises
+
+Sometimes you need to know what follows from just a few facts, and not from everything that is stored. Give the solver these facts as its **premises**, and name the modules whose facts must not be used:
+
+```python
+# what follows from the fact that the ball is on the floor?
+Solver(model, premises=Premises([Atom("at", "ball", "floor")], [facts])).solve(query)
+```
+
+The rules, and all other modules, work as usual. All relations of the named modules are replaced, also the ones that calculate something.
+
+[Plan analysis](plan-analysis.md#set-up-the-module) uses this to draw conclusions from a single event of a story.
+
+A situation tells what is _different_, and premises tell what is _used_. If you use `store` or `remove` with premises, but without a situation, the stored facts change.
 
 ## ExecutionContext
 

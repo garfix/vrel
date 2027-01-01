@@ -21,3 +21,7 @@ class SomeSolver(ABC):
     @abstractmethod
     def write_atom(self, atom: Atom):
         pass
+
+    @abstractmethod
+    def remove_atom(self, atom: Atom):
+        pass

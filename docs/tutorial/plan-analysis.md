@@ -13,9 +13,9 @@ inductions = InductionModule(facts, load_induction_rules(path / "plan_analysis.p
 model = Model([facts, inferences, inductions, same_as, pronouns])
 ```
 
-The module analyzes one event at a time. To find out if a rule fits an event, it must leave the rest of the story out. So it uses the solver with a [situation](execution.md#situations), in which only this event is true. The deductions and the `same_as` relations still apply.
+The module analyzes one event at a time. To find out if a rule fits an event, it asks the solver what follows from this event alone: the event is the only [premise](execution.md#premises). The deductions and the `same_as` relations still apply.
 
-In a situation, all relations of the facts module are replaced. So place a relation that calculates something, and that is needed in a rule, in another module.
+With premises, all relations of the facts module are replaced. So place a relation that calculates something, and that is needed in a rule, in another module.
 
 ## Analyze a story
 

@@ -545,7 +545,7 @@ This is a search: nothing is stored until the explanation is complete. Then its 
 
 Finally, the plans that can still be carried out are compared. If two of them, for different goals, need the same scarce resource, these goals are in conflict, and the conflict becomes known. This is also done if the event wasn't explained, because it may tell that something is short.
 
-To find out if a rule X ⇒ B applies to X, its first element is matched with **X alone**, as if nothing else had happened. Otherwise another event of the story could be mistaken for X. General knowledge can still be used: that a person who strolls, walks. For the conditions of the rule, the whole story counts. This is the kind of reasoning people use when they say "suppose only this had happened, what would follow?"
+To find out if a rule X ⇒ B applies to X, its first element must follow from **X alone**: X is the only **premise**. Otherwise another event of the story could be mistaken for X. General knowledge can still be used: that a person who strolls, walks. For the conditions of the rule, the whole story can be used. People also draw conclusions from a single thing: he is limping, so he must be hurt. The rest of the story is still true, but it isn't the reason for this conclusion.
 
 A rule for an event doesn't apply to a plan, even if the event can be deduced from that plan. Otherwise "leave ⇒ plan: walk away" would apply to its own result. In general, a rule only applies to a subject of the same kind: a rule for an event to an event, a rule for a goal to a goal, and a rule for a plan to a plan.
 

@@ -38,6 +38,13 @@ class PlainReadWriteModule(SomeModule):
         if has_variables(atom.arguments):
             raise Exception(f"Atom should be bound: {atom.arguments}")
 
+    def remove_atom(self, atom: Atom):
+        remaining = []
+        for stored_atom in self.atoms.get(atom.predicate, []):
+            if unification(stored_atom, atom, {}, self.same_as_handler) is None:
+                remaining.append(stored_atom)
+        self.atoms[atom.predicate] = remaining
+
     def query(self, relation: Relation, arguments: list) -> list[list]:
 
         if relation.predicate not in self.atoms:

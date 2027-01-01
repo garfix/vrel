@@ -1,33 +1,39 @@
+from __future__ import annotations
+
 from vrel.entity.Atom import Atom
-from vrel.entity.Relation import Relation
-from vrel.interface.SomeModule import SomeModule
 
 
 class Situation:
     """
-    What is taken to be true while solving: only these facts, instead of the facts that are stored in some modules.
+    What is taken to be true while solving, other than what is stored: some facts are added, and some are removed.
     All other knowledge in the model, like the rules, still applies.
     """
 
-    # the facts, by predicate
-    facts: dict[str, list[Atom]]
-    # the modules whose facts are left out
-    modules: list[SomeModule]
+    # the facts that are added, by predicate
+    added: dict[str, list[Atom]]
+    # the facts that are not true, by predicate
+    removed: dict[str, list[Atom]]
 
-    def __init__(self, facts: list[Atom], modules: list[SomeModule]) -> None:
-        self.modules = modules
-        self.facts = {}
+    def __init__(self, facts: list[Atom] = []) -> None:
+        self.added = {}
+        self.removed = {}
         for fact in facts:
-            if fact.predicate not in self.facts:
-                self.facts[fact.predicate] = []
-            self.facts[fact.predicate].append(fact)
+            self.add(fact)
 
-    def get_facts(self, predicate: str) -> list[Atom]:
-        return self.facts[predicate] if predicate in self.facts else []
+    def copy(self) -> Situation:
+        situation = Situation()
+        situation.added = {predicate: list(facts) for predicate, facts in self.added.items()}
+        situation.removed = {predicate: list(facts) for predicate, facts in self.removed.items()}
+        return situation
 
-    # is this a relation of a module whose facts are left out?
-    def replaces(self, relation: Relation) -> bool:
-        for module in self.modules:
-            if module.get_relation(relation.predicate) is relation:
-                return True
-        return False
+    def add(self, fact: Atom):
+        self.move(fact, self.removed, self.added)
+
+    def remove(self, fact: Atom):
+        self.move(fact, self.added, self.removed)
+
+    def move(self, fact: Atom, source: dict, target: dict):
+        if fact in source.get(fact.predicate, []):
+            source[fact.predicate].remove(fact)
+        if fact not in target.setdefault(fact.predicate, []):
+            target[fact.predicate].append(fact)

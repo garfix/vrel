@@ -7,7 +7,7 @@ from vrel.entity.Atom import Atom
 from vrel.entity.Id import Id
 from vrel.entity.InductionRule import InductionRule
 from vrel.entity.ExecutionContext import ExecutionContext
-from vrel.entity.Situation import Situation
+from vrel.entity.Premises import Premises
 from vrel.entity.Variable import Variable
 from vrel.interface.SomeModule import SomeModule
 from vrel.module.induction.ConflictNode import ConflictNode
@@ -46,7 +46,7 @@ def is_failure(rule: InductionRule) -> bool:
 # Based on MicroPAM (see https://github.com/garfix/micropam)
 class PlanAnalyzer:
 
-    # the modules with the facts of the story; when a single event is considered, these facts are left out
+    # the modules with the facts of the story; they are not used if only some facts are considered
     fact_modules: list[SomeModule]
     nodes: list[ExplanationNode]
     known_facts: list[list[Atom]]
@@ -446,7 +446,7 @@ class PlanAnalyzer:
 
     # what follows from these facts alone, without the rest of the story?
     def solve(self, query: list[Atom], facts: list[Atom], context: ExecutionContext) -> list[dict]:
-        return Solver(context.model, situation=Situation(facts, self.fact_modules)).solve(query)
+        return Solver(context.model, premises=Premises(facts, self.fact_modules)).solve(query)
 
     def has_relation(self, predicate: str, context: ExecutionContext) -> bool:
         return len(context.model.find_relations(predicate)) > 0

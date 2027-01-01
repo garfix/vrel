@@ -32,3 +32,4 @@ Topics
 - [Simple grammar](simple-grammar.md) - the notation of the read and write grammars
 - [Data sources](data-sources.md)
 - [Pronouns and definite descriptions](pronouns.md) - how to read and write "he", and read "the farmer"
+- [Hypothetical questions](hypothetical-questions.md) - how to perform actions, and answer "what would happen if"
