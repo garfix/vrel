@@ -128,7 +128,7 @@ def get_write_grammar():
         },
         {
             "syn": "reason(Explanation) -> sub:desc(E1) 'didn\\'t' 'have' 'enough' literal(R1) 'to' aim(G1) 'and' aim(G2)",
-            "if": "Explanation = conflict(R1, E1, E2, G1, E3, G2)",
+            "if": "Explanation = conflict(goal(E2, G1), goal(E3, G2), R1, E1)",
         },
         # goals that could have been reached
         {

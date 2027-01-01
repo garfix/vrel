@@ -1,6 +1,6 @@
 from vrel.module.induction.ExplanationNode import ExplanationNode
 
 
-class ActionNode(ExplanationNode):
+class EventNode(ExplanationNode):
     def __repr__(self):
-        return f"Action {self.id} {self.atom}"
+        return f"Event {self.id} {self.atom}"

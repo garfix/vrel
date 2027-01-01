@@ -2,8 +2,8 @@ from vrel.core.Solver import Solver
 from vrel.entity.Atom import Atom
 from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Id import Id
-from vrel.module.induction.ActionNode import ActionNode
 from vrel.module.induction.ConflictNode import ConflictNode
+from vrel.module.induction.EventNode import EventNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import GoalNode
 from vrel.module.induction.PlanAnalyzer import PlanAnalyzer
@@ -55,7 +55,7 @@ class StoryTeller:
         for fact in self.analyzer.known_facts:
             node = self.analyzer.find_node(fact)
             # an action is told as the plan that it carries out
-            if isinstance(node, ActionNode) and isinstance(node.parent, PlanNode):
+            if isinstance(node, EventNode) and isinstance(node.parent, PlanNode):
                 if self.is_own(node.parent):
                     self.tell_own_action(node.parent)
                 elif self.is_known(node.parent):
@@ -95,9 +95,9 @@ class StoryTeller:
 
         # this goal is there because the narrator has another goal, that is hard to reach
         if isinstance(goal.cause, ConflictNode):
-            for plan in [goal.cause.plan1, goal.cause.plan2]:
-                if self.is_own(plan):
-                    self.tell_goal(self.find_highest_goal(plan))
+            for own_goal in [goal.cause.goal1, goal.cause.goal2]:
+                if self.is_own(own_goal):
+                    self.tell_goal(self.find_highest_goal(own_goal))
 
         self.add_step(NONE, goal.atom)
         return True

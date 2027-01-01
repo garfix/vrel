@@ -38,7 +38,16 @@ The arrow is not a logical implication. This rule doesn't say that everyone who 
 
 It says that _if_ someone wants to rob a place, wanting money is a possible reason. There can be several rules with the same left-hand side, one for each possible reason. A rule is only used if its reason fits the story; otherwise the next rule is tried.
 
-Wrap plans in `plan()` and goals in `goal()`; anything else is an event or a state. A goal has two arguments: the person whose goal it is, and what this person wants.
+These are the concepts in the rules:
+
+| Concept        | Form                                      | Where it comes from                       |
+| -------------- | ----------------------------------------- | ----------------------------------------- |
+| event or state | any other atom                            | the story, or a deduction                 |
+| plan           | `plan(Action)`                            | the rules                                 |
+| goal           | `goal(Person, State)`                     | the rules                                 |
+| conflict       | `conflict(Goal1, Goal2, Resource, Owner)` | the analyzer, see [Conflicts](#conflicts) |
+
+A goal has two arguments: the person whose goal it is, and what this person wants.
 
 An argument that plays no role in the rule is written as `_`. It can be anything, and each `_` can be something else. In most rules this is the event itself.
 
@@ -53,7 +62,7 @@ An argument can be an atom, as in `goal(E1, have(_, E1, E2))`. A comma always se
     # goal => purpose: another goal or plan
     goal(E1, rob(_, E1, E2)) => goal(E1, have(_, E1, 'money')).
 
-    # goal => cause: an event or state
+    # goal => cause: an event, state or conflict
     goal(E1, have(_, E1, 'money')) => want(_, E1, E2), money(E2).
     goal(E2, not(hurt(_, E2))) => threaten(_, E1, E2).
 
@@ -78,16 +87,16 @@ Use the same variable for the same person, so that the rule fits only one readin
 
 ### Conflicts
 
-If the plans for two goals need the same resource for a different use, and there is not enough of it, the analyzer adds a fact: `conflict(Resource, Owner, Person1, State1, Person2, State2)`. Which resources are needed and short is told by [deductions](#write-the-deductions). When one of the plans is carried out, the other one fails.
+If the plans for two goals need the same resource for a different use, and there is not enough of it, these goals are in conflict. The analyzer finds this by itself, and adds `conflict(Goal1, Goal2, Resource, Owner)`. Which resources are needed and short is told by [deductions](#write-the-deductions). When one of the plans is carried out, the other one fails. Its goal can still be reached by another plan that doesn't need the resource.
 
 For example, John wants to watch the football game, but he also has to write a paper, and there is no time for both. The two goals belong to the same person here, but they can also belong to two people:
 
-    conflict('time', John, John, <see the game>, John, <hand in the paper>)
+    conflict(goal(John, <see the game>), goal(John, <hand in the paper>), 'time', John)
 
 A conflict can be the reason for a new goal. If John asks for an extension, it is because he wants more time, and he wants more time because of the conflict:
 
     # someone may want more of something, because there is not enough of it for two goals
-    goal(E1, have_more(_, R1, E1)) => conflict(R1, E1, _, _, _, _).
+    goal(E1, have_more(_, R1, E1)) => conflict(_, _, R1, E1).
     plan(extend_deadline(_, E1)) => goal(E1, have_more(_, 'time', E1)).
     ask_for(_, E1, E2), extension(E2) => plan(extend_deadline(_, E1)).
 
@@ -95,7 +104,7 @@ The first rule only needs to know what is short (`R1`), and whose it is (`E1`). 
 
 The rule doesn't say that there is a conflict whenever someone wants more of something. People can want more money for many reasons. If the story has no conflict about it, this rule isn't used. Add a rule for each other reason that your stories need.
 
-The event memory must have a relation `conflict` with six parameters. A conflict is only noticed if there is an expected plan for both goals, so tell which plan is expected for a goal in the story:
+The event memory must have a relation `conflict` with four parameters. A conflict is only noticed if there is an expected plan for both goals, so tell which plan is expected for a goal in the story:
 
     want(_, E1, C2), watch(C2, E1, E2) -> plan(watch(_, E1, E2)) => goal(E1, see(_, E1, E2)).
 
@@ -122,8 +131,8 @@ If the prevented event is a plan, the goal is fulfilled when that plan fails. Ot
 Someone can also prevent the plan of an opponent. The deduction `opponent` finds the two people in a conflict; use a rule for each order:
 
     # in deductions.pl
-    opponent(E1, E2, E3) :- conflict(_, E3, E1, _, E2, _).
-    opponent(E1, E2, E3) :- conflict(_, E3, E2, _, E1, _).
+    opponent(E1, E2, E3) :- conflict(goal(E1, _), goal(E2, _), _, E3).
+    opponent(E1, E2, E3) :- conflict(goal(E2, _), goal(E1, _), _, E3).
 
     # in plan_analysis.pl: it is the goal of E1 that E2 doesn't race
     goal(E1, not(race(_, E2, E3))) => opponent(E1, E2, E3).

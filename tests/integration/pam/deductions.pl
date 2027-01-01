@@ -127,8 +127,8 @@ short('possession', E1) :- treasure(E1).
 
 # people whose goals are in conflict are opponents, in the race or whatever else they need
 
-opponent(E1, E2, E3) :- conflict(_, E3, E1, _, E2, _).
-opponent(E1, E2, E3) :- conflict(_, E3, E2, _, E1, _).
+opponent(E1, E2, E3) :- conflict(goal(E1, _), goal(E2, _), _, E3).
+opponent(E1, E2, E3) :- conflict(goal(E2, _), goal(E1, _), _, E3).
 
 # ways to perform an action
 

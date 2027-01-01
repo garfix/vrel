@@ -428,8 +428,8 @@ class TestStory(unittest.TestCase):
             conflicts = self.find_analyzer(system).get_conflicts()
             self.assertEqual(len(conflicts), 1)
             atom = conflicts[0].atom
-            self.assertEqual(atom.arguments[:2], [resource, Id("John", "person")])
-            self.assertEqual([atom.arguments[3][0].predicate, atom.arguments[5][0].predicate], goals)
+            self.assertEqual(atom.arguments[2:], [resource, Id("John", "person")])
+            self.assertEqual([goal[0].arguments[1][0].predicate for goal in atom.arguments[:2]], goals)
 
         for story in [
             "John wanted to watch the football game.",
@@ -443,6 +443,17 @@ class TestStory(unittest.TestCase):
             system.enter(SentenceRequest(story))
             self.assertEqual(system.get_output(), "OK")
             self.assertEqual(self.find_analyzer(system).get_conflicts(), [], story)
+
+    def test_conflict_and_other_plan(self):
+        """
+        Goals are in conflict, but plans fail: who steals the television, can still buy the stereo
+        """
+        for event, outcome in [(" John bought a television.", FAILED), (" John stole a television.", None)]:
+            system = create_system()
+            system.enter(SentenceRequest(self.stereo_or_television + event))
+            self.assertEqual(len(self.find_analyzer(system).get_conflicts()), 1)
+            plans = [plan for plan in self.find_plans(system, "buy") if plan.get_content()[0].arguments[2] == "stereo"]
+            self.assertEqual([plan.outcome for plan in plans], [outcome], event)
 
     def test_conflict_is_cause(self):
         """

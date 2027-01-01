@@ -10,8 +10,8 @@ from vrel.entity.ExecutionContext import ExecutionContext
 from vrel.entity.Variable import Variable
 from vrel.interface.SomeModel import SomeModel
 from vrel.module.PlainReadWriteModule import PlainReadWriteModule
-from vrel.module.induction.ActionNode import ActionNode
 from vrel.module.induction.ConflictNode import ConflictNode
+from vrel.module.induction.EventNode import EventNode
 from vrel.module.induction.ExplanationNode import ExplanationNode
 from vrel.module.induction.GoalNode import FULFILLED, GoalNode
 from vrel.module.induction.Inference import Inference
@@ -321,12 +321,12 @@ class PlanAnalyzer:
         for failed_plan in self.find_failed_plans(plan, context):
             self.fail_plan(failed_plan, plan, context)
 
-        # the resource that both plans need, has been used
-        for conflict in self.get_conflicts():
-            if conflict.plan1 is plan and self.is_open(conflict.plan2):
-                self.fail_plan(conflict.plan2, plan, context)
-            if conflict.plan2 is plan and self.is_open(conflict.plan1):
-                self.fail_plan(conflict.plan1, plan, context)
+        # if the goals conflict, the resource that both plans need has been used
+        for other_plan in self.get_open_plans():
+            if self.has_conflict(plan.parent, other_plan.parent):
+                # another plan for the same goal may not need the resource
+                if len(self.find_shared_resources(plan, other_plan, context)) > 0:
+                    self.fail_plan(other_plan, plan, context)
 
     # two goals conflict if their plans need the same resource for different uses, and there is not enough of it
     # a conflict is a fact, so it can be the cause of a new goal
@@ -334,27 +334,30 @@ class PlanAnalyzer:
         if not self.has_relation("needs") or not self.has_relation("short"):
             return
 
-        same_as_handler = context.model.get_same_as_handler()
         plans = self.get_open_plans()
         for i, plan1 in enumerate(plans):
             for plan2 in plans[i + 1 :]:
-                if plan1.parent is plan2.parent or self.has_conflict(plan1, plan2):
+                goal1, goal2 = plan1.parent, plan2.parent
+                if goal1 is goal2 or self.has_conflict(goal1, goal2):
                     continue
-                for resource1, owner1, use1 in self.find_scarce_resources(plan1):
-                    for resource2, owner2, use2 in self.find_scarce_resources(plan2):
-                        if (
-                            resource1 == resource2
-                            and are_equal(owner1, owner2, same_as_handler)
-                            and not are_equal(use1, use2, same_as_handler)
-                        ):
-                            self.store_conflict(resource1, owner1, plan1, plan2)
+                for resource, owner in self.find_shared_resources(plan1, plan2, context):
+                    atom = Atom("conflict", [goal1.atom], [goal2.atom], resource, owner)
+                    self.nodes.append(ConflictNode(len(self.nodes), atom, goal1, goal2))
+                    self.known_facts.append([atom])
 
-    def store_conflict(self, resource: any, owner: any, plan1: PlanNode, plan2: PlanNode):
-        # the person and the state of both goals
-        goal1, goal2 = plan1.parent.atom, plan2.parent.atom
-        atom = Atom("conflict", resource, owner, *goal1.arguments, *goal2.arguments)
-        self.nodes.append(ConflictNode(len(self.nodes), atom, plan1, plan2))
-        self.known_facts.append([atom])
+    # the scarce resources that both plans need, for different uses, and their owners
+    def find_shared_resources(self, plan1: PlanNode, plan2: PlanNode, context: ExecutionContext) -> list[list]:
+        same_as_handler = context.model.get_same_as_handler()
+        shared = []
+        for resource1, owner1, use1 in self.find_scarce_resources(plan1):
+            for resource2, owner2, use2 in self.find_scarce_resources(plan2):
+                if (
+                    resource1 == resource2
+                    and are_equal(owner1, owner2, same_as_handler)
+                    and not are_equal(use1, use2, same_as_handler)
+                ):
+                    shared.append([resource1, owner1])
+        return shared
 
     # the rules `needs(plan, resource, owner, use)` and `short(resource, owner)` tell what a plan needs, that there is not enough of
     def find_scarce_resources(self, plan: PlanNode) -> list[list]:
@@ -381,9 +384,11 @@ class PlanAnalyzer:
                 conflicts.append(node)
         return conflicts
 
-    def has_conflict(self, plan1: PlanNode, plan2: PlanNode) -> bool:
+    def has_conflict(self, goal1: GoalNode, goal2: GoalNode) -> bool:
         for conflict in self.get_conflicts():
-            if conflict.plan1 is plan1 and conflict.plan2 is plan2:
+            if (conflict.goal1 is goal1 and conflict.goal2 is goal2) or (
+                conflict.goal1 is goal2 and conflict.goal2 is goal1
+            ):
                 return True
         return False
 
@@ -598,7 +603,7 @@ class PlanAnalyzer:
         elif atom.predicate == "goal":
             new_node = GoalNode(index, atom)
         else:
-            new_node = ActionNode(index, atom)
+            new_node = EventNode(index, atom)
 
         self.nodes.append(new_node)
         return new_node
@@ -607,7 +612,7 @@ class PlanAnalyzer:
         if is_purpose(rule):
             node.parent = explanation
             # only an event carries out a plan
-            if isinstance(node, ActionNode) and isinstance(explanation, PlanNode):
+            if isinstance(node, EventNode) and isinstance(explanation, PlanNode):
                 explanation.recognize()
         else:
             node.cause = explanation
@@ -649,7 +654,7 @@ class PlanAnalyzer:
         predicates = [atom.predicate for atom in make_query(question)]
         manners = []
         for node in self.nodes:
-            if isinstance(node, ActionNode) and isinstance(event, ActionNode) and node is not event:
+            if isinstance(node, EventNode) and isinstance(event, EventNode) and node is not event:
                 if node.atom.arguments[0] == event.atom.arguments[0] and node.atom.predicate in predicates:
                     manners.append(node)
         return manners
@@ -790,7 +795,7 @@ class PlanAnalyzer:
 
     # the first action that was performed for a goal or plan, or for one of the steps below it
     def find_first_action(self, node: GoalNode | PlanNode) -> ExplanationNode | None:
-        actions = self.get_children(node, ActionNode)
+        actions = self.get_children(node, EventNode)
         if len(actions) > 0:
             return actions[0]
 

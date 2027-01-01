@@ -31,11 +31,12 @@ The technique describes people the way people themselves do: by what they know, 
 
 ## Explanation
 
-There are three kinds of elements:
+There are four kinds of elements:
 
 - An **event** or **state**: what the story tells. "John got a gun", "Willa was hungry".
 - A **plan**: a method to reach a goal. To threaten someone.
 - A **goal**: a state that someone wants to bring about. To have money.
+- A **conflict**: a relation between two goals that can't both be reached with what there is. To watch the game and to write a paper, when there is no time for both. See [Conflict](#conflict).
 
 A goal always belongs to a **person**, and the state doesn't tell who that is. That Bill is fined can be the goal of a cop, and that Bill is _not_ fined can be the goal of Bill, or of his mother.
 
@@ -99,7 +100,7 @@ A goal can be explained in two ways:
 | Explained by        | Kind                          | Example                                                        |
 | ------------------- | ----------------------------- | -------------------------------------------------------------- |
 | a goal or a plan    | **purpose** (in order to)     | John wanted a gun in order to threaten someone                 |
-| an event or a state | **cause** (because of)        | the owner didn't want to get hurt, because John threatened them |
+| an event, a state or a conflict | **cause** (because of) | the owner didn't want to get hurt, because John threatened them |
 
 The kind follows from the form of the rule: from what is on its right-hand side.
 
@@ -288,11 +289,15 @@ The second is about the situation. The story gives a hint that something is shor
 
 Some things are always short: a television shows only one program at a time.
 
-A conflict is a **fact** in the story, just like an event. The story doesn't tell it, but it follows from what is told:
+A conflict is a concept of its own, next to events, plans and goals. A goal belongs to one person; a conflict is a relation between **two goals**, of one or two persons. It also tells what there is not enough of, and whose it is. The story doesn't tell the conflict, but it follows from what is told:
 
     conflict: not enough time for John to
       goal: see the football game                       expected plan: watch it
       goal: hand in the paper                           expected plan: write it
+
+The goals are in conflict because of their plans. So if one of these plans is carried out, the other plan fails, but its goal may still be reached by another plan that doesn't need the resource.
+
+A conflict can be the cause of a goal. It needs no explanation itself.
 
 Several things may happen next.
 
@@ -536,9 +541,9 @@ For each event of the story, from left to right, and for each reading of the eve
 4. Is X a **theme**? Then the explanation is complete as well.
 5. If none of this succeeds, X can't be explained. If this holds for all readings, the first reading is used.
 
-This is a search: nothing is stored until the explanation is complete. Then its steps are recorded: they become known, are connected to each other, their plans become expected, and the entities that must be the same are identified. If the event carries out a plan, it is determined which goals this fulfills, and which plans it makes fail, including the plans that conflict with it. If the event is explained by the failure of a goal, this goal and the goals between it and the failed plan have failed. If the event can't be explained, only the event itself becomes known.
+This is a search: nothing is stored until the explanation is complete. Then its steps are recorded: they become known, are connected to each other, their plans become expected, and the entities that must be the same are identified. If the event carries out a plan, it is determined which goals this fulfills, and which plans it makes fail, including the plans for conflicting goals that need the same resource. If the event is explained by the failure of a goal, this goal and the goals between it and the failed plan have failed. If the event can't be explained, only the event itself becomes known.
 
-Finally, each pair of plans that can still be carried out, for different goals, is checked for a conflict. If there is one, it becomes known. This is also done if the event wasn't explained, because it may tell that something is short.
+Finally, the plans that can still be carried out are compared. If two of them, for different goals, need the same scarce resource, these goals are in conflict, and the conflict becomes known. This is also done if the event wasn't explained, because it may tell that something is short.
 
 A rule for an event doesn't apply to a plan, even if the event can be deduced from that plan. Otherwise "leave ⇒ plan: walk away" would apply to its own result. In general, a rule only applies to a subject of the same kind: a rule for an event to an event, a rule for a goal to a goal, and a rule for a plan to a plan.
 

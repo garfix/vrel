@@ -909,12 +909,10 @@ class PAMModule(PlainReadWriteModule):
             Relation(
                 "conflict",
                 parameters=[
-                    Parameter("resource", "str"),
-                    Parameter("owner", "thing"),
-                    Parameter("person1", "person"),
                     Parameter("goal1", "list[Atom]"),
-                    Parameter("person2", "person"),
                     Parameter("goal2", "list[Atom]"),
+                    Parameter("resource", str),
+                    Parameter("owner", "thing"),
                 ],
                 query_function=self.common_query,
                 write_function=self.common_write,

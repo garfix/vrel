@@ -167,7 +167,7 @@ fail_course(_, E1, E2) => fail(pass(_, E1, E2)).
 
 # someone may want more of something, because there is not enough of it for two goals
 
-goal(E1, have_more(_, R1, E1)) => conflict(R1, E1, _, _, _, _).
+goal(E1, have_more(_, R1, E1)) => conflict(_, _, R1, E1).
 plan(extend_deadline(_, E1)) => goal(E1, have_more(_, 'time', E1)).
 ask_for(_, E1, E2), extension(E2) => plan(extend_deadline(_, E1)).
 plan(earn(_, E1)) => goal(E1, have_more(_, 'money', E1)).
