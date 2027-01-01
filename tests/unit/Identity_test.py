@@ -81,8 +81,8 @@ class TestIdentity(unittest.TestCase):
         rules = DeductionModule(SimpleInferenceRuleParser().parse_rules(RULES))
         self.same_as = SameAsModule()
         self.solver = Solver(Model([self.story, PersonModule(), rules, self.same_as]))
-        self.solver.write_atom(Atom("same_as", MARY, SHE))
-        self.solver.write_atom(Atom("same_as", GAME, IT))
+        self.solver.solve([Atom("store", [Atom("same_as", MARY, SHE)])])
+        self.solver.solve([Atom("store", [Atom("same_as", GAME, IT)])])
 
     def test_argument(self):
         self.assertEqual(self.solver.solve([Atom("own", SHE, X)]), [{"X": GAME}])
@@ -134,7 +134,7 @@ class TestIdentity(unittest.TestCase):
         self.assertEqual(self.solver.solve([Atom("same_as", JOHN, X)]), [])
 
         # a new identity is known immediately
-        self.solver.write_atom(Atom("same_as", SHE, her))
+        self.solver.solve([Atom("store", [Atom("same_as", SHE, her)])])
         self.assertCountEqual(self.solver.solve([Atom("same_as", MARY, X)]), [{"X": SHE}, {"X": her}])
         self.assertCountEqual(self.solver.solve([Atom("same_as", X, her)]), [{"X": MARY}, {"X": SHE}])
         self.assertEqual(self.solver.solve([Atom("same_as", MARY, her)]), [{}])
@@ -144,7 +144,7 @@ class TestIdentity(unittest.TestCase):
         Mary = she and she = her are stored, so Mary = her is also a result
         """
         her = Id("her", "entity")
-        self.solver.write_atom(Atom("same_as", SHE, her))
+        self.solver.solve([Atom("store", [Atom("same_as", SHE, her)])])
         pairs = [(MARY, SHE), (MARY, her), (SHE, her), (GAME, IT)]
         expected = [{"X": id1, "Y": id2} for id1, id2 in pairs] + [{"X": id2, "Y": id1} for id1, id2 in pairs]
         self.assertCountEqual(self.solver.solve([Atom("same_as", X, Variable("Y"))]), expected)

@@ -47,7 +47,7 @@ class AnaphoraResolver:
 
         clause = self.create_clause(root, references)
         self.process_node(root, clause, None, references, dialog_context, model, solver)
-        solver.write_atoms(references.identities)
+        solver.solve([Atom("store", references.identities)])
 
         return bind_variables(semantics, references.substitution), references.unresolved
 

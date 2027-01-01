@@ -1,4 +1,4 @@
-from vrel.core.functions.terms import bind_variables, flatten, get_variables
+from vrel.core.functions.terms import bind_variables
 from vrel.core.functions.results import tuple_results_to_bindings
 from vrel.core.functions.unification import unification
 from vrel.core.constants import DISJUNCTION
@@ -97,21 +97,23 @@ class Solver(SomeSolver):
         if len(relations) == 0:
             raise Exception("No relation called '" + predicate + "' available in the model")
 
-        results = []
-
-        for relation in relations:
-            if self.situation is None:
-                # reality: all facts that are found
-                self.add_results(self.find_values(relation, bound_arguments, binding), results)
-            else:
-                # an imagined situation: the facts that are found, without the ones that are removed in it ...
-                self.add_results(self.find_remaining_values(relation, bound_arguments, binding), results)
-
         if self.situation is not None:
-            # ... and with the ones that are added in it; these are not stored in any module
-            added = self.situation.added.get(predicate, [])
-            self.add_results(self.match_facts(added, predicate, bound_arguments, binding), results)
+            return self.find_situational_values(relations, predicate, bound_arguments, binding)
 
+        results = []
+        for relation in relations:
+            self.add_results(self.find_values(relation, bound_arguments, binding), results)
+        return results
+
+    # the results in an imagined situation: without the facts that are removed in it, and with the ones that are added
+    def find_situational_values(self, relations: list[Relation], predicate: str, bound_arguments: list, binding: dict) -> list[dict]:
+        results = []
+        for relation in relations:
+            self.add_results(self.find_situational_relation_values(relation, bound_arguments, binding), results)
+
+        # the added facts are not stored in any module
+        added = self.situation.added.get(predicate, [])
+        self.add_results(self.match_facts(added, predicate, bound_arguments, binding), results)
         return results
 
     # deduplicates the results
@@ -127,7 +129,7 @@ class Solver(SomeSolver):
         return self.find_relation_values(relation, bound_arguments, binding)
 
     # the results of the relation, except for the facts that are removed in the situation
-    def find_remaining_values(self, relation: Relation, bound_arguments: list, binding: dict) -> list[dict]:
+    def find_situational_relation_values(self, relation: Relation, bound_arguments: list, binding: dict) -> list[dict]:
         removed = self.situation.removed.get(relation.predicate, [])
         if len(removed) == 0:
             return self.find_values(relation, bound_arguments, binding)
@@ -192,53 +194,3 @@ class Solver(SomeSolver):
             raise Exception("The result of '" + predicate + "' should be a list")
 
         return out_bindings
-
-    def write_atom(self, atom: Atom):
-
-        predicate = atom.predicate
-        flat = flatten(atom)
-
-        if not isinstance(atom, Atom):
-            raise Exception(f"Solver only writes atoms, and this is not an atom: {atom}")
-
-        relations = self.model.find_relations(predicate)
-        if len(relations) == 0:
-            raise Exception("No relation called '" + predicate + "' available in the model")
-
-        if len(get_variables(flat)) > 0:
-            raise Exception(f"'{predicate}' attempts to persist a variable: {flat}")
-
-        # print("WRITE", atom)
-
-        # in a situation, the fact is only imagined: the modules don't store it
-        if self.situation is not None:
-            self.situation.add(Atom(predicate, *flat))
-            return
-
-        for relation in relations:
-            if relation.write_function is not None:
-                context = ExecutionContext(relation, self, self.model, self.logger)
-                relation.write_function(flat, context)
-
-    def remove_atom(self, atom: Atom):
-        if len(get_variables(atom)) > 0:
-            raise Exception(f"Can't remove an atom with a variable: {atom}")
-
-        # in a situation, the fact is only left out: the modules keep it
-        if self.situation is not None:
-            self.situation.remove(atom)
-            return
-
-        relations = [
-            relation for relation in self.model.find_relations(atom.predicate) if relation.remove_function is not None
-        ]
-        if len(relations) == 0:
-            raise Exception(f"No relation called '{atom.predicate}' that can remove facts, available in the model")
-
-        for relation in relations:
-            context = ExecutionContext(relation, self, self.model, self.logger)
-            relation.remove_function(atom.arguments, context)
-
-    def write_atoms(self, atoms: list[Atom]):
-        for atom in atoms:
-            self.write_atom(atom)

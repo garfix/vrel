@@ -15,6 +15,7 @@ The system is intentionally completely rule-based, which means that you as a dev
 - Predefined data sources for Postgres, MySql, Sqlite, and Sparql
 - Implementation of David H.D. Warren's query optimizations (from CHAT-80)
 - Implementation of Wilensky's goal analysis (PAM)
+- Answering hypothetical questions using situations (like LUIGI)
 
 Demos:
 
@@ -25,6 +26,7 @@ All demos are in the form of automatic test suites.
 - A replication of a dialog with Cooper's system (3-valued logic queries)
 - A proof-of-concept of a dialog with Wikidata (using Sparql)
 - A replication of several dialogs with PAM (goal analysis, summary)
+- Partial replication of a dialog with Luigi (hypothetical questions)
 
 ## Tutorial
 

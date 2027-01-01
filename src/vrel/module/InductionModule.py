@@ -167,7 +167,7 @@ class InductionModule(SomeModule):
             binding = unification(antecedent, atoms, {}, self.same_as_handler)
             if binding is not None:
                 bound_consequent = bind_variables(consequent, binding)
-                context.solver.write_atoms(bound_consequent)
+                context.solver.solve([Atom("store", bound_consequent)])
         return [[None]]
 
     # ('analyze_plans', [readings], result-variable)

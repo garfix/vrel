@@ -43,7 +43,7 @@ class TestNameCheck(unittest.TestCase):
         self.assertFalse(have_different_names(JOHN, OWNER, model))
 
         # he is John, so he isn't Bill
-        Solver(model).write_atom(Atom("same_as", HE, JOHN))
+        Solver(model).solve([Atom("store", [Atom("same_as", HE, JOHN)])])
         self.assertTrue(have_different_names(HE, BILL, model))
         self.assertFalse(have_different_names(HE, JOHN, model))
 

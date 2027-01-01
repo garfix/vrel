@@ -13,15 +13,3 @@ class SomeSolver(ABC):
     @abstractmethod
     def find_first(self, atoms: list[Atom], binding: dict = {}) -> dict | None:
         pass
-
-    @abstractmethod
-    def write_atoms(self, atoms: list[Atom]):
-        pass
-
-    @abstractmethod
-    def write_atom(self, atom: Atom):
-        pass
-
-    @abstractmethod
-    def remove_atom(self, atom: Atom):
-        pass

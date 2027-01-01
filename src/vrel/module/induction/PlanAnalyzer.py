@@ -530,7 +530,8 @@ class PlanAnalyzer:
         for variable in subject_binding:
             if variable in item_binding:
                 if isinstance(subject_binding[variable], Id) and isinstance(item_binding[variable], Id):
-                    context.solver.write_atom(Atom("same_as", subject_binding[variable], item_binding[variable]))
+                    identity = Atom("same_as", subject_binding[variable], item_binding[variable])
+                    context.solver.solve([Atom("store", [identity])])
 
     def store_identities(self, bindings: list[dict], context: ExecutionContext):
         for i, binding1 in enumerate(bindings):

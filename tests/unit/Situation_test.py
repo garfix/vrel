@@ -65,12 +65,12 @@ class TestSituation(unittest.TestCase):
         self.assertEqual(solver.solve([Atom("at", E1, _)]), [{"E1": CUBE}, {"E1": BALL}])
 
     def test_remove_one_of_two(self):
-        self.solver.write_atom(Atom("at", BALL, "floor"))
+        self.solver.solve([Atom("store", [Atom("at", BALL, "floor")])])
         solver = Solver(self.model, situation=Situation())
-        solver.remove_atom(Atom("at", CUBE, "floor"))
+        solver.solve([Atom("remove", [Atom("at", CUBE, "floor")])])
         # there is still something on the floor
         self.assertEqual(solver.solve([Atom("at", _, "floor")]), [{}])
-        solver.remove_atom(Atom("at", BALL, "floor"))
+        solver.solve([Atom("remove", [Atom("at", BALL, "floor")])])
         self.assertEqual(solver.solve([Atom("at", _, "floor")]), [])
 
     def test_add_and_remove(self):
@@ -78,9 +78,9 @@ class TestSituation(unittest.TestCase):
         solver = Solver(self.model, situation=Situation())
         for is_true in [False, True, False]:
             if is_true:
-                solver.write_atom(fact)
+                solver.solve([Atom("store", [fact])])
             else:
-                solver.remove_atom(fact)
+                solver.solve([Atom("remove", [fact])])
             self.assertEqual(len(solver.solve([fact])), 1 if is_true else 0)
         # the stored fact is still there
         self.assertEqual(self.solver.solve([fact]), [{}])
@@ -126,13 +126,18 @@ class TestSituation(unittest.TestCase):
         self.assertEqual(self.solver.solve([Atom("at", BALL, E1)]), [{"E1": "floor"}])
 
     def test_same_entity(self):
-        self.solver.write_atom(Atom("same_as", BALL, IT))
+        self.solver.solve([Atom("store", [Atom("same_as", BALL, IT)])])
         query = [Atom("at", BALL, E1)]
         self.assertEqual(self.solver.solve([Atom("suppose", [Atom("leave", IT)], query)]), [])
         self.solver.solve([Atom("leave", IT)])
         self.assertEqual(self.solver.solve(query), [])
 
     def test_errors(self):
+        # an unknown predicate is also an error in an imagined situation
+        for solver in [self.solver, Solver(self.model, situation=Situation())]:
+            for predicate in ["store", "remove"]:
+                with self.assertRaisesRegex(Exception, "No relation called 'above'"):
+                    solver.solve([Atom(predicate, [Atom("above", BALL, CUBE)])])
         with self.assertRaisesRegex(Exception, "variable"):
             self.solver.solve([Atom("remove", [Atom("at", BALL, E1)])])
         with self.assertRaisesRegex(Exception, "can remove facts"):

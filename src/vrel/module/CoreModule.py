@@ -1,5 +1,5 @@
 from vrel.core.Solver import Solver
-from vrel.core.functions.terms import bind_variables
+from vrel.core.functions.terms import bind_variables, flatten, get_variables
 from vrel.core.functions.are_equal import are_equal
 from vrel.core.functions.unification import unification
 from vrel.core.functions.variables import reify
@@ -676,29 +676,65 @@ class CoreModule(SomeModule):
     # ('store', [body-atoms])
     def store(self, arguments: list, context: ExecutionContext) -> list[list]:
 
-        unbound_atoms = arguments[0]
+        for atom in self.get_facts("store", arguments[0]):
+            relations = self.find_relations(atom, context)
 
-        if not isinstance(unbound_atoms, list):
-            raise Exception(f"'store' expects a list of atoms; given: {unbound_atoms}")
+            # in a situation, the fact is only imagined: the modules don't store it
+            if context.solver.situation is not None:
+                context.solver.situation.add(atom)
+                continue
 
-        atoms = bind_variables(unbound_atoms, {})
-        for atom in atoms:
-            context.solver.write_atom(atom)
+            for relation in relations:
+                if relation.write_function is not None:
+                    relation_context = ExecutionContext(relation, context.solver, context.model, context.logger)
+                    relation.write_function(flatten(atom), relation_context)
 
         return [[None]]
 
     # ('remove', [body-atoms])
     def remove(self, arguments: list, context: ExecutionContext) -> list[list]:
 
-        atoms = arguments[0]
+        for atom in self.get_facts("remove", arguments[0]):
+            relations = self.find_relations(atom, context)
 
-        if not isinstance(atoms, list):
-            raise Exception(f"'remove' expects a list of atoms; given: {atoms}")
+            # in a situation, the fact is only left out: the modules keep it
+            if context.solver.situation is not None:
+                context.solver.situation.remove(atom)
+                continue
 
-        for atom in atoms:
-            context.solver.remove_atom(atom)
+            is_removed = False
+            for relation in relations:
+                if relation.remove_function is not None:
+                    relation_context = ExecutionContext(relation, context.solver, context.model, context.logger)
+                    relation.remove_function(flatten(atom), relation_context)
+                    is_removed = True
+
+            if not is_removed:
+                raise Exception(f"No relation called '{atom.predicate}' that can remove facts, available in the model")
 
         return [[None]]
+
+    # the atoms that `store` and `remove` can handle
+    def get_facts(self, predicate: str, atoms: any) -> list[Atom]:
+
+        if not isinstance(atoms, list):
+            raise Exception(f"'{predicate}' expects a list of atoms; given: {atoms}")
+
+        for atom in atoms:
+            if not isinstance(atom, Atom):
+                raise Exception(f"'{predicate}' expects a list of atoms, and this is not an atom: {atom}")
+            if len(get_variables(atom)) > 0:
+                raise Exception(f"'{predicate}' can't handle a fact with a variable: {atom}")
+
+        return atoms
+
+    def find_relations(self, atom: Atom, context: ExecutionContext) -> list[Relation]:
+
+        relations = context.model.find_relations(atom.predicate)
+        if len(relations) == 0:
+            raise Exception(f"No relation called '{atom.predicate}' available in the model")
+
+        return relations
 
     # ('suppose', [action-atoms], [query-atoms])
     # The results of the query, in an imagined situation in which the actions have been performed

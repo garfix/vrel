@@ -35,6 +35,16 @@ The executor doesn't execute the list of atoms by itself. It orders the `Solver`
 
 The solver goes through the atoms one by one, executing it and collecting its result bindings. Each binding is then passed to the next atom as input. If an atom gives no results, the solver returns an empty list. If all atoms succeed, the solver returns a list of all bindings.
 
+### Storing and removing facts
+
+The solver itself only finds bindings. To change facts, use the predicates `store` and `remove`, in a rule or from Python:
+
+```python
+solver.solve([Atom("store", [Atom("at", "ball", "floor")])])
+```
+
+`store` calls the `write_function` of each relation that has the predicate, and `remove` calls the `remove_function`. The facts can't contain variables.
+
 ### Situations
 
 Normally, the solver uses the facts that are stored. Give it a **situation** to find out what follows if some facts were different:
@@ -47,7 +57,7 @@ situation.remove(Atom("at", "ball", "table"))
 Solver(model, situation=situation).solve(query)
 ```
 
-All other facts are still true, and the rules work as usual. If the solver stores or removes a fact, this only changes the situation, and not the stored facts. This is how [hypothetical questions](hypothetical-questions.md) are answered.
+All other facts are still true, and the rules work as usual. The predicates `store` and `remove` then only change the situation, and not the stored facts. This is how [hypothetical questions](hypothetical-questions.md) are answered.
 
 ### Premises
 

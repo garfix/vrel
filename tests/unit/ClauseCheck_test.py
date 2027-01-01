@@ -41,12 +41,12 @@ class TestClauseCheck(unittest.TestCase):
 
     def test_variants(self):
         # He told the owner; he is John
-        self.solver.write_atom(Atom("same_as", HE, JOHN))
+        self.solver.solve([Atom("store", [Atom("same_as", HE, JOHN)])])
         dialog = [Atom("tell", EVENT1, HE, OWNER)]
         self.assertTrue(are_different(JOHN, OWNER, dialog, self.same_as))
 
     def test_reflexive(self):
         # John saw himself
-        self.solver.write_atom(Atom("same_as", HE, JOHN))
+        self.solver.solve([Atom("store", [Atom("same_as", HE, JOHN)])])
         dialog = [Atom("see", EVENT1, JOHN, HE)]
         self.assertFalse(are_different(JOHN, HE, dialog, self.same_as))
